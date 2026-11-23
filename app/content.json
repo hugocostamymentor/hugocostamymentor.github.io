@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-11-18",
+  "atualizado": "2026-11-23",
   "promocao": {
     "id": "mentoria-premium-nov-2026",
     "ativo": true,
@@ -219,6 +219,16 @@
       }
     ],
     "guias": [
+      {
+        "id": "dificil-sair-relacionamento-ruim",
+        "titulo": "Por que é tão difícil sair de um relacionamento ruim",
+        "descricao": "O que acontece na mente e no cérebro de quem sabe que a relação faz mal e continua nela, o que os estudos mostram sobre isso, como cada perfil vive essa situação e perguntas para você se observar.",
+        "data": "2026-11-23",
+        "tipo": "pdf",
+        "arquivo": "guias/Por que é tão difícil sair de um relacionamento ruim.pdf",
+        "novo": true,
+        "publicado": "2026-11-23"
+      },
       {
         "id": "live-evolucao-pessoal-romantismo",
         "titulo": "A evolução pessoal e o romantismo",
@@ -499,6 +509,16 @@
       }
     ],
     "novidades": [
+      {
+        "id": "guia-dificil-sair-relacionamento",
+        "titulo": "Disponível: guia sobre a dificuldade de sair de um relacionamento ruim",
+        "descricao": "Por que tantas pessoas continuam numa relação que faz mal, o que os estudos explicam sobre isso e perguntas para você se observar.",
+        "data": "2026-11-23",
+        "tipo": "aviso",
+        "url": "#/guias",
+        "novo": true,
+        "publicado": "2026-11-23"
+      },
       {
         "id": "jogo-caminho-a-dois",
         "titulo": "Disponível: jogo Caminho a Dois",
