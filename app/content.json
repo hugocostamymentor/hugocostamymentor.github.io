@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-11-23",
+  "atualizado": "2026-11-30",
   "promocao": {
     "id": "mentoria-premium-nov-2026",
     "ativo": true,
@@ -20,6 +20,17 @@
   },
   "secoes": {
     "testes": [
+      {
+        "id": "autoconhecimento",
+        "titulo": "Olhar para o que eu sou",
+        "descricao": "Um teste para você se olhar sem filtro e sem julgamento: o que você não gosta em si, o que esconde de si mesmo, as palavras que usa para suavizar e o que diz que faz e o que de fato faz. No fim, você escolhe o que quer trabalhar. Leva uns 20 minutos.",
+        "data": "2026-11-30",
+        "tipo": "teste",
+        "arquivo": "testes/autoconhecimento.html",
+        "tempo": "20 min",
+        "novo": true,
+        "publicado": "2026-11-30"
+      },
       {
         "id": "posicionamento",
         "titulo": "Você se posiciona de verdade?",
@@ -509,6 +520,16 @@
       }
     ],
     "novidades": [
+      {
+        "id": "teste-autoconhecimento",
+        "titulo": "Disponível: teste Olhar para o que eu sou",
+        "descricao": "Um teste de autoconhecimento para você se olhar sem filtro e escolher o que quer trabalhar em você.",
+        "data": "2026-11-30",
+        "tipo": "aviso",
+        "url": "#/testes",
+        "novo": true,
+        "publicado": "2026-11-30"
+      },
       {
         "id": "guia-dificil-sair-relacionamento",
         "titulo": "Disponível: guia sobre a dificuldade de sair de um relacionamento ruim",
