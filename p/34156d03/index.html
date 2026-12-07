@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17140F">
+<title>Painel</title>
+<link rel="icon" href="assets/favicon.png">
+<style>
+@font-face{font-family:Fraunces;src:url(assets/Fraunces.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(assets/Manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:Plex;src:url(assets/IBMPlexMono-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+:root{--obs:#17140F;--osso:#EEE7DB;--oxido:#9E3B24;--bronze:#A88655;--pedra:#8C857A;--card:#F7F3EC}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--osso);color:var(--obs);font-family:Manrope,Arial,sans-serif;font-size:16px;line-height:1.45;min-height:100vh}
+.rot{font-family:Plex,"Courier New",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:11px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;margin:0}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+::selection{background:var(--bronze);color:var(--obs)}
+/* login */
+#login{min-height:100vh;background:var(--obs);color:var(--osso);display:flex;flex-direction:column;justify-content:center;padding:32px 24px}
+#login .box{max-width:380px;width:100%;margin:0 auto}
+#login img{width:150px;display:block;margin-bottom:40px}
+#login h1{font-size:30px;line-height:1.1;margin-bottom:8px}
+#login p{color:var(--pedra);margin:0 0 28px}
+#login label{display:block;color:var(--bronze);margin-bottom:8px}
+#senha{width:100%;padding:14px 14px;border:1px solid var(--bronze);background:transparent;color:var(--osso);border-radius:4px;font:inherit;font-size:17px}
+#senha:focus{outline:2px solid var(--bronze);outline-offset:1px}
+.lembrar{display:flex;gap:10px;align-items:center;margin:16px 0 22px;color:var(--osso);font-size:15px}
+.lembrar input{width:20px;height:20px;accent-color:var(--oxido)}
+#entrar{width:100%;padding:14px;background:var(--oxido);color:var(--osso);border:0;border-radius:4px;font-weight:600;font-size:16px}
+#entrar:disabled{opacity:.6}
+#erro{color:#E8A08F;margin-top:14px;min-height:22px;font-size:15px}
+/* app */
+header{background:var(--obs);color:var(--osso);padding:calc(14px + env(safe-area-inset-top)) 18px 0;position:sticky;top:0;z-index:5}
+.topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.topo img{width:110px;display:block}
+#sair{background:none;border:1px solid #3a342b;color:var(--pedra);padding:6px 10px;border-radius:4px}
+nav{display:flex;gap:4px}
+nav button{flex:1;background:none;border:0;color:var(--pedra);padding:12px 4px 13px;border-bottom:2px solid transparent;font-family:Fraunces,Georgia,serif;font-size:17px}
+nav button[aria-selected=true]{color:var(--osso);border-bottom-color:var(--oxido)}
+main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
+.resumo{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 14px;gap:12px}
+.resumo b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:26px;color:var(--oxido)}
+.resumo .sub{color:var(--pedra);font-size:14px}
+#verFeitos{background:none;border:0;color:var(--pedra);text-decoration:underline;padding:0;font-size:13px}
+.filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -16px 6px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--bronze);background:transparent;color:var(--obs);border-radius:999px;padding:7px 12px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--obs);color:var(--osso);border-color:var(--obs)}
+.card{background:var(--card);border:1px solid #E0D6C6;border-left:3px solid var(--bronze);border-radius:6px;padding:16px 16px 14px;margin-bottom:12px;transition:opacity .25s,transform .25s}
+.card.saindo{opacity:0;transform:translateX(30px)}
+.linha{display:flex;gap:12px;align-items:flex-start}
+.check{flex:none;width:28px;height:28px;margin-top:2px;border:1.5px solid var(--bronze);border-radius:5px;background:#fff;display:grid;place-items:center;padding:0}
+.check svg{width:16px;height:16px;opacity:0}
+.check:active,.check.on{background:var(--oxido);border-color:var(--oxido)}
+.check.on svg{opacity:1}
+.meta{color:var(--bronze);margin-bottom:6px;font-size:10.5px}
+.card h3{font-size:20px;line-height:1.2;margin-bottom:8px}
+.gancho{margin:0 0 10px;padding-left:10px;border-left:2px solid var(--oxido);font-style:italic;color:#3b342a}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:4px 0;font-size:15px}
+.card li::marker{color:var(--bronze)}
+.vazio{color:var(--pedra);text-align:center;padding:40px 10px}
+/* atualidades */
+.upd{color:var(--pedra);font-size:14px;margin:4px 2px 14px}
+.upd strong{color:var(--obs);font-weight:600}
+.nota{background:var(--card);border-left:3px solid var(--oxido);padding:10px 12px;margin:10px 0 0;font-size:14px}
+.nota .rot{color:var(--oxido);display:block;margin-bottom:3px;font-size:10px}
+.fonte{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--oxido);font-weight:600;text-decoration:none;border-bottom:1px solid var(--oxido);padding-bottom:1px}
+.card p.res{margin:0;font-size:15px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:var(--obs);color:var(--osso);padding:12px 14px 12px 16px;border-radius:6px;display:flex;gap:14px;align-items:center;width:calc(100% - 32px);max-width:440px;transition:transform .25s;z-index:20;font-size:15px}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast span{flex:1}
+#desfazer{background:none;border:1px solid var(--bronze);color:var(--osso);padding:7px 12px;border-radius:4px;font-weight:600}
+#feitosLista .card{border-left-color:var(--pedra);opacity:.85}
+#feitosLista h3{text-decoration:line-through;text-decoration-color:var(--oxido)}
+.restaurar{background:none;border:1px solid var(--bronze);border-radius:4px;padding:6px 10px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<section id="login" aria-label="Entrar">
+ <div class="box">
+  <img src="assets/logo.png" alt="">
+  <h1>Painel privado</h1>
+  <p>Acesso restrito.</p>
+  <form id="form" autocomplete="off">
+   <label class="rot" for="senha">Senha</label>
+   <input id="senha" type="password" autocomplete="current-password" required>
+   <label class="lembrar"><input id="lembrar" type="checkbox"> Lembrar neste aparelho</label>
+   <button id="entrar" type="submit">Entrar</button>
+   <div id="erro" role="alert"></div>
+  </form>
+ </div>
+</section>
+
+<div id="app" hidden>
+ <header>
+  <div class="topo"><img src="assets/logo.png" alt=""><button id="sair" class="rot" type="button">Sair</button></div>
+  <nav role="tablist">
+   <button role="tab" id="tab-temas" aria-selected="true" aria-controls="p-temas">Temas de vídeo</button>
+   <button role="tab" id="tab-atual" aria-selected="false" aria-controls="p-atual">Atualidades</button>
+  </nav>
+ </header>
+ <main>
+  <section id="p-temas" role="tabpanel" aria-labelledby="tab-temas">
+   <div class="resumo">
+    <div><b id="nRest">0</b> <span class="sub">temas para gravar</span></div>
+    <div class="sub"><span id="nFeitos">0 feitos</span><span id="sepVer"> · <button id="verFeitos" type="button">ver</button></span></div>
+   </div>
+   <div class="filtros" id="filtros"></div>
+   <div id="lista"></div>
+   <div id="feitosBox" hidden>
+    <p class="rot" style="color:var(--pedra);margin:26px 2px 10px">Já feitos</p>
+    <div id="feitosLista"></div>
+   </div>
+  </section>
+  <section id="p-atual" role="tabpanel" aria-labelledby="tab-atual" hidden>
+   <div class="upd" id="upd"></div>
+   <div id="atual"></div>
+  </section>
+ </main>
+</div>
+<div id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="desfazer" type="button">Desfazer</button></div>
+
+<script>
+(()=>{
+const V='1796671805', K_KEY='painel_chave', K_DONE='painel_feitos';
+const $=s=>document.querySelector(s);
+const enc=new TextEncoder(), dec=new TextDecoder();
+const ub=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+let TEMAS=[], ATUAL=null, filtro='Todos', ultimo=null, toastT=null;
+
+async function baixar(n){const r=await fetch(n+'.enc?v='+V+'-'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('rede');return r.json();}
+async function derivar(senha,env){
+  const base=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:ub(env.salt),iterations:env.iter},base,{name:'AES-GCM',length:256},true,['decrypt']);
+}
+async function abrir(env,chave){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(env.iv),additionalData:enc.encode(env.aad)},chave,ub(env.ct));
+  return JSON.parse(dec.decode(pt));
+}
+async function carregar(chaveOuSenha,lembrar){
+  const [et,ea]=await Promise.all([baixar('temas'),baixar('atualidades')]);
+  let chave=chaveOuSenha;
+  if(typeof chaveOuSenha==='string') chave=await derivar(chaveOuSenha,et);
+  const t=await abrir(et,chave); const a=await abrir(ea,chave);
+  if(lembrar){const raw=await crypto.subtle.exportKey('raw',chave);localStorage.setItem(K_KEY,JSON.stringify({k:bu(raw),salt:et.salt}));}
+  TEMAS=t.temas; ATUAL=a; iniciar();
+}
+function feitos(){try{return new Set(JSON.parse(localStorage.getItem(K_DONE)||'[]'))}catch(e){return new Set()}}
+function salvar(s){localStorage.setItem(K_DONE,JSON.stringify([...s]))}
+function el(tag,attrs={},...filhos){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else e.setAttribute(k,v)}for(const f of filhos)if(f)e.append(f);return e}
+const SVG='<svg viewBox="0 0 16 16" fill="none" stroke="#EEE7DB" stroke-width="2.4"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+
+function cardTema(t,feito){
+  const c=el('article',{class:'card','data-id':t.id});
+  const corpo=el('div',{style:'flex:1;min-width:0'},
+    el('div',{class:'meta rot',text:t.categoria+' · '+t.angulo}),
+    el('h3',{text:t.tema}),
+    el('p',{class:'gancho',text:t.gancho}),
+    el('ul',{},...t.topicos.map(x=>el('li',{text:x}))));
+  if(feito){
+    const b=el('button',{class:'restaurar',type:'button',text:'Voltar para a lista'});
+    b.onclick=()=>{const s=feitos();s.delete(t.id);salvar(s);render()};
+    corpo.append(b); c.append(corpo); return c;
+  }
+  const ck=el('button',{class:'check',type:'button','aria-label':'Marcar como feito: '+t.tema});
+  ck.innerHTML=SVG;
+  ck.onclick=()=>marcar(t,c,ck);
+  c.append(el('div',{class:'linha'},ck,corpo));
+  return c;
+}
+function marcar(t,c,ck){
+  ck.classList.add('on'); const s=feitos(); s.add(t.id); salvar(s); ultimo=t.id;
+  c.classList.add('saindo'); setTimeout(render,260);
+  $('#toastTxt').textContent='Marcado como feito.'; $('#toast').classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(()=>$('#toast').classList.remove('on'),6000);
+}
+$('#desfazer').onclick=()=>{if(!ultimo)return;const s=feitos();s.delete(ultimo);salvar(s);ultimo=null;$('#toast').classList.remove('on');render()};
+
+function render(){
+  const s=feitos(); const rest=TEMAS.filter(t=>!s.has(t.id));
+  const nF=TEMAS.length-rest.length;
+  $('#nRest').textContent=rest.length; $('#nFeitos').textContent=nF+(nF===1?' feito':' feitos');
+  const cats=['Todos',...new Set(TEMAS.map(t=>t.categoria))];
+  const f=$('#filtros'); f.innerHTML='';
+  cats.forEach(c=>{const n=c==='Todos'?rest.length:rest.filter(t=>t.categoria===c).length;
+    const b=el('button',{class:'chip',type:'button','aria-pressed':String(c===filtro),text:c+' ('+n+')'});b.onclick=()=>{filtro=c;render()};f.append(b)});
+  const L=$('#lista'); L.innerHTML='';
+  const vis=rest.filter(t=>filtro==='Todos'||t.categoria===filtro);
+  if(!vis.length) L.append(el('p',{class:'vazio',text:'Nenhum tema pendente aqui.'}));
+  vis.forEach(t=>L.append(cardTema(t,false)));
+  const FL=$('#feitosLista'); FL.innerHTML='';
+  TEMAS.filter(t=>s.has(t.id)).forEach(t=>FL.append(cardTema(t,true)));
+  $('#sepVer').hidden=nF===0; if(nF===0)$('#feitosBox').hidden=true;
+}
+$('#verFeitos').onclick=()=>{const b=$('#feitosBox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({behavior:'smooth'})};
+
+function dataBR(iso){const d=new Date(iso);return d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function dia(iso){const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y}
+function renderAtual(){
+  $('#upd').innerHTML=''; $('#upd').append('Atualizado em ',el('strong',{text:dataBR(ATUAL.atualizado_em)}),' (horário de Brasília)');
+  const A=$('#atual'); A.innerHTML='';
+  ATUAL.itens.forEach(x=>{
+    const a=el('a',{class:'fonte',href:x.link,target:'_blank',rel:'noopener noreferrer',text:'Ler em '+x.fonte+' ↗'});
+    A.append(el('article',{class:'card'},
+      el('div',{class:'meta rot',text:dia(x.data)+' · '+x.categoria}),
+      el('h3',{text:x.titulo}),
+      el('p',{class:'res',text:x.resumo}),
+      el('div',{class:'nota'},el('span',{class:'rot',text:'Pode virar vídeo'}),document.createTextNode(x.por_que_video)),
+      a));
+  });
+}
+function aba(q){const t=q==='temas';$('#tab-temas').setAttribute('aria-selected',t);$('#tab-atual').setAttribute('aria-selected',!t);$('#p-temas').hidden=!t;$('#p-atual').hidden=t;window.scrollTo(0,0)}
+$('#tab-temas').onclick=()=>aba('temas'); $('#tab-atual').onclick=()=>aba('atual');
+function iniciar(){$('#login').hidden=true;$('#app').hidden=false;render();renderAtual()}
+$('#sair').onclick=()=>{localStorage.removeItem(K_KEY);location.reload()};
+
+$('#form').onsubmit=async e=>{
+  e.preventDefault(); const b=$('#entrar'); b.disabled=true; b.textContent='Abrindo...'; $('#erro').textContent='';
+  try{await carregar($('#senha').value,$('#lembrar').checked)}
+  catch(err){$('#erro').textContent=err.message==='rede'?'Não consegui baixar os arquivos. Confira a conexão.':'Senha incorreta. Tente de novo.';$('#senha').select()}
+  finally{b.disabled=false;b.textContent='Entrar'}
+};
+(async()=>{const s=localStorage.getItem(K_KEY);if(!s)return;
+  try{const o=JSON.parse(s);const k=await crypto.subtle.importKey('raw',ub(o.k),{name:'AES-GCM'},true,['decrypt']);await carregar(k,false)}
+  catch(e){localStorage.removeItem(K_KEY);$('#erro').textContent='A senha mudou ou expirou neste aparelho. Entre de novo.'}})();
+})();
+</script>
+</body>
+</html>
