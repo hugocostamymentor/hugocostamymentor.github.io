@@ -41,7 +41,8 @@ header{background:var(--obs);color:var(--osso);padding:calc(14px + env(safe-area
 .topo img{width:110px;display:block}
 #sair{background:none;border:1px solid #3a342b;color:var(--pedra);padding:6px 10px;border-radius:4px}
 nav{display:flex;gap:4px}
-nav button{flex:1;background:none;border:0;color:var(--pedra);padding:12px 4px 13px;border-bottom:2px solid transparent;font-family:Fraunces,Georgia,serif;font-size:17px}
+nav button{flex:1;min-width:0;background:none;border:0;color:var(--pedra);padding:12px 2px 13px;border-bottom:2px solid transparent;font-family:Fraunces,Georgia,serif;font-size:16px;line-height:1.15}
+@media(max-width:420px){nav button{font-size:14.5px;padding:12px 1px 13px}}
 nav button[aria-selected=true]{color:var(--osso);border-bottom-color:var(--oxido)}
 main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
 .resumo{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 14px;gap:12px}
@@ -73,6 +74,21 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
 .nota .rot{color:var(--oxido);display:block;margin-bottom:3px;font-size:10px}
 .fonte{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--oxido);font-weight:600;text-decoration:none;border-bottom:1px solid var(--oxido);padding-bottom:1px}
 .card p.res{margin:0;font-size:15px}
+/* posts polêmicos */
+.post .frase{font-size:21px;line-height:1.22;margin-bottom:12px}
+.legenda{margin:0 0 14px;padding:12px 13px;background:#fff;border:1px solid #E0D6C6;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5;max-height:15em;overflow:auto;-webkit-overflow-scrolling:touch}
+.legenda.aberta{max-height:none}
+.vermais{background:none;border:0;color:var(--pedra);text-decoration:underline;padding:0 0 12px;font-size:13px}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 140px;min-height:46px;padding:10px 12px;border-radius:5px;border:1px solid var(--bronze);background:transparent;color:var(--obs);font-weight:600;font-size:15px;-webkit-user-select:none;user-select:none}
+.btn:active{background:#E9E0D0}
+.btn.ok{background:var(--obs);border-color:var(--obs);color:var(--osso)}
+.btn.excluir{flex-basis:100%;border-color:var(--oxido);color:var(--oxido)}
+.btn.confirma{background:var(--oxido);color:var(--osso)}
+.confirmar{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.confirmar span{flex:1 1 100%;font-size:14px;color:#3b342a}
+#postsExcl .card{border-left-color:var(--pedra);opacity:.85}
+#postsExcl .frase{text-decoration:line-through;text-decoration-color:var(--oxido);font-size:17px}
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:var(--obs);color:var(--osso);padding:12px 14px 12px 16px;border-radius:6px;display:flex;gap:14px;align-items:center;width:calc(100% - 32px);max-width:440px;transition:transform .25s;z-index:20;font-size:15px}
 #toast.on{transform:translateX(-50%) translateY(0)}
@@ -105,6 +121,7 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
   <nav role="tablist">
    <button role="tab" id="tab-temas" aria-selected="true" aria-controls="p-temas">Temas de vídeo</button>
    <button role="tab" id="tab-atual" aria-selected="false" aria-controls="p-atual">Atualidades</button>
+   <button role="tab" id="tab-posts" aria-selected="false" aria-controls="p-posts">Posts Polêmicos</button>
   </nav>
  </header>
  <main>
@@ -124,18 +141,29 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
    <div class="upd" id="upd"></div>
    <div id="atual"></div>
   </section>
+  <section id="p-posts" role="tabpanel" aria-labelledby="tab-posts" hidden>
+   <div class="resumo">
+    <div><b id="nPosts">0</b> <span class="sub">posts para publicar</span></div>
+    <div class="sub"><span id="nExcl">0 excluídos</span><span id="sepExcl"> · <button id="verExcl" type="button">ver</button></span></div>
+   </div>
+   <div id="postsLista"></div>
+   <div id="postsExclBox" hidden>
+    <p class="rot" style="color:var(--pedra);margin:26px 2px 10px">Já postados (excluídos)</p>
+    <div id="postsExcl"></div>
+   </div>
+  </section>
  </main>
 </div>
 <div id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="desfazer" type="button">Desfazer</button></div>
 
 <script>
 (()=>{
-const V='1796671805', K_KEY='painel_chave', K_DONE='painel_feitos';
+const V='1796739655', K_KEY='painel_chave', K_DONE='painel_feitos', K_POSTS='painel_posts_excluidos';
 const $=s=>document.querySelector(s);
 const enc=new TextEncoder(), dec=new TextDecoder();
 const ub=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-let TEMAS=[], ATUAL=null, filtro='Todos', ultimo=null, toastT=null;
+let TEMAS=[], ATUAL=null, POSTS=[], POSTS_ERRO=false, desfazerFn=null, filtro='Todos', ultimo=null, toastT=null;
 
 async function baixar(n){const r=await fetch(n+'.enc?v='+V+'-'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('rede');return r.json();}
 async function derivar(senha,env){
@@ -148,9 +176,11 @@ async function abrir(env,chave){
 }
 async function carregar(chaveOuSenha,lembrar){
   const [et,ea]=await Promise.all([baixar('temas'),baixar('atualidades')]);
+  let ep=null; try{ep=await baixar('posts')}catch(e){ep=null}
   let chave=chaveOuSenha;
   if(typeof chaveOuSenha==='string') chave=await derivar(chaveOuSenha,et);
   const t=await abrir(et,chave); const a=await abrir(ea,chave);
+  POSTS_ERRO=false; POSTS=[]; if(ep){try{POSTS=(await abrir(ep,chave)).posts}catch(e){POSTS_ERRO=true}}else POSTS_ERRO=true;
   if(lembrar){const raw=await crypto.subtle.exportKey('raw',chave);localStorage.setItem(K_KEY,JSON.stringify({k:bu(raw),salt:et.salt}));}
   TEMAS=t.temas; ATUAL=a; iniciar();
 }
@@ -180,10 +210,13 @@ function cardTema(t,feito){
 function marcar(t,c,ck){
   ck.classList.add('on'); const s=feitos(); s.add(t.id); salvar(s); ultimo=t.id;
   c.classList.add('saindo'); setTimeout(render,260);
-  $('#toastTxt').textContent='Marcado como feito.'; $('#toast').classList.add('on');
+  avisar('Marcado como feito.',()=>{const s=feitos();s.delete(t.id);salvar(s);render()});
+}
+function avisar(msg,fn){
+  desfazerFn=fn; $('#toastTxt').textContent=msg; $('#desfazer').hidden=!fn; $('#toast').classList.add('on');
   clearTimeout(toastT); toastT=setTimeout(()=>$('#toast').classList.remove('on'),6000);
 }
-$('#desfazer').onclick=()=>{if(!ultimo)return;const s=feitos();s.delete(ultimo);salvar(s);ultimo=null;$('#toast').classList.remove('on');render()};
+$('#desfazer').onclick=()=>{const f=desfazerFn;desfazerFn=null;$('#toast').classList.remove('on');if(f)f()};
 
 function render(){
   const s=feitos(); const rest=TEMAS.filter(t=>!s.has(t.id));
@@ -218,9 +251,80 @@ function renderAtual(){
       a));
   });
 }
-function aba(q){const t=q==='temas';$('#tab-temas').setAttribute('aria-selected',t);$('#tab-atual').setAttribute('aria-selected',!t);$('#p-temas').hidden=!t;$('#p-atual').hidden=t;window.scrollTo(0,0)}
-$('#tab-temas').onclick=()=>aba('temas'); $('#tab-atual').onclick=()=>aba('atual');
-function iniciar(){$('#login').hidden=true;$('#app').hidden=false;render();renderAtual()}
+/* posts polêmicos */
+function excluidos(){try{return new Set(JSON.parse(localStorage.getItem(K_POSTS)||'[]'))}catch(e){return new Set()}}
+function salvarExcl(s){localStorage.setItem(K_POSTS,JSON.stringify([...s]))}
+function copiar(texto){
+  if(navigator.clipboard&&window.isSecureContext){
+    return navigator.clipboard.writeText(texto).catch(()=>copiarAntigo(texto));
+  }
+  return copiarAntigo(texto);
+}
+function copiarAntigo(texto){
+  return new Promise((ok,erro)=>{
+    const ta=document.createElement('textarea');
+    ta.value=texto; ta.setAttribute('readonly',''); ta.setAttribute('aria-hidden','true');
+    ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.append(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0,texto.length);
+    let r=false; try{r=document.execCommand('copy')}catch(e){}
+    ta.remove();
+    r?ok():erro(new Error('copia'));
+  });
+}
+function btnCopiar(rotulo,texto){
+  const b=el('button',{class:'btn',type:'button',text:rotulo}); let t=null;
+  b.onclick=()=>{
+    copiar(texto).then(()=>{b.textContent='Copiado ✓';b.classList.add('ok')},()=>{b.textContent='Não deu. Segure no texto para copiar';b.classList.remove('ok')})
+      .then(()=>{clearTimeout(t);t=setTimeout(()=>{b.textContent=rotulo;b.classList.remove('ok')},2200)});
+  };
+  return b;
+}
+function cardPost(p,excl){
+  const c=el('article',{class:'card post','data-id':p.id});
+  c.append(el('h3',{class:'frase',text:p.frase}));
+  if(excl){
+    const b=el('button',{class:'restaurar',type:'button',text:'Voltar para a lista'});
+    b.onclick=()=>{const s=excluidos();s.delete(p.id);salvarExcl(s);renderPosts()};
+    c.append(b); return c;
+  }
+  const leg=el('div',{class:'legenda',text:p.legenda});
+  const mais=el('button',{class:'vermais',type:'button',text:'Ver legenda inteira'});
+  mais.onclick=()=>{const a=leg.classList.toggle('aberta');mais.textContent=a?'Recolher legenda':'Ver legenda inteira'};
+  const ac=el('div',{class:'acoes'});
+  const ex=el('button',{class:'btn excluir',type:'button',text:'Postado, excluir'});
+  ex.onclick=()=>{
+    ex.hidden=true;
+    const sim=el('button',{class:'btn confirma',type:'button',text:'Sim, excluir'});
+    const nao=el('button',{class:'btn',type:'button',text:'Cancelar'});
+    const box=el('div',{class:'confirmar'},el('span',{text:'Já postou? Este card some deste aparelho.'}),sim,nao);
+    nao.onclick=()=>{box.remove();ex.hidden=false};
+    sim.onclick=()=>{
+      const s=excluidos();s.add(p.id);salvarExcl(s);
+      c.classList.add('saindo');setTimeout(renderPosts,260);
+      avisar('Post excluído da lista.',()=>{const s2=excluidos();s2.delete(p.id);salvarExcl(s2);renderPosts()});
+    };
+    ac.append(box);
+  };
+  ac.append(btnCopiar('Copiar frase',p.frase),btnCopiar('Copiar legenda',p.legenda),ex);
+  c.append(leg,mais,ac);
+  return c;
+}
+function renderPosts(){
+  const s=excluidos(); const rest=POSTS.filter(p=>!s.has(p.id)); const nE=POSTS.length-rest.length;
+  $('#nPosts').textContent=rest.length; $('#nExcl').textContent=nE+(nE===1?' excluído':' excluídos');
+  const L=$('#postsLista'); L.innerHTML='';
+  if(POSTS_ERRO) L.append(el('p',{class:'vazio',text:'Não consegui abrir os posts. Recarregue a página.'}));
+  else if(!rest.length) L.append(el('p',{class:'vazio',text:'Nenhum post pendente.'}));
+  rest.forEach(p=>L.append(cardPost(p,false)));
+  const X=$('#postsExcl'); X.innerHTML='';
+  POSTS.filter(p=>s.has(p.id)).forEach(p=>X.append(cardPost(p,true)));
+  $('#sepExcl').hidden=nE===0; if(nE===0)$('#postsExclBox').hidden=true;
+}
+$('#verExcl').onclick=()=>{const b=$('#postsExclBox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({behavior:'smooth'})};
+function aba(q){for(const n of ['temas','atual','posts']){$('#tab-'+n).setAttribute('aria-selected',n===q);$('#p-'+n).hidden=n!==q}window.scrollTo(0,0)}
+$('#tab-temas').onclick=()=>aba('temas'); $('#tab-atual').onclick=()=>aba('atual'); $('#tab-posts').onclick=()=>aba('posts');
+function iniciar(){$('#login').hidden=true;$('#app').hidden=false;render();renderAtual();renderPosts()}
 $('#sair').onclick=()=>{localStorage.removeItem(K_KEY);location.reload()};
 
 $('#form').onsubmit=async e=>{
