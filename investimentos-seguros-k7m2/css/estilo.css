@@ -1,0 +1,89 @@
+[hidden]{display:none!important}
+:root{--obs:#17140F;--osso:#EEE7DB;--oxido:#9E3B24;--bronze:#A88655;--pedra:#8C857A;--branco:#FAF7F1;--linha:#d8ccb8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--osso);color:var(--obs);font-family:Manrope,Arial,sans-serif;font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 .5em}
+h1{font-size:2.1rem}h2{font-size:1.65rem;margin-top:.2em}h3{font-size:1.25rem}
+a{color:var(--oxido)}
+.mono{font-family:"IBM Plex Mono","Courier New",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:.72rem}
+header.topo{background:var(--obs);color:var(--osso);padding:22px 18px 26px;border-bottom:2px solid var(--bronze)}
+header.topo .marca img{width:180px;max-width:60%;height:auto;display:block}
+header.topo h1{margin-top:26px;color:var(--osso)}
+header.topo h1 em{font-style:normal;color:var(--bronze)}
+header.topo p{color:#d9d0c1;max-width:640px;margin:.4em 0 0}
+header.topo .mono{color:var(--bronze);margin-top:18px;display:block}
+nav.abas{position:sticky;top:0;z-index:5;display:flex;background:var(--obs);border-bottom:1px solid var(--bronze)}
+nav.abas button{flex:1;background:none;border:0;color:var(--osso);padding:14px 8px;font-family:"IBM Plex Mono",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;cursor:pointer;border-bottom:3px solid transparent}
+nav.abas button[aria-selected=true]{border-bottom-color:var(--oxido);color:#fff}
+main{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+section.painel{display:none}section.painel.ativo{display:block}
+.bloco{margin:0 0 34px}
+.filete{height:1px;background:var(--bronze);border:0;margin:30px 0}
+.indicadores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ind{background:var(--branco);border:1px solid var(--linha);padding:14px}
+.ind .num{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:var(--oxido);line-height:1.1}
+.ind .mono{color:var(--pedra);display:block;margin-bottom:6px}
+.ind small{display:block;color:var(--pedra);font-size:.8rem;margin-top:4px}
+.resposta{background:var(--obs);color:var(--osso);padding:20px 18px}
+.resposta h2{color:var(--osso)}
+.resposta h3{color:var(--bronze);margin-top:1.1em}
+.resposta ul{padding-left:1.1em;margin:.3em 0}
+.resposta li{margin:.25em 0}
+.resposta strong{color:#fff}
+.cards{display:grid;grid-template-columns:1fr;gap:14px}
+.card{background:var(--branco);border:1px solid var(--linha);border-top:3px solid var(--bronze);padding:16px}
+.card h3{margin-bottom:.2em}
+.card .rende{font-family:Fraunces,Georgia,serif;color:var(--oxido);font-size:1.15rem;margin:.1em 0 .6em}
+.card dl{margin:0;display:grid;grid-template-columns:1fr;gap:6px}
+.card dt{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.14em;font-size:.68rem;color:var(--pedra);margin-top:6px}
+.card dd{margin:0}
+.aviso{border-left:3px solid var(--oxido);background:var(--branco);padding:12px 14px;margin:14px 0;font-size:.95rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--branco)}
+th,td{padding:9px 8px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.1em;font-size:.66rem;color:var(--pedra)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--linha)}
+.fontes{font-size:.85rem;color:#4a443b}
+.fontes li{margin:.35em 0;word-break:break-word}
+form.sim{display:grid;grid-template-columns:1fr;gap:12px;background:var(--branco);border:1px solid var(--linha);padding:16px}
+label{display:block;font-size:.9rem;font-weight:600}
+label span.dica{display:block;font-weight:400;color:var(--pedra);font-size:.8rem}
+input,select{width:100%;font:inherit;font-size:1rem;padding:11px 10px;border:1px solid var(--pedra);background:#fff;color:var(--obs);border-radius:0;margin-top:4px}
+input:focus,select:focus{outline:2px solid var(--oxido);outline-offset:0}
+input:disabled{background:#eee;color:var(--pedra)}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.check input{width:auto;margin-top:5px}
+details.taxas{background:var(--osso);border:1px solid var(--linha);padding:10px 12px}
+details.taxas summary{cursor:pointer;font-weight:600}
+.grade-taxas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.botao{background:var(--oxido);color:#fff;border:0;padding:14px;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.16em;font-size:.8rem;cursor:pointer}
+.botao.sec{background:none;color:var(--obs);border:1px solid var(--pedra)}
+.resultado{margin-top:18px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res{background:var(--branco);border:1px solid var(--linha);padding:12px}
+.res .mono{color:var(--pedra);display:block;font-size:.64rem}
+.res .v{font-family:Fraunces,Georgia,serif;font-size:1.35rem;line-height:1.2}
+.res.destaque{background:var(--obs);color:var(--osso);border-color:var(--obs)}
+.res.destaque .v{color:#fff}
+.res.destaque .mono{color:var(--bronze)}
+.res .v.ox{color:var(--oxido)}
+.grafico{background:var(--branco);border:1px solid var(--linha);padding:10px;margin-top:14px}
+.grafico svg{width:100%;height:auto;display:block}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;margin-top:6px}
+.legenda i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.alerta-sim{border:2px solid var(--oxido);padding:12px 14px;background:#fff;font-size:.92rem}
+tr.sel td{background:#f3e7e2;font-weight:600}
+footer{background:var(--obs);color:var(--pedra);padding:22px 16px;font-size:.8rem;text-align:center}
+footer img{width:34px;height:auto;display:block;margin:0 auto 8px}
+@media (min-width:720px){
+ body{font-size:17.5px}
+ h1{font-size:3rem}
+ header.topo{padding:28px 32px 36px}
+ .indicadores{grid-template-columns:repeat(4,1fr)}
+ .cards{grid-template-columns:1fr 1fr}
+ form.sim{grid-template-columns:1fr 1fr}
+ form.sim .largo{grid-column:1/-1}
+ .grade-taxas{grid-template-columns:repeat(3,1fr)}
+ .res-grid{grid-template-columns:repeat(3,1fr)}
+}
