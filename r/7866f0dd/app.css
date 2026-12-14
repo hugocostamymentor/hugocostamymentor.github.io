@@ -67,7 +67,7 @@ input:focus,select:focus{border-color:var(--oxido);box-shadow:0 0 0 2px rgba(158
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:700;border-bottom:1px solid var(--bronze);padding:6px 4px}
 td{padding:8px 4px;border-bottom:1px solid var(--osso3);vertical-align:top}
-td.r,th.r{text-align:right;white-space:nowrap}
+td.r,th.r{text-align:right}td.r{white-space:nowrap}th.r{white-space:normal;padding-left:6px}
 .sw{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
 .cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0}
 .cmp div{font-size:13px;color:var(--mut)}.cmp b{display:block;font-size:15px;color:var(--ink)}
@@ -85,6 +85,22 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .lock input{font-size:26px;letter-spacing:.4em;text-align:center}
 .printhead{display:none}
 .list-empty{padding:30px 6px;text-align:center;color:var(--mut)}
+.frases{list-style:none;margin:0;padding:0}
+.frases li{position:relative;padding:0 0 9px 16px;color:var(--txt);font-size:15.5px;line-height:1.5}
+.frases li:before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;background:var(--bronze)}
+.card.alerta .frases li:before{background:var(--oxido)}
+.card.resumo{border-left:4px solid var(--bronze)}
+.notas .frases li{font-size:13.5px;color:var(--mut)}
+.aviso{font-size:13.5px;color:var(--oxido);font-weight:600;margin:0 0 12px}
+.bars{margin-top:14px}
+.br{padding:9px 0;border-bottom:1px solid var(--osso3)}
+.bh{display:flex;justify-content:space-between;gap:10px;font-size:15px;align-items:baseline}
+.bh span{min-width:0;overflow-wrap:anywhere}.bh b{font-weight:600;white-space:nowrap}
+.bt{height:10px;background:var(--osso3);margin:5px 0 3px}.bt i{display:block;height:100%}
+.bs{font-size:12.5px;color:var(--mut)}
+.btot{display:flex;justify-content:space-between;padding-top:10px;font-weight:600}
+.sw{flex:none}
+@media(max-width:340px){.kpi{padding:10px}.kpi b{font-size:18px}table{font-size:12.5px}th{letter-spacing:.06em;font-size:10.5px}td{padding:8px 3px}.card{padding:14px 12px}.bh{font-size:14px}}
 @media(min-width:900px){.wrap{max-width:860px}.kpis{grid-template-columns:repeat(4,1fr)}}
 @media print{
  @page{size:A4;margin:12mm 12mm 14mm}
@@ -98,6 +114,9 @@ td.r,th.r{text-align:right;white-space:nowrap}
  .printhead h1{font-size:20pt;margin:2pt 0 0;text-align:right}
  .card{background:#fff;border:1px solid #D9CFBE;padding:10pt;margin:0 0 9pt;break-inside:avoid}
  .card.tab{break-inside:auto}
+ .kpi span{font-size:7pt;letter-spacing:.05em}
+ .br{break-inside:avoid}
+ .card.alerta,.card.resumo{background:#fff}
  .kpis{grid-template-columns:repeat(4,1fr);gap:6pt}
  .kpi{background:#fff;padding:7pt;break-inside:avoid}
  .kpi b{font-size:14pt}
