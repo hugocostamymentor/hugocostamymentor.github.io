@@ -445,11 +445,15 @@
   function rotear() {
     if (!conteudo) return;
     var partes = (location.hash.replace(/^#\/?/, "") || "inicio").split("/").map(decodeURIComponent);
-    var aba = partes[0], html;
+    var aba = partes[0], html, semWa = false;
     try { localStorage.setItem("mm_rota", JSON.stringify({ h: location.hash, t: Date.now() })); } catch (e) {}
     document.querySelectorAll("audio").forEach(function (a) { a.pause(); });
     document.querySelectorAll(".player[data-src]").forEach(function (p) { p._audio && p._audio.pause(); });
-    if (aba === "abrir") { html = telaAbrir(partes[1], partes[2]); aba = partes[1]; }
+    if (aba === "abrir") {
+      var itemAbrir = (conteudo.secoes[partes[1]] || []).filter(function (x) { return x.id === partes[2]; })[0];
+      semWa = !!(itemAbrir && itemAbrir.semWa); /* ferramentas com barra própria embaixo: sem o botão flutuante do WhatsApp */
+      html = telaAbrir(partes[1], partes[2]); aba = partes[1];
+    }
     else if (aba === "precos") html = '<div class="pg-precos">' + telaPrecos() + '</div>';
     else if (SECOES[aba]) html = telaSecao(aba);
     else { aba = "inicio"; html = telaInicio(); }
@@ -458,7 +462,7 @@
       var on = a.dataset.tab === aba; a.classList.toggle("ativo", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    $("wa-flutuante").classList.toggle("oculto", aba === "precos" || aba === "inicio");
+    $("wa-flutuante").classList.toggle("oculto", aba === "precos" || aba === "inicio" || semWa);
     main.querySelectorAll("[data-copiar]").forEach(function (b) { b.onclick = function () { copiar(b.dataset.copiar); }; });
     main.querySelectorAll("[data-promo-abrir]").forEach(function (b) { b.onclick = function () { abrirPromo(); }; });
     main.querySelectorAll("[data-promo-banner-fechar]").forEach(function (b) {
