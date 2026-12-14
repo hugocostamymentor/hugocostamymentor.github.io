@@ -5,11 +5,12 @@
     testes:    { titulo: "Testes",    rotulo: "Autoconhecimento", vazio: "Novos testes serão publicados aqui." },
     guias:     { titulo: "Guias",     rotulo: "Leitura",          vazio: "Novos guias serão publicados aqui." },
     jogos:     { titulo: "Jogos",     rotulo: "Experiência",      vazio: "Novos jogos serão publicados aqui." },
-    audios:    { titulo: "Áudios",    rotulo: "Escuta",           vazio: "Os áudios serão publicados aqui." },
+    financeiro: { titulo: "Financeiro", rotulo: "Ferramentas",    vazio: "As ferramentas financeiras serão publicadas aqui." },
     videos:    { titulo: "Vídeos",    rotulo: "Aulas e conversas", vazio: "Os vídeos serão publicados aqui." },
     novidades: { titulo: "Novidades", rotulo: "Avisos",           vazio: "Nenhuma novidade por enquanto." }
   };
   var NOTA_TESTES = "Ferramenta autoral, não instrumento psicométrico validado. Não substitui o acompanhamento.";
+  var NOTA_FINANCEIRO = "Material educativo, sem recomendação individual de investimento. Não substitui o acompanhamento.";
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -36,7 +37,7 @@
     if ((agora || Date.now()) >= fim) return false;
     return vistos().indexOf(nid(i)) < 0;
   }
-  var TIPOS = { teste: "Teste", pdf: "Guia em PDF", audio: "Áudio", video: "Vídeo", youtube: "Vídeo", aviso: "Novidade", link: "Link", jogo: "Jogo" };
+  var TIPOS = { ferramenta: "Ferramenta", teste: "Teste", pdf: "Guia em PDF", audio: "Áudio", video: "Vídeo", youtube: "Vídeo", aviso: "Novidade", link: "Link", jogo: "Jogo" };
 
   function meta(i) {
     return '<div class="meta"><span class="rotulo">' + esc(TIPOS[i.tipo] || i.tipo || "") + " · " + esc(data(i.data)) + (i.tempo ? " · " + esc(i.tempo) : "") + "</span>" +
@@ -44,7 +45,7 @@
   }
   function card(i, secao) {
     var href = destino(i), extra = "";
-    if (i.tipo === "teste") href = "#/abrir/" + encodeURIComponent(secao) + "/" + encodeURIComponent(i.id);
+    if (i.tipo === "teste" || i.tipo === "ferramenta") href = "#/abrir/" + encodeURIComponent(secao) + "/" + encodeURIComponent(i.id);
     else if (i.tipo === "pdf") extra = ' data-pdf="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "jogo") extra = ' data-jogo="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "link") extra = ' target="_blank" rel="noopener"';
@@ -268,7 +269,7 @@
     var novas = ordenar(conteudo.secoes.novidades).slice(0, 3);
     var notif = MMNotificacoes.estado();
     return promoBanner() + '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' +
-      '<p class="sec">Este é o seu espaço de acompanhamento: testes, guias, jogos, áudios e vídeos preparados por nós para o seu processo.</p>' +
+      '<p class="sec">Este é o seu espaço de acompanhamento: testes, guias, jogos, ferramentas financeiras e vídeos preparados por nós para o seu processo.</p>' +
       '<div class="filete"></div><p class="rotulo">Últimas novidades</p>' +
       (novas.length ? novas.map(function (i) { return card(i, "novidades"); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
       '<p style="margin-top:8px"><a class="link" href="#/novidades">Ver todas</a></p>' +
@@ -328,7 +329,8 @@
     marcarVisto(nid(i));
     return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p>' +
       '<iframe src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '" style="width:100%;height:calc(100vh - 230px);border:1px solid rgba(168,134,85,.4);background:#fff"></iframe>' +
-      (i.tipo === "teste" ? '<p class="nota">' + NOTA_TESTES + "</p>" : "");
+      (i.tipo === "teste" ? '<p class="nota">' + NOTA_TESTES + "</p>" : "") +
+      (i.tipo === "ferramenta" ? '<p class="nota">' + NOTA_FINANCEIRO + "</p>" : "");
   }
 
   /* Promoção em destaque (content.json > "promocao"). Some sozinha a partir de "fim"
