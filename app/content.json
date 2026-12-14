@@ -721,6 +721,17 @@
         "arquivo": "financeiro/investimentos.html",
         "novo": true,
         "publicado": "2026-12-14"
+      },
+      {
+        "id": "carteira-financeira",
+        "titulo": "Carteira financeira",
+        "descricao": "Registre o que entra e o que sai, organize por categorias, acompanhe parcelas e veja o resumo de cada período. Você pode proteger com PIN e fazer backup. Os dados ficam só neste aparelho.",
+        "data": "2026-12-14",
+        "tipo": "ferramenta",
+        "arquivo": "../r/7866f0dd/",
+        "semWa": true,
+        "novo": true,
+        "publicado": "2026-12-14"
       }
     ]
   },
