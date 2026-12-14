@@ -1,6 +1,6 @@
 /* Service worker do My Mentor — cache offline.
    Ao publicar mudanças no app (HTML/CSS/JS), aumente VERSAO para forçar atualização. */
-var VERSAO = "mymentor-v32";
+var VERSAO = "mymentor-v33";
 var NUCLEO = [
   "vendor/pdfjs/pdf.worker.min.mjs",
   "vendor/pdfjs/README.txt",
@@ -213,6 +213,9 @@ var NUCLEO = [
   "assets/fonts/Fraunces.ttf", "assets/fonts/Manrope.ttf", "assets/fonts/IBMPlexMono-Medium.ttf",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
   "contato/rafaella-coutinho.vcf",
+  "financeiro/levantamento.html",
+  "financeiro/investimentos.html",
+  "financeiro/img/logo.png", "financeiro/img/favicon.png", "financeiro/img/favicon-claro.png",
   "testes/romantismo.html",
   "testes/parametros.html",
   "testes/ansiedade.html",
