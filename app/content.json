@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-11-30",
+  "atualizado": "2026-12-14",
   "promocao": {
     "id": "mentoria-premium-nov-2026",
     "ativo": true,
@@ -689,6 +689,28 @@
         "url": "#/testes",
         "novo": true,
         "publicado": "2026-11-02"
+      }
+    ],
+    "financeiro": [
+      {
+        "id": "levantamento-financeiro",
+        "titulo": "Levantamento financeiro",
+        "descricao": "Responda às perguntas e veja para onde vai o seu dinheiro hoje: a distribuição da sua renda, o seu comportamento com ele e o que merece atenção primeiro. As respostas ficam só neste aparelho.",
+        "data": "2026-12-14",
+        "tipo": "ferramenta",
+        "arquivo": "financeiro/levantamento.html",
+        "novo": true,
+        "publicado": "2026-12-14"
+      },
+      {
+        "id": "investimentos-seguros",
+        "titulo": "Investimentos seguros com simulador",
+        "descricao": "O básico das aplicações de baixo risco no Brasil, explicado sem jargão, com as taxas de dezembro de 2026 e um simulador para comparar poupança, CDB, Tesouro Selic e outras opções.",
+        "data": "2026-12-14",
+        "tipo": "ferramenta",
+        "arquivo": "financeiro/investimentos.html",
+        "novo": true,
+        "publicado": "2026-12-14"
       }
     ]
   },
