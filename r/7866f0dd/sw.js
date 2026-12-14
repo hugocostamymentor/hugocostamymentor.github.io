@@ -1,9 +1,9 @@
 /* Carteira My Mentor: service worker restrito a esta pasta */
 "use strict";
 const HEX="7866f0dd";
-const V="mm-carteira-"+HEX+"-v2";
+const V="mm-carteira-"+HEX+"-v3";
 const FDB="mm-carteira-"+HEX+"-arquivos";
-const ARQ=["./","./index.html","./app.css","./app.js","./manifest.webmanifest","./fonts/fraunces.woff","./fonts/manrope400.woff","./fonts/manrope500.woff","./fonts/manrope700.woff","./icons/logo.png","./icons/favicon-32.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-192.png","./icons/maskable-512.png"];
+const ARQ=["./","./index.html","./app.css","./app.js","./manifest.webmanifest","./privacidade.html","./fonts/fraunces.woff","./fonts/manrope400.woff","./fonts/manrope500.woff","./fonts/manrope700.woff","./icons/logo.png","./icons/favicon-32.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-192.png","./icons/maskable-512.png"];
 function fdb(){return new Promise(function(res,rej){const q=indexedDB.open(FDB,1);q.onupgradeneeded=function(){q.result.createObjectStore("f")};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
 function fput(k,v){return fdb().then(function(db){return new Promise(function(res,rej){const t=db.transaction("f","readwrite");t.objectStore("f").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
 function fget(k){return fdb().then(function(db){return new Promise(function(res,rej){const t=db.transaction("f").objectStore("f").get(k);t.onsuccess=function(){res(t.result)};t.onerror=function(){rej(t.error)}})})}
@@ -13,7 +13,7 @@ self.addEventListener("install",function(e){e.waitUntil((async function(){for(co
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("mm-carteira-"+HEX+"-")===0&&k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener("fetch",function(e){
  const req=e.request;if(req.method!=="GET")return;
- if(!req.url.startsWith(self.registration.scope))return;
+ if(!req.url.startsWith(self.registration.scope))return; /* Google (accounts.google.com, googleapis.com) e outros domínios: sempre direto pela rede, sem cache */
  e.respondWith((async function(){
   const k=chave(req.url);
   const c=await caches.open(V);let r=await c.match(k);if(r)return r;
