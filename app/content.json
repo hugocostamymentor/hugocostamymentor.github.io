@@ -231,6 +231,16 @@
     ],
     "guias": [
       {
+        "id": "educacao-financeira-guia",
+        "titulo": "Guia: Dinheiro com método",
+        "descricao": "Preparei este guia para quem já tem patrimônio e quer organizá-lo, protegê-lo e decidir com calma. Falo de como a mente decide com dinheiro, reserva, dívidas, risco, inflação, Tesouro Direto, CDB, LCI, LCA, FGC e golpes, com fontes oficiais e um plano de 30 dias.",
+        "data": "2026-12-14",
+        "tipo": "pdf",
+        "arquivo": "guias/EducacaoFinanceira_Guia_MyMentor.pdf",
+        "novo": true,
+        "publicado": "2026-12-14"
+      },
+      {
         "id": "dificil-sair-relacionamento-ruim",
         "titulo": "Por que é tão difícil sair de um relacionamento ruim",
         "descricao": "O que acontece na mente e no cérebro de quem sabe que a relação faz mal e continua nela, o que os estudos mostram sobre isso, como cada perfil vive essa situação e perguntas para você se observar.",
