@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Investimentos seguros: o básico | My Mentor</title>
+<meta name="description" content="Onde guardar dinheiro com baixo risco: caixinhas, Tesouro Selic, Tesouro IPCA+, CDB, LCI, LCA e poupança, com simulador.">
+<link rel="icon" type="image/png" href="img/favicon-claro.png">
+<style>
+@font-face{font-family:"Fraunces";src:url(../assets/fonts/Fraunces.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Manrope";src:url(../assets/fonts/Manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(../assets/fonts/IBMPlexMono-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+[hidden]{display:none!important}
+:root{--obs:#17140F;--osso:#EEE7DB;--oxido:#9E3B24;--bronze:#A88655;--pedra:#8C857A;--branco:#FAF7F1;--linha:#d8ccb8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--osso);color:var(--obs);font-family:Manrope,Arial,sans-serif;font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 .5em}
+h1{font-size:2.1rem}h2{font-size:1.65rem;margin-top:.2em}h3{font-size:1.25rem}
+a{color:var(--oxido)}
+.mono{font-family:"IBM Plex Mono","Courier New",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:.72rem}
+header.topo{background:var(--obs);color:var(--osso);padding:22px 18px 26px;border-bottom:2px solid var(--bronze)}
+header.topo .marca img{width:180px;max-width:60%;height:auto;display:block}
+header.topo h1{margin-top:26px;color:var(--osso)}
+header.topo h1 em{font-style:normal;color:var(--bronze)}
+header.topo p{color:#d9d0c1;max-width:640px;margin:.4em 0 0}
+header.topo .mono{color:var(--bronze);margin-top:18px;display:block}
+nav.abas{position:sticky;top:0;z-index:5;display:flex;background:var(--obs);border-bottom:1px solid var(--bronze)}
+nav.abas button{flex:1;background:none;border:0;color:var(--osso);padding:14px 8px;font-family:"IBM Plex Mono",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;cursor:pointer;border-bottom:3px solid transparent}
+nav.abas button[aria-selected=true]{border-bottom-color:var(--oxido);color:#fff}
+main{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+section.painel{display:none}section.painel.ativo{display:block}
+.bloco{margin:0 0 34px}
+.filete{height:1px;background:var(--bronze);border:0;margin:30px 0}
+.indicadores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ind{background:var(--branco);border:1px solid var(--linha);padding:14px}
+.ind .num{font-family:Fraunces,Georgia,serif;font-size:1.7rem;color:var(--oxido);line-height:1.1}
+.ind .mono{color:var(--pedra);display:block;margin-bottom:6px}
+.ind small{display:block;color:var(--pedra);font-size:.8rem;margin-top:4px}
+.resposta{background:var(--obs);color:var(--osso);padding:20px 18px}
+.resposta h2{color:var(--osso)}
+.resposta h3{color:var(--bronze);margin-top:1.1em}
+.resposta ul{padding-left:1.1em;margin:.3em 0}
+.resposta li{margin:.25em 0}
+.resposta strong{color:#fff}
+.cards{display:grid;grid-template-columns:1fr;gap:14px}
+.card{background:var(--branco);border:1px solid var(--linha);border-top:3px solid var(--bronze);padding:16px}
+.card h3{margin-bottom:.2em}
+.card .rende{font-family:Fraunces,Georgia,serif;color:var(--oxido);font-size:1.15rem;margin:.1em 0 .6em}
+.card dl{margin:0;display:grid;grid-template-columns:1fr;gap:6px}
+.card dt{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.14em;font-size:.68rem;color:var(--pedra);margin-top:6px}
+.card dd{margin:0}
+.aviso{border-left:3px solid var(--oxido);background:var(--branco);padding:12px 14px;margin:14px 0;font-size:.95rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--branco)}
+th,td{padding:9px 8px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-weight:500;text-transform:uppercase;letter-spacing:.1em;font-size:.66rem;color:var(--pedra)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--linha)}
+.fontes{font-size:.85rem;color:#4a443b}
+.fontes li{margin:.35em 0;word-break:break-word}
+form.sim{display:grid;grid-template-columns:1fr;gap:12px;background:var(--branco);border:1px solid var(--linha);padding:16px}
+label{display:block;font-size:.9rem;font-weight:600}
+label span.dica{display:block;font-weight:400;color:var(--pedra);font-size:.8rem}
+input,select{width:100%;font:inherit;font-size:1rem;padding:11px 10px;border:1px solid var(--pedra);background:#fff;color:var(--obs);border-radius:0;margin-top:4px}
+input:focus,select:focus{outline:2px solid var(--oxido);outline-offset:0}
+input:disabled{background:#eee;color:var(--pedra)}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.check input{width:auto;margin-top:5px}
+details.taxas{background:var(--osso);border:1px solid var(--linha);padding:10px 12px}
+details.taxas summary{cursor:pointer;font-weight:600}
+.grade-taxas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.botao{background:var(--oxido);color:#fff;border:0;padding:14px;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.16em;font-size:.8rem;cursor:pointer}
+.botao.sec{background:none;color:var(--obs);border:1px solid var(--pedra)}
+.resultado{margin-top:18px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res{background:var(--branco);border:1px solid var(--linha);padding:12px}
+.res .mono{color:var(--pedra);display:block;font-size:.64rem}
+.res .v{font-family:Fraunces,Georgia,serif;font-size:1.35rem;line-height:1.2}
+.res.destaque{background:var(--obs);color:var(--osso);border-color:var(--obs)}
+.res.destaque .v{color:#fff}
+.res.destaque .mono{color:var(--bronze)}
+.res .v.ox{color:var(--oxido)}
+.res-grid>*{min-width:0}
+@media (max-width:440px){.res .v{font-size:1.1rem;overflow-wrap:anywhere}}
+.grafico{background:var(--branco);border:1px solid var(--linha);padding:10px;margin-top:14px}
+.grafico svg{width:100%;height:auto;display:block}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;margin-top:6px}
+.legenda i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.alerta-sim{border:2px solid var(--oxido);padding:12px 14px;background:#fff;font-size:.92rem}
+tr.sel td{background:#f3e7e2;font-weight:600}
+footer{background:var(--obs);color:var(--pedra);padding:22px 16px;font-size:.8rem;text-align:center}
+footer img{width:34px;height:auto;display:block;margin:0 auto 8px}
+@media (min-width:720px){
+ body{font-size:17.5px}
+ h1{font-size:3rem}
+ header.topo{padding:28px 32px 36px}
+ .indicadores{grid-template-columns:repeat(4,1fr)}
+ .cards{grid-template-columns:1fr 1fr}
+ form.sim{grid-template-columns:1fr 1fr}
+ form.sim .largo{grid-column:1/-1}
+ .grade-taxas{grid-template-columns:repeat(3,1fr)}
+ .res-grid{grid-template-columns:repeat(3,1fr)}
+}
+
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><img src="img/logo.png" alt="My Mentor" width="520" height="95"></div>
+  <h1>Onde guardar dinheiro <em>com segurança</em></h1>
+  <p>O básico das aplicações de baixo risco no Brasil, explicado sem jargão, com as taxas de dezembro de 2026 e um simulador para fazer as suas contas.</p>
+  <span class="mono">Taxas consultadas em 13/12/2026</span>
+</header>
+
+<nav class="abas" role="tablist">
+  <button role="tab" id="aba-guia" aria-controls="guia" aria-selected="true" data-aba="guia">Entenda</button>
+  <button role="tab" id="aba-sim" aria-controls="simulador" aria-selected="false" data-aba="simulador">Simulador</button>
+</nav>
+
+<main>
+<section id="guia" class="painel ativo" role="tabpanel" aria-labelledby="aba-guia">
+
+  <div class="bloco">
+    <h2>Três números que mandam em tudo</h2>
+    <p>Quase toda aplicação segura no Brasil rende de acordo com um destes números. Quando eles mudam, o seu rendimento muda junto.</p>
+    <div class="indicadores">
+      <div class="ind"><span class="mono">Selic</span><div class="num">13,75%</div><small>ao ano. Juro básico do país, definido pelo Banco Central (Copom de 09/12/2026).</small></div>
+      <div class="ind"><span class="mono">CDI</span><div class="num">13,65%</div><small>ao ano. Taxa que os bancos usam entre si; anda colada na Selic.</small></div>
+      <div class="ind"><span class="mono">IPCA 12 meses</span><div class="num">4,82%</div><small>Inflação oficial até novembro de 2026 (IBGE).</small></div>
+      <div class="ind"><span class="mono">IPCA esperado</span><div class="num">5,32%</div><small>para 2027, pela pesquisa Focus do Banco Central (5,18% para 2026).</small></div>
+    </div>
+    <p style="margin-top:12px">Na prática: uma aplicação que paga <strong>100% do CDI</strong> rende hoje cerca de <strong>13,65% ao ano antes do imposto</strong>. Como a inflação está perto de 5%, o dinheiro cresce bem acima do aumento de preços. O mercado espera Selic de 13% no fim de 2027 (Focus), então esses rendimentos tendem a cair um pouco ao longo do tempo.</p>
+  </div>
+
+  <div class="bloco resposta">
+    <h2>Tenho dinheiro para guardar. Onde é mais inteligente guardar?</h2>
+    <p>A resposta depende de <strong>quando você vai precisar do dinheiro</strong>. Separe o valor em três partes e escolha a aplicação de cada uma pelo prazo.</p>
+
+    <h3>1. Reserva de emergência</h3>
+    <p>Dinheiro para imprevistos: perda de renda, saúde, conserto urgente. Uma referência comum é guardar de 6 a 12 meses do seu custo de vida.</p>
+    <ul>
+      <li><strong>Precisa de:</strong> resgate no mesmo dia, sem risco de perder valor.</li>
+      <li><strong>Onde:</strong> Tesouro Selic (ou Tesouro Reserva), caixinha de banco digital que pague 100% do CDI ou mais, CDB com liquidez diária a partir de 100% do CDI em banco sólido.</li>
+      <li><strong>Evite aqui:</strong> poupança (rende menos), CDB de prazo e LCI/LCA (o dinheiro fica preso), Tesouro IPCA+ (o preço oscila se vender antes).</li>
+    </ul>
+
+    <h3>2. Objetivos de curto prazo (até 2 anos)</h3>
+    <p>Viagem, carro, reforma, entrada de imóvel, com data mais ou menos definida.</p>
+    <ul>
+      <li><strong>Onde:</strong> CDB de prazo ou LCI/LCA com vencimento <strong>antes</strong> da data em que vai usar o dinheiro. Tesouro Selic também serve e dá flexibilidade.</li>
+      <li><strong>Atenção:</strong> LCI e LCA têm prazo mínimo de 6 meses. As emitidas e pagas até 31/12/2026 continuam isentas de IR; as novas, a partir de 2027, devem pagar 5% (veja o quadro de impostos).</li>
+      <li><strong>Evite aqui:</strong> Tesouro IPCA+ de vencimento longo.</li>
+    </ul>
+
+    <h3>3. Objetivos de longo prazo (3 anos ou mais)</h3>
+    <p>Aposentadoria, estudo dos filhos, patrimônio para daqui a muitos anos.</p>
+    <ul>
+      <li><strong>Onde:</strong> Tesouro IPCA+ com vencimento perto da data do objetivo, levado até o fim. Ele protege contra a inflação e hoje paga IPCA + cerca de 7% ao ano, um dos maiores ganhos reais da história recente.</li>
+      <li>Para quem quer flexibilidade, uma parte em Tesouro Selic ou em CDBs longos de bancos sólidos, sempre dentro do limite do FGC.</li>
+    </ul>
+
+    <h3>Para valores altos</h3>
+    <ul>
+      <li>O FGC garante até <strong>R$ 250 mil por CPF em cada instituição</strong> (contando os juros), com teto de R$ 1 milhão a cada 4 anos. Acima disso, divida entre bancos de grupos diferentes ou use o Tesouro Direto, garantido pelo Tesouro Nacional sem limite de valor.</li>
+      <li>Exemplo: R$ 200 mil a 100% do CDI passam de R$ 250 mil em menos de 2 anos só com os juros. Quem pensa em deixar o dinheiro mais tempo no mesmo banco deve dividir desde o começo.</li>
+      <li>Banco que paga muito acima do CDI costuma ser banco que precisa de dinheiro. Nesses casos, fique dentro do limite do FGC.</li>
+    </ul>
+  </div>
+
+  <div class="bloco">
+    <h2>As opções, uma por uma</h2>
+    <p>Todas abaixo são de baixo risco. Os rendimentos citados são brutos (antes do imposto), salvo quando indicado.</p>
+    <div class="cards">
+
+      <article class="card">
+        <h3>Caixinhas e cofrinhos de bancos digitais</h3>
+        <p class="rende">100% a 102% do CDI na condição básica</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Nubank: 100% do CDI (Caixinha Turbo: 115% com depósito de R$ 900 a cada 31 dias; 120% para clientes Ultravioleta e Nubank+, com teto de valor). PicPay: 102%. Mercado Pago: 100%. Inter (Porquinho por Objetivos): até 100%. Itaú: 100%. Cofrinho BB: 96% no último ano (é um fundo). C6 Bank: não encontrei taxa confirmada em fonte pública nesta pesquisa.</dd>
+          <dt>Liquidez</dt>
+          <dd>Resgate na hora na maioria dos bancos; no Inter, em até 1 dia útil.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Tabela regressiva (22,5% a 15%), descontado no resgate. IOF se tirar antes de 30 dias.</dd>
+          <dt>Garantia</dt>
+          <dd>FGC até R$ 250 mil quando o produto é RDB ou CDB (caso de Nubank, PicPay, Inter e Itaú). Confira no aplicativo; o Cofrinho BB é um fundo e não tem FGC.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Dinheiro do dia a dia e reserva de emergência. A praticidade é a maior vantagem. As taxas turbinadas valem só para valores pequenos.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>Tesouro Selic (e Tesouro Reserva)</h3>
+        <p class="rende">Selic + 0,1121% ao ano (cerca de 13,88% ao ano)</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Tesouro Selic 2031: Selic + 0,1121% ao ano na compra em 13/12/2026. O Tesouro Reserva 2036 paga a Selic, aceita a partir de R$ 1 e funciona todos os dias, 24 horas.</dd>
+          <dt>Liquidez</dt>
+          <dd>Pode vender em qualquer dia útil, com crédito rápido na conta da corretora. O preço quase não oscila.</dd>
+          <dt>Imposto de Renda e custos</dt>
+          <dd>Tabela regressiva e IOF antes de 30 dias. Taxa de custódia da B3 de 0,20% ao ano, com isenção até R$ 10 mil por CPF no Tesouro Selic (paga só sobre o que passar disso).</dd>
+          <dt>Garantia</dt>
+          <dd>Tesouro Nacional, sem limite de valor. É a aplicação mais segura do país.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Reserva de emergência, valores acima do limite do FGC e dinheiro sem data certa para usar.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>Tesouro IPCA+</h3>
+        <p class="rende">IPCA + 7,17% a 7,55% ao ano</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>IPCA+ 2032: IPCA + 7,55%. IPCA+ 2040: IPCA + 7,17%. IPCA+ 2050: IPCA + 7,19% (taxas de compra de 13/12/2026). Com inflação de 5,3%, isso dá cerca de 13% ao ano.</dd>
+          <dt>Liquidez</dt>
+          <dd>Pode vender em qualquer dia útil, mas pelo preço do dia. Antes do vencimento o valor pode ficar acima ou abaixo do esperado, e às vezes abaixo do que foi aplicado. Levando até o fim, recebe exatamente a taxa contratada.</dd>
+          <dt>Imposto de Renda e custos</dt>
+          <dd>Tabela regressiva (em prazos longos, 15%). Custódia da B3 de 0,20% ao ano sobre todo o valor.</dd>
+          <dt>Garantia</dt>
+          <dd>Tesouro Nacional.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Objetivos longos com data: aposentadoria, estudo dos filhos, um imóvel daqui a alguns anos. Escolha o vencimento mais próximo da data em que vai usar o dinheiro.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>CDB com liquidez diária</h3>
+        <p class="rende">100% a 108% do CDI nas ofertas de dezembro</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Ofertas de dezembro de 2026 entre 100% e 108% do CDI, com aplicação mínima a partir de R$ 1. Bancos grandes às vezes pagam menos que 100%: não aceite menos que isso para a reserva.</dd>
+          <dt>Liquidez</dt>
+          <dd>Resgate em qualquer dia.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Tabela regressiva, contada a partir da data de cada aplicação. IOF antes de 30 dias.</dd>
+          <dt>Garantia</dt>
+          <dd>FGC até R$ 250 mil por CPF e instituição.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Reserva de emergência e dinheiro que pode ser usado a qualquer momento.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>CDB de prazo (com vencimento)</h3>
+        <p class="rende">Em média 92% a 99% do CDI; ofertas de até 124% do CDI</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Média do mercado em 11/12/2026: 97,65% do CDI (6 meses a 1 ano), 98,77% (1 a 2 anos) e 91,89% (mais de 2 anos). As maiores ofertas chegam a 122% a 124,5% do CDI, em geral de bancos menores. Também existem CDBs prefixados (média de 14,34% ao ano) e atrelados à inflação (média de IPCA + 8,10%).</dd>
+          <dt>Liquidez</dt>
+          <dd>Em geral só no vencimento. Alguns permitem resgate antes, com perda de rendimento.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Tabela regressiva. Quanto mais longo o prazo, menor a alíquota.</dd>
+          <dt>Garantia</dt>
+          <dd>FGC até R$ 250 mil por CPF e instituição.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Dinheiro com data definida, de 6 meses a 3 anos, buscando taxa maior que a dos produtos com liquidez diária.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>LCI e LCA</h3>
+        <p class="rende">Cerca de 85% a 90% do CDI, sem IR (para títulos de 2026)</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Referência de mercado entre 85% e 90% do CDI. Sem imposto, uma LCI de 85% do CDI equivale a um CDB de cerca de 103% do CDI em 1 ano; uma de 90%, a cerca de 109%.</dd>
+          <dt>Liquidez</dt>
+          <dd>Prazo mínimo de 6 meses (Resolução CMN 5.215/2025) para as que não são corrigidas por inflação. Para as corrigidas por inflação: 12 meses na LCA e 36 meses na LCI com correção mensal.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Hoje são isentas para pessoa física. O Congresso aprovou em 11/12/2026 o PL 6.155/2026: títulos emitidos e pagos a partir de 1º/01/2027 devem pagar 5% de IR sobre o rendimento. Os emitidos e pagos até 31/12/2026 seguem isentos até o vencimento. Em 13/12/2026 o projeto ainda aguardava sanção presidencial.</dd>
+          <dt>Garantia</dt>
+          <dd>FGC até R$ 250 mil por CPF e instituição.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Dinheiro que pode ficar parado por pelo menos 6 meses. Compare sempre com um CDB do mesmo prazo, já descontando o imposto (o simulador faz essa conta).</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>Poupança (para comparar)</h3>
+        <p class="rende">0,5% ao mês + TR (cerca de 8% ao ano)</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Com a Selic acima de 8,5%, rende 0,5% ao mês mais a TR. Para quem fez aniversário da conta em 10/12/2026, o rendimento do mês foi de 0,6447% (cerca de 8% ao ano).</dd>
+          <dt>Liquidez</dt>
+          <dd>Saque a qualquer hora, mas o rendimento só entra uma vez por mês, na data de aniversário. Sacou antes, perde o mês.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Isenta para pessoa física.</dd>
+          <dt>Garantia</dt>
+          <dd>FGC até R$ 250 mil por CPF e instituição.</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Quase nunca, com os juros atuais. Mesmo depois do imposto, 100% do CDI rende cerca de 11,3% em 1 ano, contra cerca de 8% da poupança.</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h3>Fundos DI e de renda fixa simples</h3>
+        <p class="rende">Perto do CDI, menos a taxa de administração</p>
+        <dl>
+          <dt>Quanto rende hoje</dt>
+          <dd>Seguem o CDI, mas o resultado depende da taxa de administração cobrada, que varia de fundo para fundo. Compare o rendimento líquido dos últimos 12 meses com o de 100% do CDI.</dd>
+          <dt>Liquidez</dt>
+          <dd>Em geral no mesmo dia ou no dia útil seguinte.</dd>
+          <dt>Imposto de Renda</dt>
+          <dd>Tabela regressiva e "come-cotas": em maio e novembro uma parte do imposto é cobrada antecipadamente, o que reduz o efeito dos juros sobre juros.</dd>
+          <dt>Garantia</dt>
+          <dd>Sem FGC. O risco é o dos títulos que o fundo compra (nos fundos DI, quase sempre títulos públicos e CDBs).</dd>
+          <dt>Quando faz sentido</dt>
+          <dd>Só com taxa de administração baixa. Na maior parte dos casos, Tesouro Selic ou um CDB de 100% do CDI entregam o mesmo com menos custo. Por isso os fundos ficaram fora do simulador.</dd>
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  <div class="bloco">
+    <h2>Impostos, em uma tabela</h2>
+    <div class="rolagem"><table>
+      <thead><tr><th>Tempo aplicado</th><th class="n">IR sobre o rendimento</th></tr></thead>
+      <tbody>
+        <tr><td>Até 180 dias</td><td class="n">22,5%</td></tr>
+        <tr><td>De 181 a 360 dias</td><td class="n">20%</td></tr>
+        <tr><td>De 361 a 720 dias</td><td class="n">17,5%</td></tr>
+        <tr><td>Acima de 720 dias</td><td class="n">15%</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>Vale para CDB, caixinhas (RDB), Tesouro Direto e fundos. O imposto incide só sobre o rendimento e é descontado automaticamente.</li>
+      <li><strong>IOF:</strong> quem resgata antes de 30 dias paga IOF sobre o rendimento, que começa em 96% no 1º dia e chega a zero no 30º.</li>
+      <li><strong>Isentos para pessoa física:</strong> poupança e, por enquanto, LCI e LCA. Pelo PL 6.155/2026 (aprovado pelo Congresso, aguardando sanção em 13/12/2026), LCI e LCA emitidas e pagas a partir de 2027 devem pagar 5%.</li>
+      <li>A Medida Provisória 1.303/2025, que mudaria a tabela regressiva, perdeu a validade em outubro de 2025. A tabela acima segue valendo.</li>
+    </ul>
+  </div>
+
+  <div class="aviso"><strong>Leia antes de decidir:</strong> este material é educativo e mostra estimativas. Ele não é uma recomendação individual de investimento. Taxas mudam todos os dias e rentabilidade passada não garante rentabilidade futura. Confira as condições na instituição antes de aplicar.</div>
+
+  <p><button class="botao" type="button" data-ir="simulador">Abrir o simulador</button></p>
+
+  <hr class="filete">
+  <div class="bloco fontes">
+    <h3>Fontes (consultadas em 13/12/2026)</h3>
+    <ul>
+      <li>Selic meta 13,75%: Banco Central, série SGS 432 (api.bcb.gov.br/dados/serie/bcdata.sgs.432) e comunicado do Copom de 09/12/2026 (bcb.gov.br/controleinflacao/comunicadoscopom).</li>
+      <li>CDI 13,65% ao ano (10/12/2026): Banco Central, série SGS 4389 (api.bcb.gov.br/dados/serie/bcdata.sgs.4389).</li>
+      <li>IPCA 12 meses 4,82% (nov/2026): Banco Central, série SGS 13522, e IBGE (agenciadenoticias.ibge.gov.br, 11/12/2026).</li>
+      <li>Focus (IPCA 2026 5,18%, 2027 5,32%; Selic fim de 2027 13%): Banco Central, Expectativas de Mercado, data-base 04/12/2026 (olinda.bcb.gov.br).</li>
+      <li>Poupança 0,6447% e TR 0,1440% (aniversário 10/12/2026): Banco Central, séries SGS 195 e 226.</li>
+      <li>Tesouro Selic 2031, Tesouro Reserva e Tesouro IPCA+: taxas de compra do Tesouro Direto às 00h03 de 13/12/2026, compiladas em plutocrata.com.br/tesouro-direto-hoje.</li>
+      <li>Custódia 0,20% ao ano e isenção até R$ 10 mil no Tesouro Selic: B3, b3.com.br/pt_br/produtos-e-servicos/tarifas/tarifas-de-tesouro-direto.</li>
+      <li>Caixinhas e cofrinhos: aportta.com.br/caixinhas/qual-banco-rende-mais (condições consultadas nos sites dos bancos em 25/11/2026, página atualizada em 13/12/2026).</li>
+      <li>CDB com liquidez diária: espacodoinvestidor.com.br/melhor-cdb (dez/2026). CDB de prazo: centralcdb.com.br/historical (resumo de 11/12/2026).</li>
+      <li>LCI e LCA, taxa de referência: InfoMoney com Research da XP, 09/12/2026 (85% do CDI) e rendometro.com.br (90% do CDI, 12/12/2026). Prazo mínimo: Resolução CMN 5.215/2025 (irib.org.br). IR de 5% a partir de 2027: Valor Investe (10/12/2026) e Money Times (11/12/2026).</li>
+      <li>FGC até R$ 250 mil: fgc.org.br. Teto de R$ 1 milhão a cada 4 anos: regra do FGC citada por diversas fontes, como querobolsa.com.br (03/12/2026).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="simulador" class="painel" role="tabpanel" aria-labelledby="aba-sim">
+  <h2>Simulador</h2>
+  <p class="alerta-sim"><strong>Estimativa.</strong> O simulador supõe que as taxas fiquem iguais durante todo o prazo, o que raramente acontece. Os resultados não são recomendação de investimento e não garantem rendimento futuro.</p>
+
+  <form class="sim" id="form-sim" novalidate>
+    <label>Valor inicial (R$)<input id="valor" inputmode="decimal" autocomplete="off" value="200.000"></label>
+    <label>Aporte mensal (R$, opcional)<span class="dica">Entra no fim de cada mês.</span><input id="aporte" inputmode="decimal" autocomplete="off" value="0"></label>
+    <label>Prazo (meses)<span class="dica">12 meses = 365 dias para o IR.</span><input id="meses" inputmode="numeric" autocomplete="off" value="12"></label>
+    <label>Tipo de investimento<select id="tipo"></select></label>
+    <label class="largo" id="rotulo-pct">Percentual do CDI<span class="dica" id="dica-pct">Quanto do CDI a aplicação paga. Exemplo: 100.</span><input id="pct" inputmode="decimal" autocomplete="off" value="100"></label>
+    <label class="check largo" id="linha-lci" hidden><input type="checkbox" id="lci2027"> Aplicação em LCI/LCA emitida a partir de 2027 (simula IR de 5%, se o PL 6.155/2026 for sancionado)</label>
+
+    <details class="taxas largo">
+      <summary>Taxas usadas (pré-preenchidas em 13/12/2026, pode editar)</summary>
+      <div class="grade-taxas">
+        <label>Selic (% ao ano)<input id="t-selic" inputmode="decimal" value="13,75"></label>
+        <label>CDI (% ao ano)<input id="t-cdi" inputmode="decimal" value="13,65"></label>
+        <label>Prêmio do Tesouro Selic (% ao ano)<input id="t-premio" inputmode="decimal" value="0,1121"></label>
+        <label>IPCA esperado (% ao ano)<span class="dica">Focus 2027. Últimos 12 meses: 4,82%.</span><input id="t-ipca" inputmode="decimal" value="5,32"></label>
+        <label>Taxa real do Tesouro IPCA+ (% ao ano)<span class="dica">IPCA+ 2032. 2040: 7,17%.</span><input id="t-real" inputmode="decimal" value="7,55"></label>
+        <label>TR (% ao mês)<span class="dica">Poupança = 0,5% + TR ao mês.</span><input id="t-tr" inputmode="decimal" value="0,1440"></label>
+        <label>LCI/LCA nas comparações (% do CDI)<input id="t-lci" inputmode="decimal" value="85"></label>
+        <label>CDB de prazo nas comparações (% do CDI)<input id="t-cdbp" inputmode="decimal" value="100"></label>
+        <label>Caixinha e CDB diário nas comparações (% do CDI)<input id="t-cx" inputmode="decimal" value="100"></label>
+      </div>
+      <p><button type="button" class="botao sec" id="restaurar">Voltar às taxas de 13/12/2026</button></p>
+    </details>
+    <button class="botao largo" type="submit">Calcular</button>
+  </form>
+
+  <div class="resultado" id="resultado" aria-live="polite"></div>
+
+  <div class="aviso" style="margin-top:20px">
+    <strong>Como a conta é feita:</strong>
+    <ul>
+      <li>Taxa anual convertida em mensal por juros compostos: (1 + taxa anual) elevado a 1/12, menos 1. Percentual do CDI aplicado sobre o CDI anual.</li>
+      <li>Tesouro Selic: (1 + Selic × percentual) × (1 + prêmio) − 1. Custódia da B3 de 0,20% ao ano sobre o que passar de R$ 10 mil, descontada no resgate e abatida da base do IR. Tesouro IPCA+: (1 + IPCA) × (1 + taxa real) − 1, custódia sobre todo o valor e supondo que o título fique até o fim (vender antes usa o preço do dia).</li>
+      <li>IR pela tabela regressiva, calculado separadamente para cada aporte de acordo com o tempo que ele ficou aplicado. Meses convertidos em dias por 365/12.</li>
+      <li>Poupança: 0,5% ao mês + TR, sem IR, todo mês. LCI/LCA: sem IR (ou 5%, se marcado). O IOF não aparece porque o prazo mínimo do simulador é de 1 mês (30 dias).</li>
+      <li>"Por mês" é a média simples do rendimento líquido no período.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="img/favicon.png" alt="" width="34" height="35">
+  My Mentor · Hugo Costa · Material educativo, sem recomendação individual de investimento. Taxas de 13/12/2026.
+</footer>
+<script>
+/* Motor de calculo do simulador. Funciona no navegador e no node (para testes). */
+(function (root) {
+  var CUSTODIA_AA = 0.002;          // B3: 0,20% ao ano
+  var ISENCAO_SELIC = 10000;        // Tesouro Selic: isento de custodia ate R$ 10 mil por CPF
+
+  function mensal(anual) { return Math.pow(1 + anual, 1 / 12) - 1; }
+  function diasDe(meses) { return Math.floor(meses * 365 / 12 + 0.5); }
+  function aliquotaIR(dias) {
+    if (dias <= 180) return 0.225;
+    if (dias <= 360) return 0.20;
+    if (dias <= 720) return 0.175;
+    return 0.15;
+  }
+  function poupancaMensal(t) {
+    var tr = t.trMensal / 100;
+    if (t.selic > 8.5) return (1.005) * (1 + tr) - 1;
+    return (1 + mensal(0.7 * t.selic / 100)) * (1 + tr) - 1;
+  }
+
+  var TIPOS = {
+    caixinha:      { nome: "Caixinha ou cofrinho (banco digital)", base: "CDI",   pctPadrao: 100, ir: "regressivo" },
+    cdb_ld:        { nome: "CDB com liquidez diária",               base: "CDI",   pctPadrao: 100, ir: "regressivo" },
+    cdb_prazo:     { nome: "CDB de prazo",                          base: "CDI",   pctPadrao: 100, ir: "regressivo" },
+    lci_lca:       { nome: "LCI ou LCA",                            base: "CDI",   pctPadrao: 85,  ir: "isento" },
+    tesouro_selic: { nome: "Tesouro Selic",                         base: "Selic", pctPadrao: 100, ir: "regressivo", custodia: "selic" },
+    tesouro_ipca:  { nome: "Tesouro IPCA+",                         base: "IPCA",  pctPadrao: null, ir: "regressivo", custodia: "total" },
+    poupanca:      { nome: "Poupança",                              base: "Poup",  pctPadrao: null, ir: "isento" }
+  };
+
+  function taxaMensal(tipo, pct, t) {
+    var cfg = TIPOS[tipo];
+    if (cfg.base === "CDI") return mensal((t.cdi / 100) * (pct / 100));
+    if (cfg.base === "Selic") return mensal((1 + (t.selic / 100) * (pct / 100)) * (1 + t.premioSelic / 100) - 1);
+    if (cfg.base === "IPCA") return mensal((1 + t.ipca / 100) * (1 + t.ipcaReal / 100) - 1);
+    return poupancaMensal(t);
+  }
+
+  /* lotes: cada aplicacao (inicial e aportes) tem seu proprio prazo para o IR.
+     Aporte mensal entra no fim de cada mes (meses 1..n). */
+  function liquidar(lotes, mesAtual, cfg, t) {
+    var r = { principal: 0, valor: 0, bruto: 0, custodia: 0, ir: 0 };
+    for (var i = 0; i < lotes.length; i++) {
+      var L = lotes[i];
+      var ganho = L.valor - L.principal;
+      var ir = 0;
+      if (cfg.ir === "regressivo") ir = aliquotaIR(diasDe(mesAtual - L.mes)) * Math.max(0, ganho - L.custodia);
+      else if (cfg.ir5) ir = 0.05 * Math.max(0, ganho);
+      r.principal += L.principal; r.valor += L.valor; r.bruto += ganho; r.custodia += L.custodia; r.ir += ir;
+    }
+    r.liquido = r.bruto - r.custodia - r.ir;
+    r.final = r.principal + r.liquido;
+    return r;
+  }
+
+  function simular(p) {
+    // p: {tipo, valor, aporte, meses, pct, taxas, lci2027}
+    var cfg = Object.assign({}, TIPOS[p.tipo]);
+    if (p.tipo === "lci_lca" && p.lci2027) cfg.ir5 = true;
+    var pct = (p.pct == null || isNaN(p.pct)) ? cfg.pctPadrao : p.pct;
+    var rm = taxaMensal(p.tipo, pct, p.taxas);
+    var custM = CUSTODIA_AA / 12;
+    var lotes = [];
+    if (p.valor > 0) lotes.push({ mes: 0, principal: p.valor, valor: p.valor, custodia: 0 });
+    var serie = [{ mes: 0, aplicado: p.valor, liquido: p.valor, bruto: p.valor }];
+    for (var m = 1; m <= p.meses; m++) {
+      var total = 0, i;
+      for (i = 0; i < lotes.length; i++) { lotes[i].valor *= (1 + rm); total += lotes[i].valor; }
+      if (cfg.custodia && total > 0) {
+        var base = cfg.custodia === "selic" ? Math.max(0, total - ISENCAO_SELIC) : total;
+        var taxa = base * custM;
+        for (i = 0; i < lotes.length; i++) lotes[i].custodia += taxa * lotes[i].valor / total;
+      }
+      if (p.aporte > 0) lotes.push({ mes: m, principal: p.aporte, valor: p.aporte, custodia: 0 });
+      var r = liquidar(lotes, m, cfg, p.taxas);
+      serie.push({ mes: m, aplicado: r.principal, liquido: r.final, bruto: r.valor });
+    }
+    var fim = liquidar(lotes, p.meses, cfg, p.taxas);
+    fim.porMes = p.meses > 0 ? fim.liquido / p.meses : 0;
+    fim.taxaMensal = rm;
+    fim.taxaAnual = Math.pow(1 + rm, 12) - 1;
+    fim.pct = pct;
+    fim.serie = serie;
+    fim.tipo = p.tipo;
+    fim.nome = cfg.nome;
+    fim.aliquotaInicial = cfg.ir === "regressivo" ? aliquotaIR(diasDe(p.meses)) : (cfg.ir5 ? 0.05 : 0);
+    return fim;
+  }
+
+  var api = { simular: simular, TIPOS: TIPOS, aliquotaIR: aliquotaIR, diasDe: diasDe, mensal: mensal, poupancaMensal: poupancaMensal };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Calc = api;
+})(this);
+
+</script>
+<script>
+(function () {
+  var C = window.Calc;
+  var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  var pctF = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var PADRAO = { "t-selic": "13,75", "t-cdi": "13,65", "t-premio": "0,1121", "t-ipca": "5,32", "t-real": "7,55", "t-tr": "0,1440", "t-lci": "85", "t-cdbp": "100", "t-cx": "100" };
+  function $(id) { return document.getElementById(id); }
+
+  function num(s) {
+    s = String(s == null ? "" : s).replace(/R\$|\s|%/g, "");
+    if (s === "") return 0;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    var v = parseFloat(s);
+    return isNaN(v) ? NaN : v;
+  }
+
+  /* abas */
+  function abrir(aba) {
+    document.querySelectorAll("section.painel").forEach(function (s) { s.classList.toggle("ativo", s.id === aba); });
+    document.querySelectorAll("nav.abas button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.aba === aba ? "true" : "false"); });
+    try { if (history.replaceState) history.replaceState(null, "", aba === "simulador" ? "#simulador" : "#"); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-aba]").forEach(function (b) { b.addEventListener("click", function () { abrir(b.dataset.aba); }); });
+  document.querySelectorAll("[data-ir]").forEach(function (b) { b.addEventListener("click", function () { abrir(b.dataset.ir); }); });
+  if (location.hash === "#simulador") abrir("simulador");
+
+  /* tipos */
+  var sel = $("tipo");
+  Object.keys(C.TIPOS).forEach(function (k) {
+    var o = document.createElement("option"); o.value = k; o.textContent = C.TIPOS[k].nome; sel.appendChild(o);
+  });
+  sel.value = "tesouro_selic";
+
+  function ajustaPct() {
+    var cfg = C.TIPOS[sel.value];
+    var rot = $("rotulo-pct"), inp = $("pct");
+    rot.firstChild.nodeValue = cfg.base === "Selic" ? "Percentual da Selic" : (cfg.base === "CDI" ? "Percentual do CDI" : "Percentual (não se aplica)");
+    $("dica-pct").textContent = cfg.base === "Selic" ? "Exemplo: 100 (o prêmio do título é somado à parte, nas taxas)." :
+      cfg.base === "CDI" ? "Quanto do CDI a aplicação paga. Exemplo: 100." :
+      cfg.base === "IPCA" ? "O Tesouro IPCA+ usa IPCA + taxa real (edite nas taxas)." : "A poupança segue regra fixa: 0,5% ao mês + TR.";
+    inp.disabled = cfg.pctPadrao == null;
+    if (cfg.pctPadrao != null) inp.value = String(sel.value === "lci_lca" ? $("t-lci").value : cfg.pctPadrao).replace(".", ",");
+    else inp.value = "";
+    $("linha-lci").hidden = sel.value !== "lci_lca";
+  }
+  sel.addEventListener("change", function () { ajustaPct(); calcular(); });
+
+  function taxas() {
+    return { selic: num($("t-selic").value), cdi: num($("t-cdi").value), premioSelic: num($("t-premio").value), ipca: num($("t-ipca").value), ipcaReal: num($("t-real").value), trMensal: num($("t-tr").value) };
+  }
+  function pctComparacao(tipo) {
+    if (tipo === "lci_lca") return num($("t-lci").value);
+    if (tipo === "cdb_prazo") return num($("t-cdbp").value);
+    if (tipo === "caixinha" || tipo === "cdb_ld") return num($("t-cx").value);
+    if (tipo === "tesouro_selic") return 100;
+    return null;
+  }
+
+  function erro(msg) { $("resultado").innerHTML = '<p class="alerta-sim">' + msg + "</p>"; }
+
+  function calcular(ev) {
+    if (ev) ev.preventDefault();
+    var valor = num($("valor").value), aporte = num($("aporte").value), meses = Math.round(num($("meses").value));
+    var t = taxas(), tipo = sel.value, pct = $("pct").disabled ? null : num($("pct").value);
+    for (var k in t) if (isNaN(t[k])) return erro("Confira as taxas: há um campo com número inválido.");
+    if (isNaN(valor) || valor < 0) return erro("Digite um valor inicial válido.");
+    if (isNaN(aporte) || aporte < 0) return erro("Digite um aporte válido (ou 0).");
+    if (!(valor > 0 || aporte > 0)) return erro("Informe um valor inicial ou um aporte mensal.");
+    if (!(meses >= 1 && meses <= 600)) return erro("O prazo deve ficar entre 1 e 600 meses.");
+    if (pct != null && (isNaN(pct) || pct <= 0 || pct > 300)) return erro("Digite um percentual entre 1 e 300.");
+    var lci2027 = $("lci2027").checked;
+
+    var r = C.simular({ tipo: tipo, valor: valor, aporte: aporte, meses: meses, pct: pct, taxas: t, lci2027: lci2027 });
+    var comp = Object.keys(C.TIPOS).map(function (k) {
+      if (k === tipo) return r;
+      return C.simular({ tipo: k, valor: valor, aporte: aporte, meses: meses, pct: pctComparacao(k), taxas: t, lci2027: lci2027 });
+    });
+    var poup = comp.filter(function (x) { return x.tipo === "poupanca"; })[0];
+    render(r, comp, poup, meses, aporte);
+  }
+
+  function linhaPct(x) {
+    var b = C.TIPOS[x.tipo].base;
+    if (b === "CDI") return pctF.format(x.pct) + "% do CDI";
+    if (b === "Selic") return pctF.format(x.pct) + "% da Selic + prêmio";
+    if (b === "IPCA") return "IPCA + taxa real";
+    return "0,5% + TR ao mês";
+  }
+
+  function render(r, comp, poup, meses, aporte) {
+    var avisos = [];
+    if (r.tipo === "lci_lca" && meses < 6) avisos.push("LCI e LCA exigem prazo mínimo de 6 meses. Com esse prazo, a aplicação não seria possível.");
+    if (r.tipo === "lci_lca" && aporte > 0) avisos.push("Cada aporte em LCI/LCA precisa ficar pelo menos 6 meses aplicado.");
+    if (r.tipo === "tesouro_ipca") avisos.push("Tesouro IPCA+: a conta supõe que o título fique até o vencimento. Vendendo antes, o valor depende do preço do dia.");
+    if (r.tipo === "cdb_prazo") avisos.push("CDB de prazo: o dinheiro fica preso até o vencimento.");
+    if (r.final > 250000 && r.tipo !== "tesouro_selic" && r.tipo !== "tesouro_ipca") avisos.push("O valor final passa de R$ 250 mil, limite do FGC por CPF e instituição. Considere dividir entre instituições.");
+    var difP = r.liquido - poup.liquido;
+    var irTxt = C.TIPOS[r.tipo].ir === "regressivo" ? (aporte > 0 ? "alíquota por aporte; valor inicial em " + pctF.format(r.aliquotaInicial * 100) + "%" : "alíquota de " + pctF.format(r.aliquotaInicial * 100) + "%") : (r.aliquotaInicial ? "5% sobre o rendimento" : "isento");
+    var h = "";
+    h += '<h3>' + r.nome + ' <span class="mono" style="color:var(--pedra)">' + linhaPct(r) + " · " + pctF.format(r.taxaAnual * 100) + "% ao ano bruto</span></h3>";
+    h += '<div class="res-grid">';
+    h += cartao("Total aplicado", brl.format(r.principal));
+    h += cartao("Rendimento bruto", brl.format(r.bruto));
+    if (r.custodia > 0) h += cartao("Custódia B3", "− " + brl.format(r.custodia));
+    h += cartao("Imposto de Renda (" + irTxt + ")", r.ir > 0 ? "− " + brl.format(r.ir) : brl.format(0));
+    h += cartao("Rendimento líquido", brl.format(r.liquido), "ox");
+    h += cartao("Rende por mês (média)", brl.format(r.porMes), "ox");
+    h += '<div class="res destaque"><span class="mono">Valor final líquido</span><div class="v">' + brl.format(r.final) + "</div></div>";
+    if (r.tipo !== "poupanca") h += cartao("Contra a poupança", (difP >= 0 ? "+ " : "− ") + brl.format(Math.abs(difP)));
+    h += "</div>";
+    avisos.forEach(function (a) { h += '<p class="aviso">' + a + "</p>"; });
+    h += '<div class="grafico"><span class="mono" style="color:var(--pedra)">Evolução do valor líquido (se resgatasse em cada mês)</span>' + grafico(r, poup) + "</div>";
+
+    h += "<h3 style=\"margin-top:22px\">Comparação lado a lado</h3>";
+    h += '<p style="font-size:.88rem;color:var(--pedra)">Mesmo valor, aporte e prazo. Nas outras opções, os percentuais vêm das taxas (editáveis).</p>';
+    h += '<div class="rolagem"><table><thead><tr><th>Opção</th><th>Taxa</th><th class="n">Bruto</th><th class="n">IR e custos</th><th class="n">Líquido</th><th class="n">Valor final</th><th class="n">Por mês</th><th class="n">Contra a poupança</th></tr></thead><tbody>';
+    comp.slice().sort(function (a, b) { return b.final - a.final; }).forEach(function (x) {
+      var d = x.liquido - poup.liquido;
+      h += '<tr class="' + (x.tipo === r.tipo ? "sel" : "") + '"><td>' + x.nome + "</td><td>" + linhaPct(x) + '</td><td class="n">' + brl.format(x.bruto) + '</td><td class="n">' + brl.format(x.ir + x.custodia) + '</td><td class="n">' + brl.format(x.liquido) + '</td><td class="n">' + brl.format(x.final) + '</td><td class="n">' + brl.format(x.porMes) + '</td><td class="n">' + (x.tipo === "poupanca" ? "referência" : (d >= 0 ? "+ " : "− ") + brl.format(Math.abs(d))) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+    h += '<p class="alerta-sim" style="margin-top:14px">Estimativa com taxas de 13/12/2026 mantidas constantes. Taxas mudam e rentabilidade passada não garante a futura. Não é recomendação de investimento.</p>';
+    $("resultado").innerHTML = h;
+  }
+  function cartao(t, v, cls) { return '<div class="res"><span class="mono">' + t + '</span><div class="v ' + (cls || "") + '">' + v + "</div></div>"; }
+
+  function grafico(r, poup) {
+    var W = 640, H = 300, pl = 74, pr = 12, pt = 14, pb = 34;
+    var s1 = r.serie, s2 = poup.serie, n = s1.length - 1;
+    var max = 0, min = Infinity;
+    [s1, s2].forEach(function (s) { s.forEach(function (p) { max = Math.max(max, p.liquido, p.aplicado); min = Math.min(min, p.aplicado, p.liquido); }); });
+    if (max === min) max = min + 1;
+    var pad = (max - min) * 0.06; max += pad; min = Math.max(0, min - pad);
+    function x(i) { return pl + (W - pl - pr) * (n ? i / n : 0); }
+    function y(v) { return pt + (H - pt - pb) * (1 - (v - min) / (max - min)); }
+    function path(s, key) { return s.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[key]).toFixed(1); }).join(" "); }
+    var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Gráfico da evolução do valor">';
+    var curto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+    for (var k = 0; k <= 4; k++) {
+      var v = min + (max - min) * k / 4, yy = y(v);
+      g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e2d8c6" stroke-width="1"/>';
+      g += '<text x="' + (pl - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#8C857A" font-family="IBM Plex Mono, monospace">R$ ' + curto.format(v) + "</text>";
+    }
+    var passo = Math.max(1, Math.ceil(n / 6));
+    for (var i = 0; i <= n; i += passo) g += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#8C857A" font-family="IBM Plex Mono, monospace">' + i + "m</text>";
+    g += '<path d="' + path(s1, "aplicado") + '" fill="none" stroke="#A88655" stroke-width="2" stroke-dasharray="5 5"/>';
+    g += '<path d="' + path(s2, "liquido") + '" fill="none" stroke="#8C857A" stroke-width="2.5"/>';
+    g += '<path d="' + path(s1, "liquido") + '" fill="none" stroke="#9E3B24" stroke-width="3"/>';
+    g += "</svg>";
+    g += '<div class="legenda"><span><i style="background:#9E3B24"></i>' + r.nome + '</span><span><i style="background:#8C857A"></i>Poupança</span><span><i style="background:#A88655"></i>Total aplicado</span></div>';
+    return g;
+  }
+
+  $("form-sim").addEventListener("submit", calcular);
+  ["valor", "aporte", "meses", "pct", "lci2027"].forEach(function (id) { $(id).addEventListener("change", function () { calcular(); }); });
+  document.querySelectorAll(".grade-taxas input").forEach(function (i) { i.addEventListener("change", function () { if (i.id === "t-lci" && sel.value === "lci_lca") $("pct").value = i.value; calcular(); }); });
+  $("restaurar").addEventListener("click", function () { for (var k in PADRAO) $(k).value = PADRAO[k]; ajustaPct(); calcular(); });
+  ajustaPct();
+  calcular();
+})();
+
+</script>
+</body>
+</html>
