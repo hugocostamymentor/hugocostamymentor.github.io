@@ -1,0 +1,325 @@
+/* Carteira My Mentor. Dados só no aparelho (IndexedDB). Sem rede. */
+"use strict";
+const HEX="7866f0dd",DBN="mm-carteira-"+HEX,ST="kv",ITER=310000;
+const PAGS=["Cartão","Pix","Dinheiro","Débito","Outros"];
+const CORES=["#9E3B24","#A88655","#17140F","#8C857A","#C47A4E","#5E4A2E","#D3B284","#6B2716","#B5AA98","#3D382F","#E0A47C","#7A5F38"];
+const GRUPOS={renda:"Entradas",fixos:"Gastos fixos",var:"Estilo de vida",res:"Reserva e investimentos"};
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const MES3=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const SEM3=["dom","seg","ter","qua","qui","sex","sáb"];
+const CATS0=[["Salário ou pró-labore","entrada","renda"],["Renda extra","entrada","renda"],["Aluguéis recebidos","entrada","renda"],["Rendimentos","entrada","renda"],["Outras entradas","entrada","renda"],
+ ["Moradia","saida","fixos"],["Condomínio e IPTU","saida","fixos"],["Água","saida","fixos"],["Luz","saida","fixos"],["Gás","saida","fixos"],["Internet e telefone","saida","fixos"],["Mercado","saida","fixos"],["Educação","saida","fixos"],["Saúde","saida","fixos"],["Parcelas e empréstimos","saida","fixos"],["Outros fixos","saida","fixos"],
+ ["Lazer","saida","var"],["Transporte","saida","var"],["Hobbies","saida","var"],["Viagens","saida","var"],["Compras","saida","var"],["Delivery e restaurantes","saida","var"],["Assinaturas","saida","var"],["Presentes","saida","var"],["Ajuda a familiares","saida","var"],["Outros gastos","saida","var"],
+ ["Reserva e investimentos","saida","res"]];
+
+/* ---------- utilidades ---------- */
+const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const pd=s=>{const a=s.split("-").map(Number);return new Date(a[0],a[1]-1,a[2])};
+const hoje=()=>iso(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const brD=s=>{const a=s.split("-");return a[2]+"/"+a[1]+"/"+a[0]};
+const brD2=s=>{const a=s.split("-");return a[2]+"/"+a[1]};
+const num=c=>(Math.abs(c)/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=c=>(c<0?"-":"")+"R$ "+num(c);
+const fmtIn=c=>c?(c/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+const compact=c=>{const v=Math.abs(c)/100,s=c<0?"-":"";return v>=1e6?s+(v/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mi":v>=1e3?s+(v/1e3).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil":s+Math.round(v).toLocaleString("pt-BR")};
+const pct=(a,b)=>b?(a/b*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"0%";
+function parseVal(s){s=String(s||"").trim().replace(/[^\d,.]/g,"");if(!s)return 0;
+ if(s.indexOf(",")>=0)s=s.replace(/\./g,"").replace(",",".");
+ else{const p=s.split(".");if(p.length>2||(p.length===2&&p[1].length===3))s=p.join("")}
+ const n=Math.round(parseFloat(s)*100);return isFinite(n)&&n>0?n:0}
+const validData=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(pd(s))===s;
+
+/* ---------- armazenamento ---------- */
+let D=null,KEY=null,META=null,view="inicio",_db=null;
+function idb(){if(_db)return Promise.resolve(_db);return new Promise((res,rej)=>{const q=indexedDB.open(DBN,1);q.onupgradeneeded=()=>q.result.createObjectStore(ST);q.onsuccess=()=>{_db=q.result;res(_db)};q.onerror=()=>rej(q.error)})}
+async function iget(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction(ST).objectStore(ST).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})}
+async function iputs(obj){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction(ST,"readwrite");const os=tx.objectStore(ST);for(const k in obj)os.put(obj[k],k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function derive(pin,salt,iter){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function cifrar(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{iv:iv,ct:new Uint8Array(ct)}}
+async function decifrar(rec,key){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:rec.iv},key,rec.ct);return JSON.parse(new TextDecoder().decode(pt))}
+let _fila=Promise.resolve();
+function save(){_fila=_fila.then(async()=>{const data=META.enc?await cifrar(D,KEY):D;await iputs({data:data})}).catch(e=>{console.warn(e);toast("Não foi possível salvar neste aparelho.")});return _fila}
+function novo(){return{v:1,cats:CATS0.map((c,i)=>({id:"c"+(i+1),nome:c[0],tipo:c[1],grupo:c[2]})),tx:[],rec:[],prefs:{pag:"Cartão",lastBackup:null,criado:hoje(),boasVindas:true}}}
+async function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persist){const ja=await navigator.storage.persisted();window._persist=ja||await navigator.storage.persist()}}catch(e){window._persist=false}}
+
+/* ---------- interface básica ---------- */
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.add("hide"),2600)}
+function ask(o){return new Promise(res=>{const m=$("#modal");
+ m.innerHTML='<div class="in" role="dialog" aria-modal="true">'+(o.title?'<h2>'+o.title+'</h2>':'')+(o.html||'')+'<p class="err" id="m-err"></p><div class="acts">'+o.buttons.map((b,i)=>'<button type="button" class="btn '+(b.cls||'')+'" data-i="'+i+'">'+b.label+'</button>').join("")+'</div></div>';
+ m.classList.remove("hide");const f=$("input,select",m);if(f)setTimeout(()=>f.focus(),50);
+ $$(".acts button",m).forEach(bt=>bt.onclick=async()=>{const b=o.buttons[+bt.dataset.i];if(b.check){const er=await b.check(m);if(er){$("#m-err",m).textContent=er;return}}m.classList.add("hide");m.innerHTML="";res(b.v)})})}
+function sheet(html){const s=$("#sheet");s.innerHTML='<div class="in" role="dialog" aria-modal="true">'+html+'</div>';s.classList.remove("hide");s.onclick=e=>{if(e.target===s)fecharSheet()}}
+function fecharSheet(){const s=$("#sheet");s.classList.add("hide");s.innerHTML=""}
+const catById=id=>D.cats.find(c=>c.id===id);
+const catNome=id=>{const c=catById(id);return c?c.nome:"Sem categoria"};
+function corCat(id){const i=D.cats.filter(c=>c.tipo==="saida").findIndex(c=>c.id===id);return CORES[(i<0?0:i)%CORES.length]}
+function download(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
+/* ---------- início e bloqueio ---------- */
+async function boot(){
+ if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(e=>console.warn("sw",e))}
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e;if(view==="ajustes"&&D)render()});
+ try{META=await iget("meta")}catch(e){$("#lock").classList.remove("hide");$("#lock").innerHTML='<div class="lock"><h1>Armazenamento indisponível</h1><p>Este navegador não permite salvar dados aqui. Fora da navegação anônima, tente de novo.</p></div>';return}
+ if(!META){META={v:1,enc:false};D=novo();await iputs({meta:META,data:D})}
+ if(META.enc){telaPin();return}
+ D=await iget("data")||novo();iniciar()}
+function telaPin(){const l=$("#lock");l.classList.remove("hide");$("#app").classList.add("hide");
+ l.innerHTML='<form class="lock" id="pinf" autocomplete="off"><img src="icons/logo.png" alt="My Mentor"><p class="lab">Carteira</p><h1>Digite seu PIN</h1><input type="password" id="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autocomplete="off"><p class="err" id="pin-err"></p><button class="btn" type="submit" id="pin-ok">Entrar</button><p class="small" style="margin-top:18px">Os dados estão criptografados com o seu PIN. Sem o PIN, só é possível recuperar a partir de um backup.</p></form>';
+ const i=$("#pin-in");setTimeout(()=>i.focus(),50);
+ $("#pinf").onsubmit=async e=>{e.preventDefault();const pin=i.value.trim();if(!/^\d{4,8}$/.test(pin)){$("#pin-err").textContent="O PIN tem de 4 a 8 números.";return}
+  $("#pin-ok").disabled=true;$("#pin-ok").textContent="Abrindo...";
+  try{const k=await derive(pin,META.salt,META.iter);const d=await decifrar(await iget("data"),k);KEY=k;D=d;l.classList.add("hide");l.innerHTML="";iniciar()}
+  catch(err){$("#pin-err").textContent="PIN incorreto.";i.value="";i.focus()}
+  $("#pin-ok")&&($("#pin-ok").disabled=false,$("#pin-ok").textContent="Entrar")}}
+function iniciar(){$("#app").classList.remove("hide");
+ if(!D.prefs)D.prefs={pag:"Cartão"};if(!D.rec)D.rec=[];
+ if(gerarRecorrentes())save();
+ pedirPersistencia();
+ $$("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+ $("#fab").onclick=()=>form(null,"saida");
+ document.addEventListener("visibilitychange",()=>{if(!META.enc)return;if(document.hidden)window._hid=Date.now();else if(window._hid&&Date.now()-window._hid>120000)location.reload()});
+ go("inicio")}
+function go(v){view=v;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));render();window.scrollTo(0,0)}
+function render(){const m=$("#main");({inicio:vInicio,lista:vLista,resumo:vResumo,ajustes:vAjustes})[view](m)}
+
+/* ---------- repetições ---------- */
+function proxData(s,freq,dia){if(freq==="semanal")return addD(s,7);const d=pd(s);let y=d.getFullYear(),m=d.getMonth()+1;if(m>11){m=0;y++}const ult=new Date(y,m+1,0).getDate();return iso(new Date(y,m,Math.min(dia,ult)))}
+function gerarRecorrentes(){let n=0;const h=hoje();for(const r of D.rec){let g=0;while(r.prox<=h&&g<400){D.tx.push({id:uid(),tipo:r.tipo,valor:r.valor,cat:r.cat,data:r.prox,desc:r.desc,pag:r.pag,rec:r.id});r.prox=proxData(r.prox,r.freq,r.dia);n++;g++}}return n}
+
+/* ---------- tela Início ---------- */
+function txItem(x){const s=x.tipo==="saida";return '<button type="button" class="tx" data-id="'+x.id+'"><span class="ic '+(s?"s":"e")+'"></span><span class="m"><b>'+esc(x.desc||catNome(x.cat))+'</b><span>'+esc(catNome(x.cat))+' · '+esc(x.pag)+' · '+brD(x.data)+(x.rec?' · repete':'')+'</span></span><span class="v '+(s?"s":"")+'">'+(s?"- ":"+ ")+money(x.valor)+'</span></button>'}
+function bindTx(m){$$(".tx",m).forEach(b=>b.onclick=()=>{const x=D.tx.find(t=>t.id===b.dataset.id);if(x)form(x)})}
+const ordTx=(a,b)=>b.data<a.data?-1:b.data>a.data?1:(b.id<a.id?-1:1);
+function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim);const ult=D.tx.slice().sort(ordTx).slice(0,8);
+ const diasB=D.prefs.lastBackup?diff(D.prefs.lastBackup,hoje()):null;
+ let h='';
+ if(D.prefs.boasVindas)h+='<div class="card alerta" id="boas"><p class="lab">Antes de começar</p><h3>Seus dados ficam só neste aparelho</h3><p>Nada é enviado pela internet. Se você limpar os dados do navegador, desinstalar o app ou trocar de celular, os lançamentos se perdem. Faça backups em Ajustes e guarde o arquivo em local seguro.</p><button type="button" class="btn sm" id="boas-ok">Entendi</button></div>';
+ h+='<div class="card dark"><p class="lab">Saldo de '+MESES[pd(p.ini).getMonth()]+'</p><div class="big '+(r.saldo<0?"neg":"")+'" id="saldo-mes" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</div><div class="two" style="margin-top:10px"><div><span class="small">Entradas</span><br><b>'+money(r.ent)+'</b></div><div><span class="small">Saídas</span><br><b>'+money(r.sai)+'</b></div></div></div>';
+ h+='<div class="two" style="margin-bottom:14px"><button type="button" class="btn ox" id="l-sai">Lançar saída</button><button type="button" class="btn" id="l-ent">Lançar entrada</button></div>';
+ if(D.tx.length&&(diasB===null||diasB>=14))h+='<div class="card"><p class="lab">Lembrete</p><p>'+(diasB===null?"Você ainda não fez nenhum backup.":"Seu último backup foi há "+diasB+" dias.")+' Um arquivo de backup é a única forma de recuperar os dados se algo acontecer com o aparelho.</p><button type="button" class="btn sm" id="ir-bk">Fazer backup agora</button></div>';
+ h+='<h3 style="margin-top:6px">Últimos lançamentos</h3>'+(ult.length?ult.map(txItem).join(""):'<p class="list-empty">Nenhum lançamento ainda. Toque em + para começar.</p>');
+ if(D.tx.length>8)h+='<button type="button" class="btn ghost" style="margin-top:12px" id="ver-todos">Ver todos</button>';
+ if(!emApp())h+='<div class="card" style="margin-top:18px"><p class="lab">Dica</p><p class="small">Salve a Carteira na tela inicial para abrir como aplicativo. O passo a passo está em Ajustes.</p></div>';
+ m.innerHTML=h;bindTx(m);
+ $("#l-sai").onclick=()=>form(null,"saida");$("#l-ent").onclick=()=>form(null,"entrada");
+ const bo=$("#boas-ok");if(bo)bo.onclick=()=>{D.prefs.boasVindas=false;save();render()};
+ const ib=$("#ir-bk");if(ib)ib.onclick=()=>go("ajustes");const vt=$("#ver-todos");if(vt)vt.onclick=()=>go("lista")}
+const emApp=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+
+/* ---------- formulário de lançamento ---------- */
+function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null,tipo:tipoIni||"saida",valor:0,cat:null,data:hoje(),desc:"",pag:D.prefs.pag||"Cartão"};let rep="nao";
+ const ler=()=>{const v=$("#f-valor");if(!v)return;t.valor=parseVal(v.value);t.data=$("#f-data").value||t.data;t.desc=$("#f-desc").value.trim()};
+ const draw=()=>{const cats=D.cats.filter(c=>c.tipo===t.tipo);if(!cats.some(c=>c.id===t.cat))t.cat=null;
+  sheet('<h2>'+(ed?"Editar lançamento":"Novo lançamento")+'</h2>'+
+  '<div class="seg" id="f-tipo"><button type="button" data-t="saida" class="'+(t.tipo==="saida"?"on":"")+'">Saída</button><button type="button" data-t="entrada" class="'+(t.tipo==="entrada"?"on":"")+'">Entrada</button></div>'+
+  '<label class="f" for="f-valor">Valor</label><div class="valor"><span>R$</span><input id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+fmtIn(t.valor)+'"></div>'+
+  '<label class="f">Categoria</label><div class="chips" id="f-cat">'+cats.map(c=>'<button type="button" data-c="'+c.id+'" class="'+(t.cat===c.id?"on":"")+'">'+esc(c.nome)+'</button>').join("")+'<button type="button" class="add" id="f-novacat">+ Nova categoria</button></div>'+
+  '<label class="f" for="f-data">Data</label><input type="date" id="f-data" value="'+t.data+'">'+
+  '<label class="f">Forma de pagamento</label><div class="chips" id="f-pag">'+PAGS.map(p=>'<button type="button" data-p="'+p+'" class="'+(t.pag===p?"on":"")+'">'+p+'</button>').join("")+'</div>'+
+  '<label class="f" for="f-desc">Descrição (opcional)</label><input type="text" id="f-desc" maxlength="80" value="'+esc(t.desc)+'">'+
+  (ed?(t.rec?'<p class="small">Este lançamento veio de uma repetição. Para parar as próximas, use Ajustes > Repetições.</p>':''):'<label class="f">Repetir</label><div class="seg" id="f-rep"><button type="button" data-r="nao" class="'+(rep==="nao"?"on":"")+'">Não</button><button type="button" data-r="semanal" class="'+(rep==="semanal"?"on":"")+'">Toda semana</button><button type="button" data-r="mensal" class="'+(rep==="mensal"?"on":"")+'">Todo mês</button></div>')+
+  '<p class="err" id="f-err"></p><div class="acts"><button type="button" class="btn" id="f-ok">Salvar</button>'+(ed?'<button type="button" class="btn ghost danger" id="f-del">Excluir lançamento</button>':'')+'<button type="button" class="btn ghost" id="f-x">Cancelar</button></div>');
+  if(!ed&&!t.valor)setTimeout(()=>{const v=$("#f-valor");v&&v.focus()},60);
+  $$("#f-tipo button").forEach(b=>b.onclick=()=>{ler();t.tipo=b.dataset.t;draw()});
+  $$("#f-cat button[data-c]").forEach(b=>b.onclick=()=>{t.cat=b.dataset.c;$$("#f-cat button").forEach(x=>x.classList.toggle("on",x===b))});
+  $$("#f-pag button").forEach(b=>b.onclick=()=>{t.pag=b.dataset.p;$$("#f-pag button").forEach(x=>x.classList.toggle("on",x===b))});
+  $$("#f-rep button").forEach(b=>b.onclick=()=>{rep=b.dataset.r;$$("#f-rep button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#f-valor").addEventListener("input",e=>{const c=e.target.value.replace(/[^\d,.]/g,"");if(c!==e.target.value)e.target.value=c});
+  $("#f-novacat").onclick=async()=>{ler();const c=await editarCat(null,t.tipo);if(c)t.cat=c.id;draw()};
+  $("#f-x").onclick=fecharSheet;
+  const del=$("#f-del");if(del)del.onclick=async()=>{const ok=await ask({title:"Excluir lançamento?",html:'<p>'+esc(t.desc||catNome(t.cat))+', '+money(t.valor)+' em '+brD(t.data)+'.</p>',buttons:[{v:true,label:"Excluir",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;D.tx=D.tx.filter(x=>x.id!==t.id);await save();fecharSheet();toast("Lançamento excluído.");render()};
+  $("#f-ok").onclick=async()=>{ler();const er=!t.valor?"Informe um valor maior que zero.":!t.cat?"Escolha uma categoria.":!validData(t.data)?"Escolha uma data válida.":"";if(er){$("#f-err").textContent=er;return}
+   const rec={id:t.id||uid(),tipo:t.tipo,valor:t.valor,cat:t.cat,data:t.data,desc:t.desc,pag:t.pag};if(t.rec)rec.rec=t.rec;
+   if(ed){const i=D.tx.findIndex(x=>x.id===t.id);D.tx[i]=rec}else{D.tx.push(rec);
+    if(rep!=="nao"){const r={id:uid(),tipo:rec.tipo,valor:rec.valor,cat:rec.cat,desc:rec.desc,pag:rec.pag,freq:rep,dia:pd(rec.data).getDate(),inicio:rec.data};r.prox=proxData(rec.data,rep,r.dia);rec.rec=r.id;D.rec.push(r);gerarRecorrentes()}}
+   D.prefs.pag=t.pag;await save();fecharSheet();toast(ed?"Lançamento atualizado.":"Lançamento salvo.");render()}};
+ draw()}
+
+/* ---------- categorias ---------- */
+async function editarCat(cat,tipo){const novo=!cat;const tp=cat?cat.tipo:(tipo||"saida");
+ const html='<label class="f" for="c-nome">Nome</label><input type="text" id="c-nome" maxlength="40" value="'+esc(cat?cat.nome:"")+'">'+
+  (novo&&!tipo?'<label class="f" for="c-tipo">Tipo</label><select id="c-tipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select>':'')+
+  '<label class="f" for="c-grupo">Grupo (usado nos resumos)</label><select id="c-grupo">'+Object.keys(GRUPOS).map(g=>'<option value="'+g+'"'+((cat?cat.grupo:(tp==="entrada"?"renda":"var"))===g?" selected":"")+'>'+GRUPOS[g]+'</option>').join("")+'</select>';
+ let out=null;
+ const v=await ask({title:novo?"Nova categoria":"Editar categoria",html:html,buttons:[{v:"ok",label:"Salvar",check:m=>{const n=$("#c-nome",m).value.trim();const t=$("#c-tipo",m)?$("#c-tipo",m).value:tp;const g=$("#c-grupo",m).value;if(n.length<2)return "Escreva um nome.";if(t==="entrada"&&g!=="renda")return "Categorias de entrada usam o grupo Entradas.";if(t==="saida"&&g==="renda")return "Escolha um grupo de saída.";if(D.cats.some(c=>c.tipo===t&&c.nome.toLowerCase()===n.toLowerCase()&&(!cat||c.id!==cat.id)))return "Já existe uma categoria com esse nome.";out={nome:n,tipo:t,grupo:g};return ""}},{v:null,label:"Cancelar",cls:"ghost"}]});
+ if(v!=="ok"||!out)return null;
+ if(novo){const c={id:"u"+uid(),nome:out.nome,tipo:out.tipo,grupo:out.grupo};D.cats.push(c);await save();toast("Categoria criada.");return c}
+ cat.nome=out.nome;cat.grupo=out.grupo;await save();toast("Categoria atualizada.");return cat}
+async function excluirCat(cat){const uso=D.tx.filter(x=>x.cat===cat.id).length+D.rec.filter(r=>r.cat===cat.id).length;const outras=D.cats.filter(c=>c.tipo===cat.tipo&&c.id!==cat.id);
+ if(!outras.length){toast("Mantenha pelo menos uma categoria deste tipo.");return}
+ const html=uso?'<p>'+uso+' lançamento(s) usam “'+esc(cat.nome)+'”. Para onde eles vão?</p><select id="c-dest">'+outras.map(c=>'<option value="'+c.id+'">'+esc(c.nome)+'</option>').join("")+'</select>':'<p>A categoria “'+esc(cat.nome)+'” não tem lançamentos.</p>';
+ let dest=null;const v=await ask({title:"Excluir categoria?",html:html,buttons:[{v:true,label:"Excluir",cls:"ox",check:m=>{const s=$("#c-dest",m);dest=s?s.value:null;return ""}},{v:false,label:"Cancelar",cls:"ghost"}]});
+ if(!v)return;if(dest){D.tx.forEach(x=>{if(x.cat===cat.id)x.cat=dest});D.rec.forEach(r=>{if(r.cat===cat.id)r.cat=dest})}
+ D.cats=D.cats.filter(c=>c.id!==cat.id);await save();toast("Categoria excluída.");render()}
+
+/* ---------- lista ---------- */
+const LF={q:"",tipo:"",cat:"",pag:"",ini:"",fim:"",lim:150};
+function filtrar(){const q=LF.q.trim().toLowerCase();return D.tx.filter(x=>(!LF.tipo||x.tipo===LF.tipo)&&(!LF.cat||x.cat===LF.cat)&&(!LF.pag||x.pag===LF.pag)&&(!LF.ini||x.data>=LF.ini)&&(!LF.fim||x.data<=LF.fim)&&(!q||(x.desc+" "+catNome(x.cat)+" "+x.pag+" "+num(x.valor)).toLowerCase().indexOf(q)>=0)).sort(ordTx)}
+function vLista(m){
+ m.innerHTML='<h2>Lançamentos</h2><input type="search" id="l-q" placeholder="Buscar por descrição, categoria ou valor" value="'+esc(LF.q)+'" aria-label="Buscar">'+
+ '<div class="filt"><select id="l-tipo" aria-label="Tipo"><option value="">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option></select>'+
+ '<select id="l-cat" aria-label="Categoria"><option value="">Todas as categorias</option>'+D.cats.map(c=>'<option value="'+c.id+'">'+esc(c.nome)+'</option>').join("")+'</select>'+
+ '<select id="l-pag" aria-label="Forma de pagamento"><option value="">Todas as formas</option>'+PAGS.map(p=>'<option>'+p+'</option>').join("")+'</select><span></span>'+
+ '<div><label class="f" for="l-ini">De</label><input type="date" id="l-ini" value="'+LF.ini+'"></div><div><label class="f" for="l-fim">Até</label><input type="date" id="l-fim" value="'+LF.fim+'"></div></div>'+
+ '<button type="button" class="btn ghost sm" id="l-limpa">Limpar filtros</button><div id="l-res"></div>';
+ $("#l-tipo").value=LF.tipo;$("#l-cat").value=LF.cat;$("#l-pag").value=LF.pag;
+ const lista=()=>{const f=filtrar();let e=0,s=0;f.forEach(x=>x.tipo==="entrada"?e+=x.valor:s+=x.valor);
+  let h='<p class="small" style="margin-top:12px" id="l-tot">'+f.length+' lançamento(s) · entradas '+money(e)+' · saídas '+money(s)+'</p>';let dia="";
+  f.slice(0,LF.lim).forEach(x=>{if(x.data!==dia){dia=x.data;const d=pd(dia);h+='<div class="dia"><span>'+SEM3[d.getDay()]+' '+brD(dia)+'</span></div>'}h+=txItem(x)});
+  if(!f.length)h+='<p class="list-empty">Nada encontrado.</p>';if(f.length>LF.lim)h+='<button type="button" class="btn ghost" id="l-mais" style="margin-top:12px">Mostrar mais</button>';
+  const r=$("#l-res");r.innerHTML=h;bindTx(r);const mm=$("#l-mais");if(mm)mm.onclick=()=>{LF.lim+=150;lista()}};
+ $("#l-q").oninput=e=>{LF.q=e.target.value;lista()};
+ [["l-tipo","tipo"],["l-cat","cat"],["l-pag","pag"],["l-ini","ini"],["l-fim","fim"]].forEach(([id,k])=>$("#"+id).onchange=e=>{LF[k]=e.target.value;lista()});
+ $("#l-limpa").onclick=()=>{Object.assign(LF,{q:"",tipo:"",cat:"",pag:"",ini:"",fim:""});vLista(m)};
+ lista()}
+
+/* ---------- períodos e cálculos ---------- */
+let RP={tipo:"mes",ref:null,ini:"",fim:""};
+function periodo(p){const ref=p.ref||hoje();let ini,fim,rot;
+ if(p.tipo==="semana"){const d=pd(ref);ini=addD(ref,-((d.getDay()+6)%7));fim=addD(ini,6);rot="Semana de "+brD2(ini)+" a "+brD(fim)}
+ else if(p.tipo==="mes"){const d=pd(ref);ini=iso(new Date(d.getFullYear(),d.getMonth(),1));fim=iso(new Date(d.getFullYear(),d.getMonth()+1,0));rot=MESES[d.getMonth()].replace(/^./,c=>c.toUpperCase())+" de "+d.getFullYear()}
+ else if(p.tipo==="ano"){const y=pd(ref).getFullYear();ini=y+"-01-01";fim=y+"-12-31";rot="Ano de "+y}
+ else{ini=p.ini||addD(hoje(),-29);fim=p.fim||hoje();if(fim<ini){const x=ini;ini=fim;fim=x}rot=brD(ini)+" a "+brD(fim)}
+ return{tipo:p.tipo,ini:ini,fim:fim,rot:rot,ref:ref}}
+function anterior(p){if(p.tipo==="semana")return periodo({tipo:"semana",ref:addD(p.ini,-7)});
+ if(p.tipo==="mes")return periodo({tipo:"mes",ref:addD(p.ini,-1)});
+ if(p.tipo==="ano")return periodo({tipo:"ano",ref:addD(p.ini,-1)});
+ const n=diff(p.ini,p.fim)+1;return periodo({tipo:"intervalo",ini:addD(p.ini,-n),fim:addD(p.ini,-1)})}
+function mover(dir){const p=periodo(RP);if(RP.tipo==="semana")RP.ref=addD(p.ini,7*dir);else if(RP.tipo==="mes"){const d=pd(p.ini);RP.ref=iso(new Date(d.getFullYear(),d.getMonth()+dir,1))}else if(RP.tipo==="ano")RP.ref=(pd(p.ini).getFullYear()+dir)+"-01-01";else{const n=diff(p.ini,p.fim)+1;RP.ini=addD(p.ini,n*dir);RP.fim=addD(p.fim,n*dir)}}
+function calc(ini,fim){const tx=D.tx.filter(x=>x.data>=ini&&x.data<=fim);let ent=0,sai=0,nS=0;const porCat={},porPag={},porGrupo={};
+ for(const x of tx){if(x.tipo==="entrada")ent+=x.valor;else{sai+=x.valor;nS++;porCat[x.cat]=(porCat[x.cat]||0)+x.valor;const g=(catById(x.cat)||{}).grupo||"var";porGrupo[g]=(porGrupo[g]||0)+x.valor}
+  const k=x.pag||"Outros";const q=porPag[k]||(porPag[k]={ent:0,sai:0,n:0});q[x.tipo==="entrada"?"ent":"sai"]+=x.valor;q.n++}
+ return{tx:tx,ent:ent,sai:sai,saldo:ent-sai,nS:nS,nE:tx.length-nS,ticket:nS?Math.round(sai/nS):0,porCat:porCat,porPag:porPag,porGrupo:porGrupo}}
+function baldes(p){const n=diff(p.ini,p.fim)+1;const out=[];
+ if(p.tipo==="ano"||(p.tipo==="intervalo"&&n>120)){let d=pd(p.ini);d=new Date(d.getFullYear(),d.getMonth(),1);while(iso(d)<=p.fim){const a=iso(d),b=iso(new Date(d.getFullYear(),d.getMonth()+1,0));out.push({lab:MES3[d.getMonth()]+(p.tipo==="ano"?"":"/"+String(d.getFullYear()).slice(2)),ini:a<p.ini?p.ini:a,fim:b>p.fim?p.fim:b});d=new Date(d.getFullYear(),d.getMonth()+1,1)}}
+ else if(p.tipo==="intervalo"&&n>31){for(let a=p.ini;a<=p.fim;a=addD(a,7)){const b=addD(a,6);out.push({lab:brD2(a),ini:a,fim:b>p.fim?p.fim:b})}}
+ else{for(let a=p.ini;a<=p.fim;a=addD(a,1))out.push({lab:p.tipo==="semana"?SEM3[pd(a).getDay()]:String(pd(a).getDate()),ini:a,fim:a})}
+ out.forEach(b=>{let e=0,s=0;D.tx.forEach(x=>{if(x.data>=b.ini&&x.data<=b.fim){x.tipo==="entrada"?e+=x.valor:s+=x.valor}});b.ent=e;b.sai=s});return out}
+const saldoAntes=d=>D.tx.reduce((t,x)=>x.data<d?t+(x.tipo==="entrada"?x.valor:-x.valor):t,0);
+
+/* ---------- gráficos (SVG próprio) ---------- */
+const FF='font-family="Manrope,Arial,sans-serif"';
+function eixoY(mn,mx,W,H,P){let s="";for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=P.t+(H-P.t-P.b)*(1-i/4);s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y+'" y2="'+y+'" stroke="#DED4C3" stroke-width="1"/><text x="'+(P.l-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#6A6358" '+FF+'>'+compact(v)+'</text>'}return s}
+function chBarras(b){const W=440,H=250,P={l:52,r:6,t:10,b:28};const mx=Math.max(100,...b.map(x=>Math.max(x.ent,x.sai)));const cw=(W-P.l-P.r)/b.length;const bw=Math.max(2,Math.min(20,cw*.36));const sk=Math.ceil(b.length/10);const y=v=>P.t+(H-P.t-P.b)*(1-v/mx);
+ let s=eixoY(0,mx,W,H,P);b.forEach((x,i)=>{const cx=P.l+cw*i+cw/2;if(x.ent)s+='<rect x="'+(cx-bw-1)+'" y="'+y(x.ent)+'" width="'+bw+'" height="'+(y(0)-y(x.ent))+'" fill="#17140F"/>';if(x.sai)s+='<rect x="'+(cx+1)+'" y="'+y(x.sai)+'" width="'+bw+'" height="'+(y(0)-y(x.sai))+'" fill="#9E3B24"/>';if(i%sk===0)s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="#6A6358" '+FF+'>'+x.lab+'</text>'});
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Entradas e saídas no período" data-chart="barras" data-n="'+b.length+'">'+s+'</svg>'}
+function chSaldo(b,ini){const W=440,H=250,P={l:52,r:10,t:12,b:28};let acc=ini;const pts=[ini];b.forEach(x=>{acc+=x.ent-x.sai;pts.push(acc)});let mn=Math.min(0,...pts),mx=Math.max(0,...pts);if(mx===mn)mx=mn+100;const pad=(mx-mn)*.08;mn-=mn<0?pad:0;mx+=pad;
+ const X=i=>P.l+(W-P.l-P.r)*i/(pts.length-1),Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn));let s=eixoY(mn,mx,W,H,P);
+ s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#8C857A" stroke-width="1.2" stroke-dasharray="4 3"/>';
+ s+='<polyline fill="none" stroke="#A88655" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")+'"/>';
+ const sk=Math.ceil(b.length/10);b.forEach((x,i)=>{if(i%sk===0)s+='<text x="'+X(i+1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="#6A6358" '+FF+'>'+x.lab+'</text>'});
+ s+='<circle cx="'+X(pts.length-1)+'" cy="'+Y(acc)+'" r="4.5" fill="'+(acc<0?"#9E3B24":"#17140F")+'"/>';
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do saldo" data-chart="saldo" data-fim="'+acc+'">'+s+'</svg>'}
+function chRosca(itens,total){const cx=110,cy=110,r=80,sw=36,C=2*Math.PI*r;let off=0,s='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#E5DCCC" stroke-width="'+sw+'"/>';
+ itens.forEach(it=>{const L=total?it.v/total*C:0;if(L>0)s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+it.cor+'" stroke-width="'+sw+'" stroke-dasharray="'+L.toFixed(2)+' '+(C-L).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';off+=L});
+ s+='<text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" font-size="11" fill="#6A6358" letter-spacing="1" '+FF+'>SAÍDAS</text><text x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle" font-size="19" fill="#17140F" font-family="Fraunces,Georgia,serif">'+compact(total)+'</text>';
+ return '<svg viewBox="0 0 220 220" role="img" aria-label="Saídas por categoria" data-chart="rosca" style="max-width:240px;margin:0 auto">'+s+'</svg>'}
+function chComp(a,b){const W=440,H=230,P={l:52,r:6,t:10,b:30};const g=[["Entradas",b.ent,a.ent],["Saídas",b.sai,a.sai],["Saldo",b.saldo,a.saldo]];const vals=g.flatMap(x=>[x[1],x[2]]);let mn=Math.min(0,...vals),mx=Math.max(100,...vals);
+ const Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn));const cw=(W-P.l-P.r)/3,bw=Math.min(54,cw*.3);let s=eixoY(mn,mx,W,H,P);
+ g.forEach((x,i)=>{const cx=P.l+cw*i+cw/2;[[x[1],"#B5AA98",-bw-3],[x[2],"#17140F",3]].forEach(([v,c,o])=>{const y0=Y(0),y1=Y(v);s+='<rect x="'+(cx+o)+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(y0-y1))+'" fill="'+(v<0&&c==="#17140F"?"#9E3B24":c)+'"/>'});s+='<text x="'+cx+'" y="'+(H-9)+'" text-anchor="middle" font-size="12" fill="#3D382F" font-weight="600" '+FF+'>'+x[0]+'</text>'});
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Comparação com o período anterior" data-chart="comp">'+s+'</svg>'}
+function variacao(a,b){if(!b)return a?"novo":"sem mudança";const v=(a-b)/Math.abs(b)*100;return (v>0?"+":"")+v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}
+
+/* ---------- tela Resumos ---------- */
+function vResumo(m){const p=periodo(RP);const r=calc(p.ini,p.fim);const pa=anterior(p);const ra=calc(pa.ini,pa.fim);const b=baldes(p);const s0=saldoAntes(p.ini);
+ const cats=Object.keys(r.porCat).map(id=>({id:id,nome:catNome(id),v:r.porCat[id],cor:corCat(id)})).sort((x,y)=>y.v-x.v);let itens=cats.slice(0,8);if(cats.length>8)itens.push({nome:"Outras",v:cats.slice(8).reduce((t,x)=>t+x.v,0),cor:"#D9CFBE"});
+ const maiores=r.tx.filter(x=>x.tipo==="saida").sort((x,y)=>y.valor-x.valor||(x.data<y.data?-1:1)).slice(0,10);
+ const pags=PAGS.concat(Object.keys(r.porPag).filter(k=>PAGS.indexOf(k)<0)).filter(k=>r.porPag[k]);
+ const agora=new Date();const ger=brD(iso(agora))+" às "+pad(agora.getHours())+":"+pad(agora.getMinutes());
+ let h='<div class="printhead"><img src="icons/logo.png" alt="My Mentor"><div><span class="lab">Resumo financeiro</span><h1>'+p.rot+'</h1>Período: '+brD(p.ini)+' a '+brD(p.fim)+' · Gerado em '+ger+'</div></div>';
+ h+='<div class="noprint"><h2>Resumos</h2><div class="seg" id="r-tipo">'+[["semana","Semana"],["mes","Mês"],["ano","Ano"],["intervalo","Intervalo"]].map(([k,t])=>'<button type="button" data-k="'+k+'" class="'+(RP.tipo===k?"on":"")+'">'+t+'</button>').join("")+'</div>'+
+ (RP.tipo==="intervalo"?'<div class="two"><div><label class="f" for="r-ini">De</label><input type="date" id="r-ini" value="'+p.ini+'"></div><div><label class="f" for="r-fim">Até</label><input type="date" id="r-fim" value="'+p.fim+'"></div></div>':'')+
+ '<div class="navp"><button type="button" id="r-ant" aria-label="Período anterior">‹</button><div class="pl" id="r-rot">'+p.rot+'</div><button type="button" id="r-prox" aria-label="Próximo período">›</button></div></div>';
+ h+='<div class="kpis"><div class="kpi"><span>Entradas</span><b id="k-ent" data-c="'+r.ent+'">'+money(r.ent)+'</b></div><div class="kpi"><span>Saídas</span><b id="k-sai" data-c="'+r.sai+'">'+money(r.sai)+'</b></div><div class="kpi dark"><span>Saldo do período</span><b id="k-saldo" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</b></div><div class="kpi"><span>Ticket médio das saídas</span><b id="k-ticket" data-c="'+r.ticket+'">'+money(r.ticket)+'</b></div></div>';
+ h+='<p class="small" id="k-n" data-n="'+r.tx.length+'">'+r.tx.length+' lançamento(s): '+r.nE+' entrada(s) e '+r.nS+' saída(s). Saldo acumulado ao fim do período: '+money(s0+r.saldo)+'.</p>';
+ if(!r.tx.length)h+='<div class="card"><p>Nenhum lançamento neste período.</p></div>';
+ h+='<div class="card"><p class="lab">Comparação</p><h3>Em relação a '+pa.rot.replace(/^./,c=>c.toLowerCase())+'</h3><div class="chart">'+chComp(r,ra)+'</div><p class="small"><span class="sw" style="background:#B5AA98"></span>Período anterior <span class="sw" style="background:#17140F;margin-left:12px"></span>Período atual</p>'+
+ '<div class="cmp" id="cmp"><div>Entradas<b data-c="'+ra.ent+'">'+variacao(r.ent,ra.ent)+'</b>antes '+money(ra.ent)+'</div><div>Saídas<b data-c="'+ra.sai+'">'+variacao(r.sai,ra.sai)+'</b>antes '+money(ra.sai)+'</div><div>Saldo<b data-c="'+ra.saldo+'">'+money(r.saldo-ra.saldo)+'</b>antes '+money(ra.saldo)+'</div></div></div>';
+ h+='<div class="card"><p class="lab">Saídas por categoria</p><h3>Para onde foi o dinheiro</h3>'+(cats.length?'<div class="chart">'+chRosca(itens,r.sai)+'</div><table id="t-cat"><thead><tr><th>Categoria</th><th class="r">Valor</th><th class="r">%</th></tr></thead><tbody>'+cats.map(c=>'<tr><td><span class="sw" style="background:'+c.cor+'"></span>'+esc(c.nome)+'</td><td class="r">'+money(c.v)+'</td><td class="r">'+pct(c.v,r.sai)+'</td></tr>').join("")+'</tbody></table>':'<p class="small">Sem saídas no período.</p>')+'</div>';
+ const gr=Object.keys(GRUPOS).filter(g=>g!=="renda"&&r.porGrupo[g]);if(gr.length)h+='<div class="card"><p class="lab">Saídas por grupo</p><table><thead><tr><th>Grupo</th><th class="r">Valor</th><th class="r">% das entradas</th></tr></thead><tbody>'+gr.map(g=>'<tr><td>'+GRUPOS[g]+'</td><td class="r">'+money(r.porGrupo[g])+'</td><td class="r">'+(r.ent?pct(r.porGrupo[g],r.ent):"sem entradas")+'</td></tr>').join("")+'</tbody></table></div>';
+ h+='<div class="card"><p class="lab">Entradas e saídas</p><h3>Ao longo do período</h3><div class="chart">'+chBarras(b)+'</div><p class="small"><span class="sw" style="background:#17140F"></span>Entradas <span class="sw" style="background:#9E3B24;margin-left:12px"></span>Saídas</p></div>';
+ h+='<div class="card"><p class="lab">Evolução do saldo</p><h3>Saldo acumulado</h3><div class="chart">'+chSaldo(b,s0)+'</div><p class="small">Começa com o saldo de tudo o que foi lançado antes do período ('+money(s0)+').</p></div>';
+ h+='<div class="card tab"><p class="lab">Maiores gastos</p>'+(maiores.length?'<table id="t-maiores"><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>'+maiores.map(x=>'<tr><td>'+brD2(x.data)+'</td><td>'+esc(x.desc||catNome(x.cat))+'<br><span class="small">'+esc(catNome(x.cat))+' · '+esc(x.pag)+'</span></td><td class="r">'+money(x.valor)+'</td></tr>').join("")+'</tbody></table>':'<p class="small">Sem saídas no período.</p>')+'</div>';
+ h+='<div class="card tab"><p class="lab">Formas de pagamento</p>'+(pags.length?'<table id="t-pag"><thead><tr><th>Forma</th><th class="r">Saídas</th><th class="r">%</th><th class="r">Entradas</th></tr></thead><tbody>'+pags.map(k=>'<tr data-pag="'+esc(k)+'" data-sai="'+r.porPag[k].sai+'" data-ent="'+r.porPag[k].ent+'"><td>'+esc(k)+'</td><td class="r">'+money(r.porPag[k].sai)+'</td><td class="r">'+pct(r.porPag[k].sai,r.sai)+'</td><td class="r">'+money(r.porPag[k].ent)+'</td></tr>').join("")+'</tbody></table>':'<p class="small">Sem lançamentos no período.</p>')+'</div>';
+ h+='<div class="acts noprint"><button type="button" class="btn ox" id="r-pdf">Salvar resumo em PDF</button><p class="small">Na janela que abrir, escolha “Salvar como PDF” como destino.</p></div>';
+ m.innerHTML=h;
+ $$("#r-tipo button").forEach(bt=>bt.onclick=()=>{const k=bt.dataset.k;if(k==="intervalo"){RP.ini=p.ini;RP.fim=p.fim}else RP.ref=p.fim<hoje()?p.fim:(p.ini>hoje()?p.ini:hoje());RP.tipo=k;render()});
+ $("#r-ant").onclick=()=>{mover(-1);render()};$("#r-prox").onclick=()=>{mover(1);render()};
+ const ri=$("#r-ini");if(ri){ri.onchange=()=>{if(validData(ri.value)){RP.ini=ri.value;render()}};$("#r-fim").onchange=e=>{if(validData(e.target.value)){RP.fim=e.target.value;render()}}}
+ $("#r-pdf").onclick=()=>{const t=document.title;document.title="Resumo financeiro "+p.rot.replace(/\//g,"-");window.print();setTimeout(()=>document.title=t,1500)}}
+
+/* ---------- backup ---------- */
+function exportJSON(){const o={app:"carteira-mymentor",versao:1,exportado:new Date().toISOString(),dados:{v:1,cats:D.cats,tx:D.tx,rec:D.rec,prefs:Object.assign({},D.prefs,{lastBackup:hoje()})}};D.prefs.lastBackup=hoje();save();download("carteira_backup_"+hoje()+".json",JSON.stringify(o,null,1),"application/json");toast("Backup completo baixado.")}
+const csvq=s=>{s=String(s==null?"":s);return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function exportCSV(){const L=["data;tipo;valor;categoria;forma_pagamento;descricao;id"];D.tx.slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.id<b.id?-1:1)).forEach(x=>L.push([x.data,x.tipo,(x.valor/100).toFixed(2).replace(".",","),catNome(x.cat),x.pag,x.desc,x.id].map(csvq).join(";")));
+ D.prefs.lastBackup=hoje();save();download("carteira_lancamentos_"+hoje()+".csv","\ufeff"+L.join("\r\n")+"\r\n","text/csv;charset=utf-8");toast("Planilha CSV baixada.")}
+function parseCSV(t){t=t.replace(/^\ufeff/,"");const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===";"){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.length>1||row[0]!=="")rows.push(row);row=[]}else f+=c}
+ if(f!==""||row.length){row.push(f);rows.push(row)}return rows}
+function validTx(x,catIds){return x&&typeof x.id==="string"&&x.id&&(x.tipo==="entrada"||x.tipo==="saida")&&Number.isInteger(x.valor)&&x.valor>0&&x.valor<1e13&&validData(x.data)&&catIds.has(x.cat)}
+function lerBackup(texto,nome){const r={tx:[],cats:[],rec:[],ign:0,tipo:"",prefs:null};
+ if(/\.json$/i.test(nome)||/^\s*\{/.test(texto)){let o;try{o=JSON.parse(texto)}catch(e){throw new Error("O arquivo JSON está corrompido.")}
+  if(!o||o.app!=="carteira-mymentor"||!o.dados||!Array.isArray(o.dados.tx)||!Array.isArray(o.dados.cats))throw new Error("Este arquivo não é um backup da Carteira.");
+  r.tipo="json";const cats=o.dados.cats.filter(c=>c&&typeof c.id==="string"&&typeof c.nome==="string"&&c.nome.trim()&&(c.tipo==="entrada"||c.tipo==="saida")&&GRUPOS[c.grupo]).map(c=>({id:c.id,nome:c.nome.trim().slice(0,40),tipo:c.tipo,grupo:c.grupo}));
+  const ids=new Set(cats.map(c=>c.id));r.cats=cats;
+  o.dados.tx.forEach(x=>{if(validTx(x,ids)){const y={id:x.id,tipo:x.tipo,valor:x.valor,cat:x.cat,data:x.data,desc:String(x.desc||"").slice(0,80),pag:PAGS.indexOf(x.pag)>=0?x.pag:"Outros"};if(x.rec)y.rec=String(x.rec);r.tx.push(y)}else r.ign++});
+  (o.dados.rec||[]).forEach(x=>{if(x&&typeof x.id==="string"&&(x.freq==="mensal"||x.freq==="semanal")&&Number.isInteger(x.valor)&&x.valor>0&&ids.has(x.cat)&&validData(x.prox)&&(x.tipo==="entrada"||x.tipo==="saida"))r.rec.push({id:x.id,tipo:x.tipo,valor:x.valor,cat:x.cat,desc:String(x.desc||"").slice(0,80),pag:PAGS.indexOf(x.pag)>=0?x.pag:"Outros",freq:x.freq,dia:Math.min(31,Math.max(1,parseInt(x.dia)||1)),inicio:validData(x.inicio)?x.inicio:x.prox,prox:x.prox})});
+  r.prefs=o.dados.prefs&&typeof o.dados.prefs==="object"?o.dados.prefs:null;return r}
+ const rows=parseCSV(texto);if(!rows.length)throw new Error("O arquivo está vazio.");const hd=rows[0].map(s=>s.trim().toLowerCase());
+ const need=["data","tipo","valor","categoria"];if(!need.every(k=>hd.indexOf(k)>=0))throw new Error("A planilha precisa das colunas data, tipo, valor e categoria, separadas por ponto e vírgula.");
+ r.tipo="csv";const ix=k=>hd.indexOf(k);const novas=[];
+ rows.slice(1).forEach(c=>{const g=k=>ix(k)>=0?(c[ix(k)]||"").trim():"";let data=g("data");if(/^\d{2}\/\d{2}\/\d{4}$/.test(data)){const a=data.split("/");data=a[2]+"-"+a[1]+"-"+a[0]}
+  const tipo=({entrada:"entrada",saida:"saida","saída":"saida"})[g("tipo").toLowerCase()];const valor=parseVal(g("valor"));const cn=g("categoria");
+  if(!tipo||!valor||!validData(data)||!cn){r.ign++;return}
+  let cat=D.cats.concat(novas).find(x=>x.tipo===tipo&&x.nome.toLowerCase()===cn.toLowerCase());if(!cat){cat={id:"u"+uid(),nome:cn.slice(0,40),tipo:tipo,grupo:tipo==="entrada"?"renda":"var"};novas.push(cat)}
+  const pag=g("forma_pagamento");r.tx.push({id:g("id")||uid(),tipo:tipo,valor:valor,cat:cat.id,data:data,desc:g("descricao").slice(0,80),pag:PAGS.indexOf(pag)>=0?pag:"Outros"})});
+ r.cats=novas;return r}
+async function importar(file){let r;try{r=lerBackup(await file.text(),file.name)}catch(e){await ask({title:"Não foi possível importar",html:'<p>'+esc(e.message)+'</p>',buttons:[{v:1,label:"Fechar"}]});return}
+ if(!r.tx.length&&!r.rec.length){await ask({title:"Nada para importar",html:'<p>Nenhum lançamento válido foi encontrado'+(r.ign?' ('+r.ign+' linha(s) com problema)':'')+'.</p>',buttons:[{v:1,label:"Fechar"}]});return}
+ const v=await ask({title:"Importar "+(r.tipo==="json"?"backup completo":"planilha"),html:'<p>Encontramos <b>'+r.tx.length+'</b> lançamento(s) válido(s)'+(r.ign?' e '+r.ign+' ignorado(s) por erro':'')+'.</p><p><b>Mesclar</b> junta com o que já existe e pula lançamentos repetidos. <b>Substituir</b> apaga os lançamentos atuais e fica só com os do arquivo.</p>',
+  buttons:[{v:"mesclar",label:"Mesclar"},{v:"substituir",label:"Substituir tudo",cls:"ox"},{v:null,label:"Cancelar",cls:"ghost"}]});
+ if(!v)return;
+ if(v==="substituir"&&r.tipo==="json"){D.cats=r.cats;D.tx=r.tx;D.rec=r.rec;if(r.prefs)D.prefs=Object.assign({},D.prefs,{pag:PAGS.indexOf(r.prefs.pag)>=0?r.prefs.pag:D.prefs.pag})}
+ else{const ci=new Set(D.cats.map(c=>c.id));r.cats.forEach(c=>{if(!ci.has(c.id)){D.cats.push(c);ci.add(c.id)}});
+  if(v==="substituir")D.tx=r.tx;else{const ti=new Set(D.tx.map(x=>x.id));r.tx.forEach(x=>{if(!ti.has(x.id)){D.tx.push(x);ti.add(x.id)}})}
+  const ri=new Set(D.rec.map(x=>x.id));r.rec.forEach(x=>{if(!ri.has(x.id))D.rec.push(x)})}
+ await save();toast("Importação concluída: "+r.tx.length+" lançamento(s).");render()}
+
+/* ---------- PIN ---------- */
+async function pedirPin(titulo,texto,confirmar){let pin=null;const v=await ask({title:titulo,html:(texto||"")+'<label class="f" for="p1">PIN (4 a 8 números)</label><input type="password" id="p1" inputmode="numeric" maxlength="8" autocomplete="off">'+(confirmar?'<label class="f" for="p2">Repita o PIN</label><input type="password" id="p2" inputmode="numeric" maxlength="8" autocomplete="off">':''),
+ buttons:[{v:"ok",label:"Confirmar",check:m=>{const a=$("#p1",m).value.trim();if(!/^\d{4,8}$/.test(a))return "Use de 4 a 8 números.";if(confirmar&&a!==$("#p2",m).value.trim())return "Os dois PINs não são iguais.";pin=a;return ""}},{v:null,label:"Cancelar",cls:"ghost"}]});return v==="ok"?pin:null}
+async function conferePin(){const pin=await pedirPin("Confirme o PIN atual","");if(!pin)return false;try{const k=await derive(pin,META.salt,META.iter);await decifrar(await iget("data"),k);return true}catch(e){toast("PIN incorreto.");return false}}
+async function definirPin(){if(META.enc&&!await conferePin())return;
+ const pin=await pedirPin(META.enc?"Novo PIN":"Criar PIN",'<p class="small">O PIN criptografa os seus dados neste aparelho. <b>Se você esquecer o PIN, os dados não podem ser recuperados</b>, a não ser por um arquivo de backup.</p>',true);if(!pin)return;
+ toast("Protegendo os dados...");const salt=crypto.getRandomValues(new Uint8Array(16));const k=await derive(pin,salt,ITER);const meta={v:1,enc:true,salt:salt,iter:ITER,alg:"PBKDF2-SHA256/AES-GCM-256"};
+ await _fila;await iputs({meta:meta,data:await cifrar(D,k)});META=meta;KEY=k;toast("PIN ativado. Os dados estão criptografados.");render()}
+async function removerPin(){if(!await conferePin())return;const meta={v:1,enc:false};await _fila;await iputs({meta:meta,data:D});META=meta;KEY=null;toast("PIN removido.");render()}
+
+/* ---------- tela Ajustes ---------- */
+function vAjustes(m){let h='<h2>Ajustes</h2>';
+ h+='<div class="card alerta"><p class="lab">Seus dados</p><p>Tudo fica salvo só neste aparelho, dentro deste navegador. Nada vai para a internet. <b>Limpar os dados do navegador, desinstalar o app ou trocar de aparelho apaga tudo.</b> Faça backup com frequência.</p><p class="small" id="persist">'+(window._persist?"Armazenamento persistente ativado: o navegador não deve apagar os dados sozinho.":"O navegador não confirmou o armazenamento persistente. Os backups ficam ainda mais importantes.")+'</p><p class="small">'+D.tx.length+' lançamento(s) salvos. Último backup: '+(D.prefs.lastBackup?brD(D.prefs.lastBackup):"nenhum")+'.</p></div>';
+ h+='<div class="card"><p class="lab">Backup</p><div class="acts" style="margin-top:6px"><button type="button" class="btn" id="b-json">Baixar backup completo (JSON)</button><button type="button" class="btn ghost" id="b-csv">Baixar lançamentos em planilha (CSV)</button><button type="button" class="btn ghost" id="b-imp">Importar backup ou planilha</button><input type="file" id="b-file" accept=".json,.csv,application/json,text/csv" class="hide"></div><p class="small" style="margin-top:10px">O JSON guarda tudo (lançamentos, categorias e repetições). O CSV abre no Excel ou no Google Planilhas.</p></div>';
+ h+='<div class="card"><p class="lab">Segurança</p>'+(META.enc?'<p>PIN ativo. Os dados estão criptografados neste aparelho (AES-GCM com chave derivada do PIN).</p><div class="acts"><button type="button" class="btn" id="s-lock">Bloquear agora</button><button type="button" class="btn ghost" id="s-pin">Trocar PIN</button><button type="button" class="btn ghost danger" id="s-rm">Remover PIN</button></div>':'<p>Crie um PIN para abrir a Carteira. Com ele, os dados ficam criptografados neste aparelho. Se esquecer o PIN, só um backup recupera os lançamentos.</p><div class="acts"><button type="button" class="btn" id="s-pin">Criar PIN</button></div>')+'</div>';
+ h+='<div class="card"><p class="lab">Categorias</p>'+["saida","entrada"].map(t=>'<h3 style="margin-top:10px">'+(t==="saida"?"Saídas":"Entradas")+'</h3>'+D.cats.filter(c=>c.tipo===t).map(c=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(c.nome)+'</b><span>'+GRUPOS[c.grupo]+'</span></span><button type="button" class="btn ghost sm" data-ec="'+c.id+'">Editar</button><button type="button" class="btn ghost sm danger" data-xc="'+c.id+'" aria-label="Excluir '+esc(c.nome)+'">Excluir</button></div>').join("")).join("")+'<div class="acts"><button type="button" class="btn ghost" id="c-nova">+ Nova categoria</button></div></div>';
+ h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma.</p>')+'</div>';
+ h+='<div class="card"><p class="lab">Instalar na tela inicial</p>'+(emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
+ h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.0</p>';
+ m.innerHTML=h;
+ $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
+ $("#b-file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importar(f)};
+ $("#s-pin").onclick=definirPin;const sr=$("#s-rm");if(sr)sr.onclick=removerPin;const sl=$("#s-lock");if(sl)sl.onclick=()=>location.reload();
+ $$("[data-ec]",m).forEach(b=>b.onclick=async()=>{await editarCat(catById(b.dataset.ec));render()});
+ $$("[data-xc]",m).forEach(b=>b.onclick=()=>excluirCat(catById(b.dataset.xc)));
+ $("#c-nova").onclick=async()=>{await editarCat(null);render()};
+ $$("[data-xr]",m).forEach(b=>b.onclick=async()=>{const ok=await ask({title:"Encerrar repetição?",html:'<p>Os lançamentos já feitos continuam. Só os próximos deixam de ser criados.</p>',buttons:[{v:true,label:"Encerrar",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;D.rec=D.rec.filter(r=>r.id!==b.dataset.xr);await save();render()});
+ const ii=$("#i-inst");if(ii)ii.onclick=async()=>{window._bip.prompt();await window._bip.userChoice;window._bip=null;render()};
+ $("#z-apagar").onclick=async()=>{const v=await ask({title:"Apagar todos os dados?",html:'<p>Esta ação não pode ser desfeita. Se quiser guardar uma cópia, baixe o backup antes.</p><label class="f" for="z-conf">Para confirmar, escreva APAGAR</label><input type="text" id="z-conf" autocomplete="off">',buttons:[{v:true,label:"Apagar tudo",cls:"ox",check:mm=>$("#z-conf",mm).value.trim().toUpperCase()==="APAGAR"?"":"Escreva APAGAR para confirmar."},{v:false,label:"Cancelar",cls:"ghost"}]});
+  if(!v)return;await _fila;META={v:1,enc:false};KEY=null;D=novo();D.prefs.boasVindas=false;await iputs({meta:META,data:D});toast("Dados apagados.");go("inicio")}}
+
+boot();
