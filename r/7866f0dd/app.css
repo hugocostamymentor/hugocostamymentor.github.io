@@ -74,9 +74,13 @@ td.r,th.r{text-align:right}td.r{white-space:nowrap}th.r{white-space:normal;paddi
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:var(--ink);padding-bottom:var(--safe-b)}
 .tabs button{flex:1;min-height:62px;border:0;background:transparent;color:#C9BFAE;font-size:12.5px;font-weight:600;letter-spacing:.04em;cursor:pointer;padding:6px 2px}
 .tabs button.on{color:var(--osso);box-shadow:inset 0 3px 0 var(--oxido)}
+.tabs button{font-size:11px;letter-spacing:0;line-height:1.2;min-width:0;hyphens:manual}
+label.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:600;margin:0 0 8px;cursor:pointer}
+label.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--oxido)}
+.card.iv table td{padding:6px 4px}
 .fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:11;width:62px;height:62px;border-radius:50%;border:0;background:var(--oxido);color:#fff;font-size:34px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(23,20,15,.35)}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(23,20,15,.55);display:flex;align-items:flex-end;justify-content:center}
-.sheet .in{background:var(--osso);width:100%;max-width:640px;max-height:94vh;overflow:auto;padding:20px 18px calc(24px + var(--safe-b))}
+.sheet .in{background:var(--osso);width:100%;max-width:640px;max-height:94vh;max-height:94%;overflow:auto;padding:20px 18px calc(24px + var(--safe-b))}
 .modal{position:fixed;inset:0;z-index:40;background:rgba(23,20,15,.6);display:flex;align-items:center;justify-content:center;padding:18px}
 .modal .in{background:var(--osso);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px}
 .toast{position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:var(--osso);padding:10px 16px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
@@ -131,3 +135,7 @@ button.link{background:none;border:0;padding:0;color:var(--oxido);font-weight:60
  tr{break-inside:avoid}
  h2{font-size:15pt}h3{font-size:13pt}
 }
+
+.sheet .stick{position:sticky;bottom:calc(-24px - var(--safe-b));z-index:2;background:var(--osso);margin:16px -18px 0;padding:8px 18px calc(12px + var(--safe-b));box-shadow:0 -10px 14px -10px rgba(23,20,15,.35)}
+.sheet .stick .err:empty{display:none}.sheet .stick .err{margin:0 0 8px}
+.sheet .stick+.acts{margin-top:10px}
