@@ -154,4 +154,13 @@ main{padding:22px 20px calc(var(--tab-h) + env(safe-area-inset-bottom) + 28px);m
 @media (max-width:370px){.tabs a{font-size:.52rem;letter-spacing:-.03em}.tabs svg{width:20px;height:20px}}
 @media (max-width:340px){.tabs a{font-size:.48rem;letter-spacing:-.04em}}
 /* Diário emocional aberto dentro do app */
-.diario-frame{display:block;width:100%;height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:420px;border:1px solid rgba(168,134,85,.4);background:#EEE7DB}
+.frame-tela{display:block;width:100%;flex:1 1 auto;min-height:240px;border:1px solid rgba(168,134,85,.4);background:#fff}
+.diario-frame{background:#EEE7DB}
+/* Telas com iframe (Diário, Carteira, testes e ferramentas): a tela fica travada na altura visível (100dvh, com 100vh de reserva).
+   O topo e a barra de abas ocupam o seu espaço e o iframe preenche o que sobra, sem rolagem da página por fora. */
+html.modo-frame,html.modo-frame body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.modo-frame #tela-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+html.modo-frame .topo{flex:0 0 auto}
+html.modo-frame main{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;padding:8px 12px calc(var(--tab-h) + env(safe-area-inset-bottom) + 6px)}
+html.modo-frame main>p{flex:0 0 auto;margin:0 0 6px}
+html.modo-frame main>.nota{margin-top:8px;padding-top:6px}
