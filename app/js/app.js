@@ -268,8 +268,10 @@
   function telaInicio() {
     var novas = ordenar(conteudo.secoes.novidades).slice(0, 3);
     var notif = MMNotificacoes.estado();
-    return promoBanner() + '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' +
+    var feito = cmConcluido();
+    return promoBanner() + (feito ? '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' : cmHero()) +
       '<p class="sec">Este é o seu espaço de acompanhamento: testes, guias, jogos, ferramentas financeiras e vídeos preparados por nós para o seu processo.</p>' +
+      (feito ? cmPonto() : "") +
       '<div class="filete"></div><p class="rotulo">Últimas novidades</p>' +
       (novas.length ? novas.map(function (i) { return card(i, "novidades"); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
       '<p style="margin-top:8px"><a class="link" href="#/novidades">Ver todas</a></p>' +
@@ -457,10 +459,263 @@
   }, true);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && conteudo) promoConferir(); });
 
+
+  /* "Bem-vindo, comece aqui": cinco etapas curtas, perfil básico por regras locais e sugestões de itens reais do content.json.
+     As respostas ficam só neste aparelho (localStorage "mm_comece_respostas" e "mm_comece_concluido"). Nada é enviado a servidor. */
+  var CM_K_RESP = "mm_comece_respostas", CM_K_FIM = "mm_comece_concluido";
+  var CM_ORDEM = ["ansiedade", "emocoes", "relacionamentos", "encanto", "autoestima", "medos", "padroes", "limites", "conflitos", "familia", "proposito", "energia", "financeiro"];
+  var CM_TEMAS = {
+    ansiedade: { nome: "Ansiedade e preocupação", itens: ["testes/ansiedade", "videos/yt-qEl2NoMdEFU", "guias/forca-emocional-guia"],
+      texto: "Percebo uma cabeça que trabalha muito, que antecipa e tenta dar conta de tudo antes de acontecer. Quase sempre isso vem de alguém responsável, que se importa. O primeiro passo é entender o que alimenta essa tensão, para a calma deixar de ser exceção." },
+    emocoes: { nome: "Emoções e autocontrole", itens: ["testes/regulacao-emocional", "videos/yt-qEl2NoMdEFU", "guias/forca-emocional-guia", "guias/gatilhos-crencas-guia"],
+      texto: "Você sente as coisas com intensidade, e isso é uma riqueza. O que pesa é quando a emoção transborda ou fica engolida. Vale olhar com carinho para o jeito como você percebe e atravessa o que sente." },
+    relacionamentos: { nome: "Relacionamentos e amor", itens: ["testes/relacao", "testes/teoria-amor", "videos/yt-As622_zJZ94", "guias/sete-pilares-guia", "guias/live-relacionamento-saudavel", "jogos/caminho-a-dois-jogo"],
+      texto: "O amor ocupa um lugar importante na sua vida, e você quer que ele seja bom de viver, não só de sentir. Olhar para a relação com calma, sem procurar culpados, costuma abrir caminhos que pareciam fechados." },
+    encanto: { nome: "O que eu busco no amor", itens: ["testes/parametros", "videos/yt-V0T4WCDQNic", "guias/live-conquistar-encantar", "guias/parametros-guia"],
+      texto: "Você quer viver um amor de verdade e entender melhor o que procura nele. Antes de encontrar alguém, ajuda muito ter claro o que precisa existir, e o que não pode existir, numa relação." },
+    autoestima: { nome: "Autoestima e autoconhecimento", itens: ["testes/autoestima", "testes/autoconhecimento", "videos/yt-qEl2NoMdEFU", "guias/quem-voce-e-guia"],
+      texto: "Noto em você uma vontade honesta de se olhar e de se tratar melhor. Muita gente é generosa com os outros e dura consigo. Conhecer a voz que fala por dentro é o começo para ela ficar mais justa com você." },
+    medos: { nome: "Medos e inseguranças", itens: ["testes/medo", "guias/medo-guia", "videos/yt-qEl2NoMdEFU"],
+      texto: "Alguns medos parecem estar decidindo por você. Isso não é fraqueza, é o jeito que a mente encontrou de proteger. Dar nome ao medo que mais pesa já tira boa parte da força dele." },
+    padroes: { nome: "Padrões e autossabotagem", itens: ["testes/autossabotagem", "testes/esquemas", "testes/crencas-limitantes", "guias/mudar-padrao-guia", "guias/gatilhos-crencas-guia"],
+      texto: "Você já percebeu que algumas coisas se repetem, e isso mostra uma boa dose de consciência. Entender de onde vem o padrão é o que permite, aos poucos, escolher diferente." },
+    limites: { nome: "Limites e posicionamento", itens: ["testes/posicionamento", "guias/posicionamento-guia", "videos/yt-qEl2NoMdEFU"],
+      texto: "Pelo que você me contou, existe o desejo de se posicionar com mais firmeza, sem precisar brigar. Limite bem colocado protege as relações, não afasta ninguém. É um ótimo ponto para começar." },
+    conflitos: { nome: "Conversas e conflitos", itens: ["testes/comunicacao-conflito", "guias/conversar-guia"],
+      texto: "Você quer conversas em que as pessoas se escutem de verdade. O jeito como atravessamos uma discussão diz muito sobre nós, e esse jeito pode ser aprendido." },
+    familia: { nome: "Família", itens: ["testes/posicionamento", "testes/comunicacao-conflito", "guias/conversar-guia"],
+      texto: "A família aparece com peso no que você me contou. São os laços mais antigos e, por isso, os que mais mexem com a gente. Conversar melhor e se posicionar com afeto costuma trazer a leveza que você procura." },
+    proposito: { nome: "Propósito, carreira e direção", itens: ["testes/missao-proposito", "guias/quem-voce-e-guia", "guias/disciplina-motivacao-guia", "jogos/ramificacao-da-vida-jogo"],
+      texto: "Você busca direção e sentido no que faz. Essa inquietação é saudável, porque mostra que uma vida apenas aceitável já não basta. Ter clareza sobre seus valores e talentos ajuda a transformar vontade em caminho." },
+    energia: { nome: "Energia e cansaço", itens: ["testes/burnout", "guias/disciplina-motivacao-guia", "videos/yt-qEl2NoMdEFU"],
+      texto: "Você parece estar carregando bastante coisa há algum tempo. Antes de cobrar mais de si, vale entender para onde a sua energia está indo e o que pode ficar mais leve." },
+    financeiro: { nome: "Vida financeira", itens: ["financeiro/levantamento-financeiro", "guias/educacao-financeira-guia", "financeiro/investimentos-seguros"],
+      texto: "Você quer ter mais clareza e tranquilidade com o dinheiro. Organizar a vida financeira também é uma forma de cuidar das emoções, porque diminui a incerteza e devolve a sensação de escolha." }
+  };
+  var CM_GERAL = ["testes/autoconhecimento", "videos/yt-qEl2NoMdEFU", "guias/quem-voce-e-guia"];
+  var CM_PASSOS = [
+    { titulo: "Como você é", pergunta: "Como você se descreve emocionalmente?", ex: "Ex.: penso demais antes de dormir", opcoes: [
+      ["a1", "Ansioso(a), me preocupo muito", { ansiedade: 3 }], ["a2", "Intenso(a), sinto tudo muito forte", { emocoes: 3 }],
+      ["a3", "Guardo o que sinto", { emocoes: 2, limites: 1 }], ["a4", "Exigente comigo", { autoestima: 2, padroes: 1 }],
+      ["a5", "Inseguro(a)", { autoestima: 2, medos: 1 }], ["a6", "Me importo muito com o que pensam de mim", { limites: 2, autoestima: 1 }],
+      ["a7", "Cansado(a), sem energia", { energia: 3 }], ["a8", "Sinto ciúme com facilidade", { relacionamentos: 2 }, { "testes/ciume": 4 }],
+      ["a9", "Penso demais antes de agir", { medos: 2, ansiedade: 1 }], ["a10", "Começo bem, mas travo no meio", { padroes: 3 }],
+      ["a11", "Explosivo(a) quando me irrito", { emocoes: 2, conflitos: 1 }], ["a12", "Tranquilo(a), quero me conhecer melhor", { autoestima: 2 }, { "testes/autoconhecimento": 4 }]] },
+    { titulo: "O que você precisa", pergunta: "Do que você sente que precisa agora?", ex: "Ex.: queria conseguir dizer não sem culpa", opcoes: [
+      ["b1", "Ter mais calma", { ansiedade: 3 }], ["b2", "Entender o que sinto", { emocoes: 3 }],
+      ["b3", "Melhorar meu relacionamento", { relacionamentos: 3 }], ["b4", "Entender o que busco no amor", { encanto: 3 }],
+      ["b5", "Saber me posicionar e dizer não", { limites: 3 }], ["b6", "Conversar e resolver conflitos", { conflitos: 3 }],
+      ["b7", "Ter clareza sobre o meu caminho", { proposito: 3 }], ["b8", "Organizar minha vida financeira", { financeiro: 3 }],
+      ["b9", "Parar de me sabotar", { padroes: 3 }], ["b10", "Recuperar minha energia", { energia: 3 }],
+      ["b11", "Ficar em paz com a minha família", { familia: 3 }]] },
+    { titulo: "O que faz falta", pergunta: "O que tem feito falta na sua vida?", ex: "Ex.: sinto falta de tempo para mim", opcoes: [
+      ["c1", "Paz interior", { ansiedade: 2, emocoes: 1 }], ["c2", "Ser compreendido(a)", { conflitos: 2, relacionamentos: 1 }],
+      ["c3", "Carinho e cuidado", { relacionamentos: 2 }, { "testes/linguagens-cuidado": 3 }], ["c4", "Confiança em mim", { autoestima: 3 }],
+      ["c5", "Sentido no que faço", { proposito: 3 }], ["c6", "Tempo para mim", { energia: 2, limites: 1 }],
+      ["c7", "Segurança financeira", { financeiro: 3 }], ["c8", "Leveza em casa e na família", { familia: 3 }],
+      ["c9", "Coragem para mudar", { medos: 3 }], ["c10", "Alguém ao meu lado", { encanto: 3 }],
+      ["c11", "Disciplina", { proposito: 2, padroes: 1 }]] },
+    { titulo: "Seu cenário perfeito", pergunta: "Num cenário perfeito, o que você gostaria de ter?", ex: "Ex.: uma casa em paz e uma relação leve", opcoes: [
+      ["d1", "Uma relação leve e segura", { relacionamentos: 3 }], ["d2", "Paz com quem eu sou", { autoestima: 3 }],
+      ["d3", "Um trabalho com propósito", { proposito: 3 }], ["d4", "Liberdade financeira", { financeiro: 3 }],
+      ["d5", "Família em harmonia", { familia: 3 }], ["d6", "Mente tranquila", { ansiedade: 3 }],
+      ["d7", "Equilíbrio emocional", { emocoes: 3 }], ["d8", "Meus limites respeitados", { limites: 3 }],
+      ["d9", "Energia e disposição", { energia: 3 }], ["d10", "Um amor de verdade", { encanto: 2, relacionamentos: 1 }],
+      ["d11", "Liberdade para arriscar sem medo", { medos: 3 }]] },
+    { titulo: "Como evoluir", pergunta: "Como você gostaria de evoluir?", ex: "Ex.: quero parar de adiar o que é importante", opcoes: [
+      ["e1", "Entender por que repito certos padrões", { padroes: 3 }, { "testes/esquemas": 2 }], ["e2", "Lidar melhor com o que sinto", { emocoes: 3 }],
+      ["e3", "Ser mais firme e seguro(a)", { limites: 2, autoestima: 1 }], ["e4", "Amar com mais maturidade", { relacionamentos: 3 }],
+      ["e5", "Perder os medos que me paralisam", { medos: 3 }], ["e6", "Ter constância no que começo", { padroes: 2, proposito: 1 }],
+      ["e7", "Decidir com clareza sobre dinheiro", { financeiro: 3 }], ["e8", "Me conhecer de verdade", { autoestima: 2 }, { "testes/autoconhecimento": 3 }],
+      ["e9", "Me comunicar melhor", { conflitos: 3 }], ["e10", "Descobrir a minha missão", { proposito: 3 }],
+      ["e11", "Me cobrar menos", { autoestima: 2, energia: 1 }]] }
+  ];
+  /* Palavras do texto livre (sem acento, minúsculas). "=x" vale só para a palavra inteira; com espaço, procura a expressão. */
+  var CM_PALAVRAS = {
+    ansiedade: ["ansie", "ansios", "preocup", "nervos", "angust", "insoni", "acelerad", "calma", "tenso", "tensa", "tensao"],
+    emocoes: ["emoc", "raiva", "chor", "explod", "explos", "irrit", "triste", "sentiment", "magoa", "magoad"],
+    relacionamentos: ["relacion", "namor", "casament", "casad", "marido", "esposa", "parceir", "conjuge", "companheir", "ciume", "traic", "trai", "separ", "divorc"],
+    encanto: ["solteir", "conquist", "paquera", "encant", "sozinh", "encontrar alguem", "alguem especial", "achar alguem"],
+    autoestima: ["autoestima", "insegur", "autoconhec", "me conhecer", "quem eu sou", "aparencia", "confianca", "autoconfian", "me aceitar", "valor"],
+    medos: ["medo", "receio", "rejei", "abandon", "fracass", "coragem", "travad"],
+    padroes: ["sabot", "procrastin", "adiar", "adio", "perfeccion", "padrao", "padroes", "repit", "repet", "desist", "crenca", "constancia"],
+    limites: ["limite", "dizer nao", "posicion", "firme", "me impor", "aproveitam", "culpa", "agradar"],
+    conflitos: ["conflit", "discuss", "brig", "comunic", "convers", "escuta", "ouvid"],
+    familia: ["famil", "=pai", "=mae", "=pais", "=filho", "=filha", "=filhos", "=filhas", "irma", "sogr", "parent"],
+    proposito: ["proposit", "carreira", "sentido", "direcao", "futuro", "missao", "objetivo", "disciplin", "motivac", "profiss", "empresa", "negocio"],
+    energia: ["cansa", "esgot", "burnout", "exaust", "energia", "sobrecarg", "estress", "estresse", "sono"],
+    financeiro: ["dinheiro", "financ", "divid", "invest", "gasto", "patrimon", "renda", "salario", "economi"]
+  };
+  var CM_PALAVRAS_ITENS = { "testes/ciume": ["ciume", "ciument"], "testes/autoconhecimento": ["autoconhec", "me conhecer"], "testes/linguagens-cuidado": ["carinho", "cuidado"] };
+
+  function cmNorm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function cmAchou(txt, lista) {
+    var toks = txt.match(/[a-z0-9]+/g) || [], frase = " " + toks.join(" ") + " ";
+    return lista.some(function (p) {
+      if (p.charAt(0) === "=") return toks.indexOf(p.slice(1)) >= 0;
+      if (p.indexOf(" ") >= 0) return frase.indexOf(" " + p) >= 0;
+      return toks.some(function (t) { return t.indexOf(p) === 0; });
+    });
+  }
+  function cmLer() {
+    var r = null; try { r = JSON.parse(localStorage.getItem(CM_K_RESP) || "null"); } catch (e) {}
+    if (!r || typeof r !== "object" || !Array.isArray(r.passos)) r = { passos: [] };
+    for (var k = 0; k < CM_PASSOS.length; k++) if (!r.passos[k]) r.passos[k] = { op: [], txt: "" };
+    return r;
+  }
+  function cmGravar(r) { try { localStorage.setItem(CM_K_RESP, JSON.stringify(r)); } catch (e) {} }
+  function cmConcluido() { try { return !!localStorage.getItem(CM_K_FIM); } catch (e) { return false; } }
+  function cmItem(ref) {
+    var p = ref.split("/"), sec = p[0], id = p.slice(1).join("/");
+    var i = ((conteudo && conteudo.secoes[sec]) || []).filter(function (x) { return x.id === id; })[0];
+    return i ? { ref: ref, sec: sec, id: id, item: i } : null;
+  }
+  /* Pontua os temas e os itens a partir das respostas e escolhe até 3 sugestões que existem de verdade no app. */
+  function cmAnalisar(r) {
+    var pts = {}, bonus = {}, marcou = 0;
+    CM_ORDEM.forEach(function (t) { pts[t] = 0; });
+    CM_PASSOS.forEach(function (passo, k) {
+      var resp = r.passos[k] || { op: [] };
+      passo.opcoes.forEach(function (o) {
+        if ((resp.op || []).indexOf(o[0]) < 0) return;
+        marcou++;
+        Object.keys(o[2]).forEach(function (t) { pts[t] += o[2][t]; });
+        if (o[3]) Object.keys(o[3]).forEach(function (ref) { bonus[ref] = (bonus[ref] || 0) + o[3][ref]; });
+      });
+      var txt = cmNorm(resp.txt);
+      if (txt.trim()) {
+        marcou++;
+        CM_ORDEM.forEach(function (t) { if (cmAchou(txt, CM_PALAVRAS[t])) pts[t] += 2; });
+        Object.keys(CM_PALAVRAS_ITENS).forEach(function (ref) { if (cmAchou(txt, CM_PALAVRAS_ITENS[ref])) bonus[ref] = (bonus[ref] || 0) + 3; });
+      }
+    });
+    var temas = CM_ORDEM.filter(function (t) { return pts[t] > 0; }).sort(function (a, b) { return pts[b] - pts[a] || CM_ORDEM.indexOf(a) - CM_ORDEM.indexOf(b); });
+    var nota = {}, deTema = {}, melhor = {};
+    temas.forEach(function (t) {
+      CM_TEMAS[t].itens.forEach(function (ref, k) {
+        var v = pts[t] * (1 - 0.12 * k);
+        if (!(ref in melhor) || v > melhor[ref]) { melhor[ref] = v; deTema[ref] = t; }
+        nota[ref] = (nota[ref] || 0) + v;
+      });
+    });
+    Object.keys(bonus).forEach(function (ref) {
+      nota[ref] = (nota[ref] || 0) + bonus[ref] * 1.5;
+      if (!deTema[ref]) deTema[ref] = "_extra"; /* item pedido por uma opção específica: conta como tema à parte */
+    });
+    var cands = Object.keys(nota).map(cmItem).filter(Boolean).sort(function (a, b) { return nota[b.ref] - nota[a.ref]; });
+    var acao = function (c) { return c.sec === "testes" || c.sec === "financeiro"; };
+    var escolhidos = [];
+    var s1 = cands.filter(acao)[0];
+    if (s1) escolhidos.push(s1);
+    var s2 = cands.filter(function (c) { return acao(c) && escolhidos.indexOf(c) < 0 && (!s1 || deTema[c.ref] !== deTema[s1.ref]); })[0];
+    if (s2) escolhidos.push(s2);
+    var s3 = cands.filter(function (c) { return c.sec === "videos" && escolhidos.indexOf(c) < 0; })[0] ||
+      cands.filter(function (c) { return !acao(c) && escolhidos.indexOf(c) < 0; })[0];
+    if (s3) escolhidos.push(s3);
+    cands.forEach(function (c) { if (escolhidos.length < 3 && escolhidos.indexOf(c) < 0) escolhidos.push(c); });
+    CM_GERAL.map(cmItem).filter(Boolean).forEach(function (c) {
+      if (escolhidos.length < 3 && !escolhidos.some(function (x) { return x.ref === c.ref; })) escolhidos.push(c);
+    });
+    return { temas: temas, pts: pts, marcou: marcou, sugestoes: escolhidos.slice(0, 3).map(function (c) { c.tema = deTema[c.ref] || null; return c; }) };
+  }
+  var CM_ABA = { testes: "Testes", videos: "Vídeos", guias: "Guias", jogos: "Jogos", financeiro: "Financeiro" };
+  var CM_TIPO = { testes: "Teste", videos: "Vídeo", guias: "Guia", jogos: "Jogo", financeiro: "Ferramenta" };
+  var CM_BOTAO = { testes: "Abrir o teste", videos: "Ver o vídeo", guias: "Ver o guia", jogos: "Ver o jogo", financeiro: "Abrir a ferramenta" };
+  function cmHref(c) { return (c.sec === "testes" || c.sec === "financeiro") ? "#/abrir/" + c.sec + "/" + encodeURIComponent(c.id) : "#/" + c.sec + "/" + encodeURIComponent(c.id); }
+  function cmFrase(c, k) {
+    var t = "“" + c.item.titulo + "”", aba = "na aba " + CM_ABA[c.sec];
+    var verbo = { testes: "pelo teste ", videos: "pelo vídeo ", guias: "pelo guia ", jogos: "pelo jogo ", financeiro: "pela ferramenta " }[c.sec];
+    if (k === 0) return "Com base no que você me contou, comece " + verbo + t + ", " + aba + ".";
+    var dep = { testes: "Depois, faça o teste ", videos: "Depois, assista ao vídeo ", guias: "Depois, leia o guia ", jogos: "Depois, experimente o jogo ", financeiro: "Depois, use a ferramenta " }[c.sec];
+    var tam = { testes: "Também vale fazer o teste ", videos: "E, quando tiver um tempo, assista ao vídeo ", guias: "E, quando tiver um tempo, leia o guia ", jogos: "E, quando quiser algo mais leve, experimente o jogo ", financeiro: "Também vale usar a ferramenta " }[c.sec];
+    return (k === 1 ? dep : tam) + t + ", " + aba + ".";
+  }
+  function cmPriv() { return '<p class="cm-priv">Suas respostas ficam só no seu celular. Nada é enviado para a internet.</p>'; }
+  function cmUltimoPasso(r) {
+    var u = 0; r.passos.forEach(function (p, k) { if ((p.op && p.op.length) || (p.txt && p.txt.trim())) u = k; });
+    return u + 1;
+  }
+  function cmHero() {
+    var r = cmLer(), comecou = r.passos.some(function (p) { return (p.op && p.op.length) || (p.txt && p.txt.trim()); });
+    return '<section class="cm-hero" id="comece-aqui"><p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo, comece aqui</h1>' +
+      '<p>Antes de você explorar o app, quero te conhecer um pouco. São cinco perguntas rápidas sobre como você é, do que precisa, do que sente falta, o que gostaria de ter e como quer evoluir. No final, eu te mostro por onde começar.</p>' +
+      '<a class="btn primario bloco" id="cm-comecar" href="#/comece/' + (comecou ? cmUltimoPasso(r) : 1) + '">' + (comecou ? "Continuar de onde parei" : "Começar") + '</a>' +
+      '<p class="cm-priv">Leva uns três minutos. Suas respostas ficam só no seu celular.</p></section>';
+  }
+  function cmPonto() {
+    var a = cmAnalisar(cmLer());
+    var nomes = a.temas.slice(0, 2).map(function (t) { return "<strong>" + esc(CM_TEMAS[t].nome) + "</strong>"; });
+    return '<div class="cm-ponto" id="cm-ponto"><p class="rotulo">Seu ponto de partida</p>' +
+      (nomes.length ? '<p class="sec">O que mais apareceu no que você me contou: ' + nomes.join(" e ") + '.</p>' : '<p class="sec">Separei um caminho para você começar.</p>') +
+      '<ul class="cm-mini">' + a.sugestoes.map(function (c) {
+        return '<li><a href="' + esc(cmHref(c)) + '"><span class="rotulo">' + esc(CM_TIPO[c.sec]) + '</span>' + esc(c.item.titulo) + '</a></li>';
+      }).join("") + '</ul>' +
+      '<div class="cm-acoes"><a class="link" href="#/comece/resultado">Ver meu resultado</a><button class="link" type="button" data-cm-refazer>Refazer</button></div></div>';
+  }
+  function cmTela(arg) {
+    if (arg === "resultado") return cmResultado();
+    var k = Math.min(Math.max(parseInt(arg, 10) || 1, 1), CM_PASSOS.length) - 1;
+    var passo = CM_PASSOS[k], r = cmLer(), resp = r.passos[k], n = CM_PASSOS.length;
+    var prog = ""; for (var j = 0; j < n; j++) prog += '<span class="' + (j <= k ? "on" : "") + '"></span>';
+    return '<div class="cm-passo" data-cm-passo="' + k + '"><div class="cm-prog" aria-hidden="true">' + prog + '</div>' +
+      '<p class="rotulo">Etapa ' + (k + 1) + ' de ' + n + ' · ' + esc(passo.titulo) + '</p>' +
+      '<h1>' + esc(passo.pergunta) + '</h1><p class="sec">Marque quantas opções quiser. Não existe resposta certa.</p>' +
+      '<div class="cm-chips" role="group" aria-label="' + esc(passo.pergunta) + '">' + passo.opcoes.map(function (o) {
+        var on = (resp.op || []).indexOf(o[0]) >= 0;
+        return '<button type="button" class="cm-chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-cm-op="' + o[0] + '">' + esc(o[1]) + '</button>';
+      }).join("") + '</div>' +
+      '<label class="cm-label" for="cm-txt">Se quiser, escreva com as suas palavras (opcional)</label>' +
+      '<textarea id="cm-txt" class="cm-txt" rows="3" maxlength="600" placeholder="' + esc(passo.ex) + '">' + esc(resp.txt || "") + '</textarea>' +
+      '<div class="cm-nav"><a class="btn" href="' + (k === 0 ? "#/inicio" : "#/comece/" + k) + '">Voltar</a>' +
+      '<a class="btn primario" id="cm-seguir" href="#/comece/' + (k === n - 1 ? "resultado" : k + 2) + '"' + (k === n - 1 ? " data-cm-fim" : "") + '>' + (k === n - 1 ? "Ver meu ponto de partida" : "Continuar") + '</a></div>' +
+      cmPriv() + '</div>';
+  }
+  function cmResultado() {
+    var a = cmAnalisar(cmLer()), top = a.temas.slice(0, 2);
+    var intro = a.marcou ? "Li com atenção o que você escolheu. Não é um diagnóstico, é um primeiro retrato para você não começar sem direção." :
+      "Você marcou pouca coisa, e tudo bem. Às vezes o melhor começo é simplesmente se conhecer. Separei um caminho geral para você.";
+    return '<div class="cm-res"><p class="rotulo">Seu ponto de partida</p><h1>Obrigado por me contar.</h1><p class="sec">' + intro + '</p>' +
+      (top.length ? '<div class="cm-temas">' + top.map(function (t) { return '<span>' + esc(CM_TEMAS[t].nome) + '</span>'; }).join("") + '</div>' +
+        top.map(function (t) { return '<p class="cm-reflexao">' + esc(CM_TEMAS[t].texto) + '</p>'; }).join("") : "") +
+      '<div class="filete"></div><p class="rotulo">Por onde eu começaria</p>' +
+      a.sugestoes.map(function (c, k) {
+        return '<div class="cm-sug"><p class="rotulo">' + (k + 1) + ' · ' + esc(CM_TIPO[c.sec]) + ' · aba ' + esc(CM_ABA[c.sec]) + '</p>' +
+          '<h3>' + esc(c.item.titulo) + '</h3><p>' + esc(cmFrase(c, k)) + '</p>' +
+          '<a class="btn' + (k === 0 ? " primario" : "") + ' bloco" data-cm-sug="' + esc(c.ref) + '" href="' + esc(cmHref(c)) + '">' + esc(CM_BOTAO[c.sec]) + '</a></div>';
+      }).join("") +
+      '<div class="cm-nav"><a class="btn" href="#/inicio">Ir para o início</a><button class="btn" type="button" data-cm-refazer>Refazer</button></div>' +
+      '<p class="sec" style="font-size:.88rem;margin-top:16px">Você encontra este resultado sempre que quiser no início do app, em “Seu ponto de partida”.</p>' +
+      cmPriv() + '</div>';
+  }
+  function cmLigar(main) {
+    var box = main.querySelector("[data-cm-passo]");
+    if (box) {
+      var k = Number(box.dataset.cmPasso);
+      box.querySelectorAll("[data-cm-op]").forEach(function (b) {
+        b.onclick = function () {
+          var r = cmLer(), op = r.passos[k].op || (r.passos[k].op = []), i = op.indexOf(b.dataset.cmOp);
+          if (i >= 0) op.splice(i, 1); else op.push(b.dataset.cmOp);
+          cmGravar(r);
+          b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", String(i < 0));
+        };
+      });
+      var ta = box.querySelector("#cm-txt");
+      ta.oninput = function () { var r = cmLer(); r.passos[k].txt = ta.value; cmGravar(r); };
+      var fim = box.querySelector("[data-cm-fim]");
+      if (fim) fim.addEventListener("click", function () { try { localStorage.setItem(CM_K_FIM, new Date().toISOString()); } catch (e) {} });
+    }
+    main.querySelectorAll("[data-cm-refazer]").forEach(function (b) {
+      b.onclick = function () {
+        try { localStorage.removeItem(CM_K_FIM); } catch (e) {}
+        if (location.hash === "#/comece/1") rotear(); else location.hash = "#/comece/1";
+      };
+    });
+  }
+
   function rotear() {
     if (!conteudo) return;
     var partes = (location.hash.replace(/^#\/?/, "") || "inicio").split("/").map(decodeURIComponent);
-    var aba = partes[0], html, semWa = false;
+    var aba = partes[0], html, semWa = false, foco = null;
     try { localStorage.setItem("mm_rota", JSON.stringify({ h: location.hash, t: Date.now() })); } catch (e) {}
     document.querySelectorAll("audio").forEach(function (a) { a.pause(); });
     document.querySelectorAll(".player[data-src]").forEach(function (p) { p._audio && p._audio.pause(); });
@@ -471,14 +726,24 @@
     }
     else if (aba === "diario" && partes[1] === "abrir") { html = telaDiarioAbrir(); semWa = true; }
     else if (aba === "diario") html = telaDiario();
+    else if (aba === "comece") { html = cmTela(partes[1]); semWa = true; }
     else if (aba === "precos") html = '<div class="pg-precos">' + telaPrecos() + '</div>';
-    else if (SECOES[aba]) html = telaSecao(aba);
+    else if (SECOES[aba]) { html = telaSecao(aba); foco = partes[1] || null; }
     else { aba = "inicio"; html = telaInicio(); }
     /* Telas com iframe: layout em coluna na altura visível, sem rolagem por fora do iframe. */
     document.documentElement.classList.toggle("modo-frame", html.indexOf('class="frame-tela') >= 0);
     var main = $("conteudo"); main.innerHTML = html; window.scrollTo(0, 0);
+    /* "#/videos/<id>" (e guias, jogos...): destaca o item sugerido no "Comece aqui" e rola até ele. */
+    if (foco) {
+      var alvo = main.querySelector('[data-nid="' + (window.CSS && CSS.escape ? CSS.escape(foco) : foco) + '"]');
+      if (alvo) {
+        alvo.classList.add("cm-foco");
+        alvo.insertAdjacentHTML("afterbegin", '<p class="rotulo cm-foco-tag">Sugerido para você começar</p>');
+        setTimeout(function () { alvo.scrollIntoView({ block: "center" }); }, 60);
+      }
+    }
     document.querySelectorAll(".tabs a").forEach(function (a) {
-      var on = a.dataset.tab === aba; a.classList.toggle("ativo", on);
+      var on = a.dataset.tab === (aba === "comece" ? "inicio" : aba); a.classList.toggle("ativo", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     $("wa-flutuante").classList.toggle("oculto", aba === "precos" || aba === "inicio" || semWa);
@@ -491,6 +756,7 @@
       };
     });
     ligarPlayers(main);
+    cmLigar(main);
     main.querySelectorAll(".yt-capa").forEach(function (b) {
       b.onclick = function () {
         var f = document.createElement("iframe");
