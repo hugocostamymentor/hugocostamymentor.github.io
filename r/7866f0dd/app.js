@@ -69,7 +69,7 @@ function download(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo});c
 /* ---------- início e bloqueio ---------- */
 async function boot(){
  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(e=>console.warn("sw",e))}
- window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e;if(view==="ajustes"&&D)render()});
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e;if(view==="ajustes"&&D)render();if(_guiaAberto&&!emIframe&&D)abrirGuiaInstalar(false)});
  try{META=await iget("meta")}catch(e){$("#lock").classList.remove("hide");$("#lock").innerHTML='<div class="lock"><h1>Armazenamento indisponível</h1><p>Este navegador não permite salvar dados aqui. Fora da navegação anônima, tente de novo.</p></div>';return}
  if(!META){META={v:1,enc:false};D=novo();await iputs({meta:META,data:D})}
  if(META.enc){telaPin();return}
@@ -89,7 +89,7 @@ function iniciar(){$("#app").classList.remove("hide");
  $$("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
  $("#fab").onclick=()=>view==="cartao"?formCompra(null):view==="invest"?formInv(null):form(null,"saida");
  document.addEventListener("visibilitychange",()=>{if(!META.enc)return;if(document.hidden)window._hid=Date.now();else if(window._hid&&Date.now()-window._hid>120000)location.reload()});
- go("inicio");driveIniciar()}
+ go("inicio");driveIniciar();abrirInstalarDaURL()}
 function go(v){view=v;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));const f=$("#fab");if(f)f.setAttribute("aria-label",v==="cartao"?"Nova compra no cartão":v==="invest"?"Nova aplicação":"Novo lançamento");render();window.scrollTo(0,0)}
 function render(){const m=$("#main");({inicio:vInicio,lista:vLista,cartao:vCartao,invest:vInvest,resumo:vResumo,ajustes:vAjustes})[view](m)}
 const NOVOS=["cartoes","compras","pagas","invest"];
@@ -111,13 +111,13 @@ function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim)
  if(D.prefs.boasVindas)h+='<div class="card alerta" id="boas"><p class="lab">Antes de começar</p><h3>Seus dados ficam só neste aparelho</h3><p>Nada é enviado pela internet. Se você limpar os dados do navegador, desinstalar o app ou trocar de celular, os lançamentos se perdem. Faça backups em Ajustes e guarde o arquivo em local seguro.</p><button type="button" class="btn sm" id="boas-ok">Entendi</button></div>';
  h+='<div class="card dark"><p class="lab">Saldo de '+MESES[pd(p.ini).getMonth()]+'</p><div class="big '+(r.saldo<0?"neg":"")+'" id="saldo-mes" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</div><div class="two" style="margin-top:10px"><div><span class="small">Entradas</span><br><b>'+money(r.ent)+'</b></div><div><span class="small">Saídas</span><br><b>'+money(r.sai)+'</b></div></div>'+(r.cartao?'<p class="small" id="i-cartao" data-c="'+r.cartao+'" style="margin:10px 0 0">Gastos no cartão no mês: '+money(r.cartao)+' (fora do saldo, na aba Cartão)</p>':'')+(r.inv||r.resg?'<p class="small" id="i-inv" style="margin:10px 0 0">Investido no mês: '+money(r.inv)+(r.resg?' · resgatado: '+money(r.resg):'')+'</p>':'')+'</div>';
  h+='<div class="two" style="margin-bottom:14px"><button type="button" class="btn ox" id="l-sai">Lançar saída</button><button type="button" class="btn" id="l-ent">Lançar entrada</button></div>';
- h+=htmlAvisoDrive();
+ h+=htmlAvisoDrive();h+=htmlAvisoInstalar();
  if(D.tx.length&&(diasB===null||diasB>=14))h+='<div class="card"><p class="lab">Lembrete</p><p>'+(diasB===null?"Você ainda não fez nenhum backup.":"Seu último backup foi há "+diasB+" dias.")+' Um arquivo de backup é a única forma de recuperar os dados se algo acontecer com o aparelho.</p><button type="button" class="btn sm" id="ir-bk">Fazer backup agora</button></div>';
  h+='<h3 style="margin-top:6px">Últimos lançamentos</h3>'+(ult.length?ult.map(txItem).join(""):'<p class="list-empty">Nenhum lançamento ainda. Toque em + para começar.</p>');
  if(ult.length)h=h.replace('<h3 style="margin-top:6px">Últimos lançamentos</h3>','<h3 style="margin-top:6px">Últimos lançamentos</h3>'+htmlDicaArr());
  if(D.tx.length>8)h+='<button type="button" class="btn ghost" style="margin-top:12px" id="ver-todos">Ver todos</button>';
- if(!emApp())h+='<div class="card" style="margin-top:18px"><p class="lab">Dica</p><p class="small">Salve a Carteira na tela inicial para abrir como aplicativo. O passo a passo está em Ajustes.</p></div>';
- m.innerHTML=h;bindTx(m);bindDrive(m);
+ if(!emApp()&&!emIframe)h+='<div class="card" style="margin-top:18px"><p class="lab">Dica</p><p class="small">Salve a Carteira na tela inicial para abrir como aplicativo. O passo a passo está em Ajustes.</p></div>';
+ m.innerHTML=h;bindTx(m);bindDrive(m);bindInstalar(m);
  $("#l-sai").onclick=()=>form(null,"saida");$("#l-ent").onclick=()=>form(null,"entrada");
  const bo=$("#boas-ok");if(bo)bo.onclick=()=>{D.prefs.boasVindas=false;save();render()};
  const ib=$("#ir-bk");if(ib)ib.onclick=()=>go("ajustes");const vt=$("#ver-todos");if(vt)vt.onclick=()=>go("lista")}
@@ -712,9 +712,9 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  h+='<div class="card"><p class="lab">Segurança</p>'+(META.enc?'<p>PIN ativo. Os dados estão criptografados neste aparelho (AES-GCM com chave derivada do PIN).</p><div class="acts"><button type="button" class="btn" id="s-lock">Bloquear agora</button><button type="button" class="btn ghost" id="s-pin">Trocar PIN</button><button type="button" class="btn ghost danger" id="s-rm">Remover PIN</button></div>':'<p>Crie um PIN para abrir a Carteira. Com ele, os dados ficam criptografados neste aparelho. Se esquecer o PIN, só um backup recupera os lançamentos.</p><div class="acts"><button type="button" class="btn" id="s-pin">Criar PIN</button></div>')+'</div>';
  h+='<div class="card"><p class="lab">Categorias</p>'+["saida","entrada"].map(t=>'<h3 style="margin-top:10px">'+(t==="saida"?"Saídas":"Entradas")+'</h3>'+D.cats.filter(c=>c.tipo===t).map(c=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(c.nome)+'</b><span>'+GRUPOS[c.grupo]+'</span></span><button type="button" class="btn ghost sm" data-ec="'+c.id+'">Editar</button><button type="button" class="btn ghost sm danger" data-xc="'+c.id+'" aria-label="Excluir '+esc(c.nome)+'">Excluir</button></div>').join("")).join("")+'<div class="acts"><button type="button" class="btn ghost" id="c-nova">+ Nova categoria</button></div></div>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
- h+='<div class="card"><p class="lab">Instalar na tela inicial</p>'+(emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
+ h+='<div class="card" id="inst-card"><p class="lab">Instalar na tela inicial</p>'+(emIframe?'<p>Dentro do My Mentor a Carteira não pode ser instalada direto. Abra no navegador do celular e instale de lá.</p><button type="button" class="btn" id="i-celular">Instalar no celular</button>':emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições, cartões, investimentos e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.6</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.7</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
@@ -724,6 +724,7 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  $$("[data-xc]",m).forEach(b=>b.onclick=()=>excluirCat(catById(b.dataset.xc)));
  $("#c-nova").onclick=async()=>{await editarCat(null);render()};
  $$("[data-xr]",m).forEach(b=>b.onclick=async()=>{const ok=await ask({title:"Encerrar repetição?",html:'<p>Os lançamentos já feitos continuam. Só os próximos deixam de ser criados.</p>',buttons:[{v:true,label:"Encerrar",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;D.rec=D.rec.filter(r=>r.id!==b.dataset.xr);await save();render()});
+ const ic=$("#i-celular");if(ic)ic.onclick=()=>abrirGuiaInstalar(true);
  const ii=$("#i-inst");if(ii)ii.onclick=async()=>{window._bip.prompt();await window._bip.userChoice;window._bip=null;render()};
  $("#z-apagar").onclick=async()=>{const v=await ask({title:"Apagar todos os dados?",html:'<p>Esta ação não pode ser desfeita. Se quiser guardar uma cópia, baixe o backup antes.</p><label class="f" for="z-conf">Para confirmar, escreva APAGAR</label><input type="text" id="z-conf" autocomplete="off">',buttons:[{v:true,label:"Apagar tudo",cls:"ox",check:mm=>$("#z-conf",mm).value.trim().toUpperCase()==="APAGAR"?"":"Escreva APAGAR para confirmar."},{v:false,label:"Cancelar",cls:"ghost"}]});
   if(!v)return;await _fila;META={v:1,enc:false};KEY=null;D=novo();D.prefs.boasVindas=false;await iputs({meta:META,data:D});driveSujo();toast("Dados apagados.");go("inicio")}}
@@ -737,6 +738,37 @@ const G_SCOPE="https://www.googleapis.com/auth/drive.file",G_NOME="Carteira My M
 const G_ESPERA=window.__mmDriveEspera||15000;
 let GS={},_gPronto=false,_silOcup=false,_silUlt=0,_avisoMostrado=false,GT=null,_gtc=null,_gPend=null,_gTimer=null,_gOcup=false,_gErro="",_gis=null,_gVer=0,_temSeg=false;
 const emIframe=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+/* ---------- instalar no celular (v1.7) ----------
+   Dentro do My Mentor a Carteira roda num iframe, sem o menu do navegador. O botão abre a Carteira no navegador
+   (?instalar=1), onde a pessoa consegue instalar. */
+const LINK_INST="https://hugocostamymentor.github.io/r/7866f0dd/?instalar=1";
+const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let _guiaAberto=false;
+function htmlGuiaInstalar(dentro){
+ let h='<h2>Instalar no celular</h2>';
+ if(dentro)h+='<p>Aqui dentro do My Mentor a Carteira não tem o menu do navegador. Por isso, abra a Carteira no navegador e instale de lá.</p>';
+ else h+='<p>Instale a Carteira para abri-la direto da tela inicial, como um aplicativo.</p>';
+ h+='<div class="card"><p class="lab">Passo a passo</p><p><b>Android (Chrome):</b> '+(dentro?'toque em “Abrir a Carteira no navegador”, depois no menu ⋮ do Chrome e em “Instalar app”.':'toque no menu ⋮ do Chrome e em “Instalar app” ou “Adicionar à tela inicial”.')+'</p><p><b>iPhone (Safari):</b> '+(dentro?'abra a Carteira no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.':'toque em Compartilhar e em “Adicionar à Tela de Início”.')+'</p>'+(window._bip&&!dentro?'<button type="button" class="btn" id="gi-agora" style="margin-top:8px">Instalar agora</button>':'')+'</div>';
+ if(dentro)h+='<p class="small" style="margin:0 0 14px"><b>Dica:</b> se a Carteira abrir numa janela pequena dentro do aplicativo, toque em “Abrir no Chrome” ou “Abrir no Safari” (geralmente nos três pontinhos ou no ícone da bússola, no canto da tela).</p>';
+ if(dentro||ehIOS)h+='<div class="card alerta"><p class="lab">Atenção, iPhone</p><p>No iPhone, a Carteira instalada guarda os dados separados dos que você lançou até aqui. <b>Antes de instalar, toque em “Baixar backup”.</b> Depois, na Carteira instalada, vá em Ajustes, toque em “Importar backup ou planilha” e escolha “Mesclar”.</p><button type="button" class="btn ghost" id="gi-bkp">Baixar backup</button></div>';
+ if(dentro)h+='<div class="acts"><a class="btn ox" id="gi-abrir" href="'+LINK_INST+'" target="_blank" rel="noopener">Abrir a Carteira no navegador</a><button type="button" class="btn ghost" id="gi-copiar">Copiar link</button></div>';
+ h+='<button type="button" class="btn ghost" id="gi-fechar" style="margin-top:10px">Fechar</button>';
+ return h}
+function abrirGuiaInstalar(dentro){
+ _guiaAberto=true;sheet(htmlGuiaInstalar(dentro));
+ const s=$("#sheet"),f=$("#gi-fechar",s);if(f)f.onclick=()=>{_guiaAberto=false;fecharSheet()};
+ const ag=$("#gi-agora",s);if(ag)ag.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(e){}window._bip=null;fecharSheet();_guiaAberto=false};
+ const bk=$("#gi-bkp",s);if(bk)bk.onclick=exportJSON;
+ const ab=$("#gi-abrir",s);if(ab)ab.onclick=e=>{e.preventDefault();let w=null;try{w=window.open(LINK_INST,"_blank")}catch(x){}
+  if(w){try{w.opener=null}catch(x){}}else{const a=document.createElement("a");a.href=LINK_INST;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+  toast("Se não abrir, toque em Copiar link e cole no navegador.")};
+ const cp=$("#gi-copiar",s);if(cp)cp.onclick=async()=>{toast(await copiarTexto(LINK_INST)?"Link copiado. Cole no Chrome ou no Safari.":"Não consegui copiar. Segure o botão de abrir e copie o link.")}}
+function htmlAvisoInstalar(){if(!emIframe||!D||!D.prefs||D.prefs.instAviso)return "";
+ return '<div class="card gaviso inst-aviso" id="inst-aviso"><div class="inst-t"><p class="lab" style="margin:0">Instalar</p><button type="button" class="inst-x" id="inst-x" aria-label="Dispensar aviso">×</button></div><p class="small" style="margin:4px 0 10px">Quer a Carteira como aplicativo na tela inicial do celular?</p><button type="button" class="btn sm" id="inst-abrir">Instalar no celular</button></div>'}
+function bindInstalar(m){const a=$("#inst-abrir",m);if(a)a.onclick=()=>abrirGuiaInstalar(true);const x=$("#inst-x",m);if(x)x.onclick=()=>{D.prefs.instAviso=true;save();const c=$("#inst-aviso");if(c)c.remove()}}
+function abrirInstalarDaURL(){let q=false;try{q=new URLSearchParams(location.search).get("instalar")==="1"}catch(e){}
+ if(!q||emIframe)return;try{history.replaceState(null,"",location.pathname)}catch(e){}
+ if(emApp())return;abrirGuiaInstalar(false)}
 const gsSalvar=()=>iputs({gsync:GS}).catch(()=>{});
 const tokenValido=()=>!!(GT&&GT.t&&GT.exp>Date.now()+60000);
 const brDH=s=>{const d=new Date(s);return isNaN(d)?"":pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
