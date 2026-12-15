@@ -1,5 +1,6 @@
 /* Diário Emocional My Mentor. Dados só no aparelho (IndexedDB). Sem rede, exceto o backup opcional no Google Drive da própria pessoa. */
 "use strict";
+try{if(window.self!==window.top)document.documentElement.classList.add("em-iframe")}catch(e){document.documentElement.classList.add("em-iframe")}
 const HEX="jyhe",DBN="mm-diario-"+HEX,ST="kv",ITER=310000;
 const EMO0=[["alegria","Alegria","#E2A93B",0],["calma","Calma","#8BA888",0],["gratidao","Gratidão","#C98B6B",0],["esperanca","Esperança","#B9A35A",0],["tristeza","Tristeza","#7D7A8C",1],["ansiedade","Ansiedade","#D08A3E",1],["raiva","Raiva","#9E3B24",1],["medo","Medo","#6B5B73",1],["frustracao","Frustração","#A86A3D",1],["cansaco","Cansaço","#A89E8C",1],["solidao","Solidão","#6F7F7A",1],["vergonha","Vergonha","#D48C8C",1],["desespero","Desespero","#3D382F",1]];
 const CORES_U=["#C47A4E","#5E4A2E","#D3B284","#6B2716","#B5AA98","#7A8C5E","#B8798A","#8A6F9E","#C9A227","#4F6B5E","#A3543F","#8C857A"];
@@ -71,8 +72,9 @@ function crise(forte){return'<div class="crise" role="note">'+(forte?'<p><b>Se e
 /* ---------- início e bloqueio ---------- */
 async function boot(){
  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(e=>console.warn("sw",e))}
- window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e;if(view==="ajustes"&&D)render()});
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e;if(view==="ajustes"&&D)render();if(_guiaAberto&&!emIframe&&D)abrirGuiaInstalar(false)});
  try{META=await iget("meta")}catch(e){$("#lock").classList.remove("hide");$("#lock").innerHTML='<div class="lock"><h1>Armazenamento indisponível</h1><p>Este navegador não permite salvar dados aqui. Fora da navegação anônima, tente de novo.</p></div>';return}
+ try{const x=await iget("inst");_instOculto=!!(x&&x.aviso)}catch(e){}
  if(!META){META={v:1,enc:false};D=novo();await iputs({meta:META,data:D})}
  if(META.enc){telaPin();return}
  D=normalizar(await iget("data"));iniciar()}
@@ -90,7 +92,7 @@ function iniciar(){$("#app").classList.remove("hide");
   $$("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#fab").onclick=()=>form(null);
   document.addEventListener("visibilitychange",()=>{if(!META||!META.enc)return;if(document.hidden)window._hid=Date.now();else if(window._hid&&Date.now()-window._hid>120000)bloquear()})}
- go(view||"hoje");driveIniciar()}
+ go(view||"hoje");driveIniciar();abrirInstalarDaURL()}
 function bloquear(){pararResp();D=null;KEY=null;$("#main").innerHTML="";telaPin()}
 function go(v){if(view==="botao"&&v!=="botao")pararResp();view=v;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("#fab").classList.toggle("hide",!(v==="hoje"||v==="registros"));render();window.scrollTo(0,0)}
 function render(){const m=$("#main");({hoje:vHoje,registros:vRegistros,botao:vBotao,relatorios:vRelatorios,ajustes:vAjustes})[view](m)}
@@ -107,7 +109,7 @@ function vHoje(m){const h=hoje();const rs=D.reg.filter(r=>r.data===h).sort(ordRe
  let x='<p class="lab">Hoje, '+dataLonga(h)+'</p><h1>Como você está agora?</h1>';
  x+='<div class="card palco-card" id="palco-hoje">'+Mascote.palco(ult?reacao(ult.em):"neutra",ult?ult.nivel:5)+'<p class="legenda">'+(ult?'<b>'+esc(emo(ult.em).nome)+', nível '+ult.nivel+'</b>'+Mascote.fala(reacao(ult.em)):Mascote.fala("vazio"))+'</p></div>';
  if(ehCrise(ult))x+=crise(true);
- x+=htmlAvisoDrive();
+ x+=htmlAvisoDrive();x+=htmlAvisoInstalar();
  x+='<p class="lab">Registrar uma emoção</p>'+chipsEmo(null,false);
  x+='<div class="card"><p class="lab">Hoje</p>'+(rs.length?rs.map(r=>item(r)).join(""):'<p class="small">Nenhum registro hoje. Toque numa emoção acima ou no botão +.</p>')+'</div>';
  x+='<div class="card dark"><p class="lab">Botão de ansiedade</p><p>'+(toques?'Você apertou o botão '+toques+(toques===1?' vez':' vezes')+' hoje.':'Quando precisar descarregar, aperte o botão quantas vezes quiser.')+'</p><button type="button" class="btn ox" id="ir-bt">Abrir o botão</button></div>';
@@ -116,7 +118,7 @@ function vHoje(m){const h=hoje();const rs=D.reg.filter(r=>r.data===h).sort(ordRe
  x+='<p class="apoio">Este diário é um apoio e não substitui acompanhamento profissional. Em crise: CVV <a href="tel:188">188</a> ou <a href="https://cvv.org.br" target="_blank" rel="noopener noreferrer">cvv.org.br</a>. Emergência: SAMU <a href="tel:192">192</a>.</p>';
  m.innerHTML=x;
  $$(".emos button",m).forEach(b=>b.onclick=()=>form(null,b.dataset.em));
- bindItens(m);bindDrive(m);$("#ir-bt").onclick=()=>go("botao");const bk=$("#ir-bk",m);if(bk)bk.onclick=()=>{go("ajustes");setTimeout(()=>{const c=$("#bk-card");if(c)c.scrollIntoView()},50)}}
+ bindItens(m);bindDrive(m);bindInstalar(m);$("#ir-bt").onclick=()=>go("botao");const bk=$("#ir-bk",m);if(bk)bk.onclick=()=>{go("ajustes");setTimeout(()=>{const c=$("#bk-card");if(c)c.scrollIntoView()},50)}}
 
 /* ---------- Registros ---------- */
 let FL={em:"",q:"",lim:150};
@@ -328,10 +330,11 @@ function importar(txt){let j;try{j=JSON.parse(txt)}catch(e){toast("Arquivo invá
   else{for(const e of novoD.emo)if(!D.emo.some(x=>x.id===e.id))D.emo.push(e);const ids=new Set(D.reg.map(r=>r.id));let n=0;for(const r of novoD.reg)if(!ids.has(r.id)){D.reg.push(r);n++}
    for(const k in novoD.botao.dias)D.botao.dias[k]=Math.max(D.botao.dias[k]||0,novoD.botao.dias[k]);for(const k in novoD.resp.dias)D.resp.dias[k]=Math.max(D.resp.dias[k]||0,novoD.resp.dias[k])}
   save();render();toast("Backup importado.")})}
+function baixarBackup(){D.prefs.lastBackup=hoje();save();download("diario-emocional-backup-"+hoje()+".json",JSON.stringify({app:"diario-emocional",v:1,exportado:new Date().toISOString(),dados:D},null,1),"application/json");toast("Backup exportado.")}
 function vAjustes(m){
  let h='<h2>Ajustes</h2>';
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=window.matchMedia&&matchMedia("(display-mode: standalone)").matches;
- if(!inst)h+='<div class="card"><p class="lab">Tela inicial</p>'+(window._bip?'<p>Instale o Diário como um aplicativo. Ele abre sem internet.</p><div class="acts"><button type="button" class="btn" id="inst">Instalar na tela inicial</button></div>':ios?'<p>No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>':'<p>No menu do navegador, escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Depois disso, o Diário abre sem internet.</p>')+'</div>';
+ if(emIframe)h+=htmlCardInstalar();else if(!inst)h+='<div class="card"><p class="lab">Tela inicial</p>'+(window._bip?'<p>Instale o Diário como um aplicativo. Ele abre sem internet.</p><div class="acts"><button type="button" class="btn" id="inst">Instalar na tela inicial</button></div>':ios?'<p>No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>':'<p>No menu do navegador, escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Depois disso, o Diário abre sem internet.</p>')+'</div>';
  h+='<div class="card"><p class="lab">Emoções</p><p class="small">Toque para editar. As emoções padrão podem ser ocultadas; as suas podem ser renomeadas, trocar de cor ou ser excluídas.</p>'+D.emo.map(e=>'<button type="button" class="cfg-emo" data-id="'+esc(e.id)+'"><i style="background:'+e.cor+'"></i><span>'+esc(e.nome)+'</span><small>'+(e.oculta?"oculta":e.padrao?"padrão":"sua")+(e.dificil?" · difícil":"")+'</small></button>').join("")+'<div class="acts"><button type="button" class="btn ghost" id="emo-add">+ Criar emoção</button></div></div>';
  h+='<div class="card" id="bk-card"><p class="lab">Backup</p><p>'+(D.prefs.lastBackup?"Último backup: "+brD(D.prefs.lastBackup)+".":"Nenhum backup feito ainda.")+' Os dados ficam só neste aparelho. Guarde o arquivo num lugar seguro: ele não é criptografado.</p><div class="acts"><button type="button" class="btn" id="bk-json">Exportar backup (JSON)</button><button type="button" class="btn ghost" id="bk-imp">Importar backup</button><input type="file" id="bk-file" accept=".json,application/json" class="hide"><button type="button" class="btn ghost" id="bk-csv">Exportar registros (CSV)</button><button type="button" class="btn ghost" id="bk-csv2">Exportar uso do botão (CSV)</button></div></div>';
  h+=htmlDrive();
@@ -339,12 +342,12 @@ function vAjustes(m){
  h+='<div class="card"><p class="lab">Privacidade</p><p>Sem o backup no Google Drive, nada sai do seu aparelho: sem servidor, sem conta, sem estatísticas de uso. Se limpar os dados do navegador ou trocar de celular, só um backup traz os registros de volta. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p><div class="acts"><button type="button" class="btn ghost danger" id="apagar">Apagar todos os dados</button></div></div>';
  h+='<div class="card"><p class="lab">Sobre</p><p>Diário emocional My Mentor. Um espaço para notar o que você sente ao longo dos dias, com Pudim e Fubá fazendo companhia.</p>'+crise(false)+'</div>';
  m.innerHTML=h;
- const ib=$("#inst",m);if(ib)ib.onclick=async()=>{const e=window._bip;if(!e)return;e.prompt();try{await e.userChoice}catch(x){}window._bip=null;render()};
+ bindInstalar(m);const ib=$("#inst",m);if(ib)ib.onclick=async()=>{const e=window._bip;if(!e)return;e.prompt();try{await e.userChoice}catch(x){}window._bip=null;render()};
  $$(".cfg-emo",m).forEach(b=>b.onclick=async()=>{const e=D.emo.find(x=>x.id===b.dataset.id);if(!e)return;
   if(e.padrao){const op=await ask({title:e.nome,html:'<p>Emoção padrão. '+(e.oculta?"Está oculta da lista de escolha.":"Aparece na lista de escolha.")+'</p>',buttons:[{label:e.oculta?"Mostrar na lista":"Ocultar da lista",v:"t"},{label:"Fechar",cls:"ghost",v:null}]});if(op==="t"){e.oculta=!e.oculta;save();render()}}
   else{await editarEmo(e);render()}});
  $("#emo-add",m).onclick=async()=>{if(await editarEmo(null))render()};
- $("#bk-json",m).onclick=()=>{D.prefs.lastBackup=hoje();save();download("diario-emocional-backup-"+hoje()+".json",JSON.stringify({app:"diario-emocional",v:1,exportado:new Date().toISOString(),dados:D},null,1),"application/json");toast("Backup exportado.");render()};
+ $("#bk-json",m).onclick=()=>{baixarBackup();render()};
  $("#bk-imp",m).onclick=()=>$("#bk-file",m).click();
  $("#bk-file",m).onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>20e6){toast("Arquivo grande demais.");return}const r=new FileReader();r.onload=()=>importar(String(r.result));r.readAsText(f)};
  $("#bk-csv",m).onclick=()=>{download("diario-emocional-registros-"+hoje()+".csv",csvRegistros(),"text/csv;charset=utf-8");toast("CSV exportado.")};
@@ -365,6 +368,44 @@ const G_ESPERA=window.__mmDriveEspera||15000;
 let GS={},_gPronto=false,_silOcup=false,_silUlt=0,_avisoMostrado=false,GT=null,_gtc=null,_gPend=null,_gTimer=null,_gOcup=false,_gErro="",_gis=null,_gVer=0,_temSeg=false;
 const emIframe=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const gsSalvar=()=>iputs({gsync:GS}).catch(()=>{});
+/* ---------- instalar no celular (v3) ----------
+   Dentro do My Mentor o Diário roda num iframe, sem o menu do navegador. O botão abre o Diário no navegador
+   (?instalar=1), onde a pessoa consegue instalar. Os registros ficam no aparelho; no iPhone o app instalado
+   guarda os dados separados, então a folha oferece o backup antes. A dispensa do aviso fica no IndexedDB, fora dos registros. */
+const LINK_INST="https://hugocostamymentor.github.io/diario-emocional-jyhe/?instalar=1";
+const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const emApp=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let _guiaAberto=false,_instOculto=false,_instURL=false;
+async function copiarTexto(t){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+ try{const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();return ok}catch(e){return false}}
+function htmlGuiaInstalar(dentro){
+ let h='<h2>Instalar no celular</h2>';
+ if(dentro)h+='<p>Aqui dentro do My Mentor o Diário não tem o menu do navegador. Por isso, abra o Diário no navegador e instale de lá.</p>';
+ else h+='<p>Instale o Diário para abri-lo direto da tela inicial, como um aplicativo.</p>';
+ h+='<div class="card"><p class="lab">Passo a passo</p><p><b>Android (Chrome):</b> '+(dentro?'toque em “Abrir o Diário no navegador”, depois no menu ⋮ do Chrome e em “Instalar app”.':'toque no menu ⋮ do Chrome e em “Instalar app” ou “Adicionar à tela inicial”.')+'</p><p><b>iPhone (Safari):</b> '+(dentro?'abra o Diário no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.':'toque em Compartilhar e em “Adicionar à Tela de Início”.')+'</p>'+(window._bip&&!dentro?'<button type="button" class="btn" id="gi-agora" style="margin-top:8px">Instalar agora</button>':'')+'</div>';
+ if(dentro)h+='<p class="small" style="margin:0 0 14px"><b>Dica:</b> se o Diário abrir numa janela pequena dentro do aplicativo, toque em “Abrir no Chrome” ou “Abrir no Safari” (geralmente nos três pontinhos ou no ícone da bússola, no canto da tela).</p>';
+ if(dentro||ehIOS)h+='<div class="card alerta"><p class="lab">Atenção, iPhone</p><p>No iPhone, o Diário instalado guarda os registros separados dos que você fez até aqui. <b>Antes de instalar, toque em “Baixar backup”.</b> Depois, no Diário instalado, vá em Ajustes, toque em “Importar backup” e escolha “Juntar com os atuais”.'+(DRIVE_ON?' Se você usa o backup no Google Drive, também pode restaurar por lá, em Ajustes.':'')+'</p><button type="button" class="btn ghost" id="gi-bkp">Baixar backup</button></div>';
+ if(dentro)h+='<div class="acts"><a class="btn ox" id="gi-abrir" href="'+LINK_INST+'" target="_blank" rel="noopener">Abrir o Diário no navegador</a><button type="button" class="btn ghost" id="gi-copiar">Copiar link</button></div>';
+ h+='<button type="button" class="btn ghost" id="gi-fechar" style="margin-top:10px">Fechar</button>';
+ return h}
+function abrirGuiaInstalar(dentro){
+ _guiaAberto=true;sheet(htmlGuiaInstalar(dentro));
+ const s=$("#sheet"),f=$("#gi-fechar",s);if(f)f.onclick=()=>{_guiaAberto=false;fecharSheet()};
+ const ag=$("#gi-agora",s);if(ag)ag.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(e){}window._bip=null;fecharSheet();_guiaAberto=false};
+ const bk=$("#gi-bkp",s);if(bk)bk.onclick=baixarBackup;
+ const ab=$("#gi-abrir",s);if(ab)ab.onclick=e=>{e.preventDefault();let w=null;try{w=window.open(LINK_INST,"_blank")}catch(x){}
+  if(w){try{w.opener=null}catch(x){}}else{const a=document.createElement("a");a.href=LINK_INST;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+  toast("Se não abrir, toque em Copiar link e cole no navegador.")};
+ const cp=$("#gi-copiar",s);if(cp)cp.onclick=async()=>{toast(await copiarTexto(LINK_INST)?"Link copiado. Cole no Chrome ou no Safari.":"Não consegui copiar. Segure o botão de abrir e copie o link.")}}
+function htmlAvisoInstalar(){if(!emIframe||_instOculto)return "";
+ return '<div class="card gaviso inst-aviso" id="inst-aviso"><div class="inst-t"><p class="lab" style="margin:0">Instalar</p><button type="button" class="inst-x" id="inst-x" aria-label="Dispensar aviso">×</button></div><p class="small" style="margin:4px 0 10px">Quer o Diário como aplicativo na tela inicial do celular?</p><button type="button" class="btn sm" id="inst-abrir">Instalar no celular</button></div>'}
+function htmlCardInstalar(){return '<div class="card" id="inst-card"><p class="lab">Instalar na tela inicial</p><p>Dentro do My Mentor o Diário não pode ser instalado direto. Abra no navegador do celular e instale de lá.</p><div class="acts"><button type="button" class="btn" id="i-celular">Instalar no celular</button></div></div>'}
+function bindInstalar(m){const a=$("#inst-abrir",m);if(a)a.onclick=()=>abrirGuiaInstalar(true);const ic=$("#i-celular",m);if(ic)ic.onclick=()=>abrirGuiaInstalar(true);
+ const x=$("#inst-x",m);if(x)x.onclick=()=>{_instOculto=true;iputs({inst:{aviso:true}}).catch(()=>{});const c=$("#inst-aviso");if(c)c.remove()}}
+function abrirInstalarDaURL(){if(_instURL)return;_instURL=true;let q=false;try{q=new URLSearchParams(location.search).get("instalar")==="1"}catch(e){}
+ if(!q||emIframe)return;try{history.replaceState(null,"",location.pathname)}catch(e){}
+ if(emApp())return;abrirGuiaInstalar(false)}
+
 const tokenValido=()=>!!(GT&&GT.t&&GT.exp>Date.now()+60000);
 const brDH=s=>{const d=new Date(s);return isNaN(d)?"":pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
 const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
