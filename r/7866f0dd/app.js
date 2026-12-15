@@ -1,5 +1,6 @@
 /* Carteira My Mentor. Dados só no aparelho (IndexedDB). Sem rede. */
 "use strict";
+try{if(window.self!==window.top)document.documentElement.classList.add("em-iframe")}catch(e){document.documentElement.classList.add("em-iframe")}
 const HEX="7866f0dd",DBN="mm-carteira-"+HEX,ST="kv",ITER=310000;
 const PAGS=["Cartão","Pix","Dinheiro","Débito","Outros"];
 const CORES=["#9E3B24","#A88655","#17140F","#8C857A","#C47A4E","#5E4A2E","#D3B284","#6B2716","#B5AA98","#3D382F","#E0A47C","#7A5F38"];
@@ -714,7 +715,7 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
  h+='<div class="card" id="inst-card"><p class="lab">Instalar na tela inicial</p>'+(emIframe?'<p>Dentro do My Mentor a Carteira não pode ser instalada direto. Abra no navegador do celular e instale de lá.</p><button type="button" class="btn" id="i-celular">Instalar no celular</button>':emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições, cartões, investimentos e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.7</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.8</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
