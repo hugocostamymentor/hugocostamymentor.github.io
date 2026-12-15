@@ -1,9 +1,10 @@
 /* Carteira My Mentor: service worker restrito a esta pasta */
 "use strict";
 const HEX="7866f0dd";
-const V="mm-carteira-"+HEX+"-v9";
+const V="mm-carteira-"+HEX+"-v10";
 const FDB="mm-carteira-"+HEX+"-arquivos";
-const ARQ=["./","./index.html","./app.css","./app.js","./manifest.webmanifest","./privacidade.html","./fonts/fraunces.woff","./fonts/manrope400.woff","./fonts/manrope500.woff","./fonts/manrope700.woff","./icons/logo.png","./icons/favicon-32.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-192.png","./icons/maskable-512.png"];
+const ARQ=["./","./index.html","./app.css","./app.js","./niveis.js","./manifest.webmanifest","./privacidade.html","./fonts/fraunces.woff","./fonts/manrope400.woff","./fonts/manrope500.woff","./fonts/manrope700.woff","./icons/logo.png","./icons/favicon-32.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-192.png","./icons/maskable-512.png"];
+const IDS=["Fofo","Feijao","Estrelinha","Orelha"];for(const id of IDS)for(let n=1;n<=14;n++)ARQ.push("./mascotes/"+id+"/nivel-"+String(n).padStart(2,"0")+".webp");
 function fdb(){return new Promise(function(res,rej){const q=indexedDB.open(FDB,1);q.onupgradeneeded=function(){q.result.createObjectStore("f")};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
 function fput(k,v){return fdb().then(function(db){return new Promise(function(res,rej){const t=db.transaction("f","readwrite");t.objectStore("f").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
 function fget(k){return fdb().then(function(db){return new Promise(function(res,rej){const t=db.transaction("f").objectStore("f").get(k);t.onsuccess=function(){res(t.result)};t.onerror=function(){rej(t.error)}})})}
