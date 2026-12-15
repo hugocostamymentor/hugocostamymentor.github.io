@@ -101,14 +101,14 @@ function gerarRecorrentes(){let n=0;const h=hoje();for(const r of D.rec){let g=0
  const antes=D.rec.length;D.rec=D.rec.filter(r=>!(r.total&&(r.n||0)>=r.total));if(D.rec.length!==antes)n++;return n}
 
 /* ---------- tela Início ---------- */
-function txItem(x){const s=x.tipo==="saida";return '<button type="button" class="tx" data-id="'+x.id+'"><span class="ic '+(s?"s":"e")+'"></span><span class="m"><b>'+esc(x.desc||catNome(x.cat))+'</b><span>'+esc(catNome(x.cat))+' · '+esc(x.pag)+' · '+brD(x.data)+(x.par?' · parcela '+x.par[0]+'/'+x.par[1]:(x.rec?' · repete':''))+'</span></span><span class="v '+(s?"s":"")+'">'+(s?"- ":"+ ")+money(x.valor)+'</span></button>'}
+function txItem(x){const s=x.tipo==="saida";return '<button type="button" class="tx" data-id="'+x.id+'"><span class="ic '+(s?"s":"e")+'"></span><span class="m"><b>'+esc(x.desc||catNome(x.cat))+'</b><span>'+esc(catNome(x.cat))+' · '+esc(x.pag)+' · '+brD(x.data)+(x.par?' · parcela '+x.par[0]+'/'+x.par[1]:(x.rec?' · repete':''))+'</span></span><span class="v '+(s?"s":"")+'">'+(s?"- ":"+ ")+money(x.valor)+(gastoCartao(x)?'<br><span class="small" style="font-weight:400">no cartão, fora do saldo</span>':'')+'</span></button>'}
 function bindTx(m){$$(".tx",m).forEach(b=>b.onclick=()=>{const x=D.tx.find(t=>t.id===b.dataset.id);if(x)form(x)})}
 const ordTx=(a,b)=>b.data<a.data?-1:b.data>a.data?1:(b.id<a.id?-1:1);
 function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim);const ult=D.tx.slice().sort(ordTx).slice(0,8);
  const diasB=D.prefs.lastBackup?diff(D.prefs.lastBackup,hoje()):null;
  let h='';
  if(D.prefs.boasVindas)h+='<div class="card alerta" id="boas"><p class="lab">Antes de começar</p><h3>Seus dados ficam só neste aparelho</h3><p>Nada é enviado pela internet. Se você limpar os dados do navegador, desinstalar o app ou trocar de celular, os lançamentos se perdem. Faça backups em Ajustes e guarde o arquivo em local seguro.</p><button type="button" class="btn sm" id="boas-ok">Entendi</button></div>';
- h+='<div class="card dark"><p class="lab">Saldo de '+MESES[pd(p.ini).getMonth()]+'</p><div class="big '+(r.saldo<0?"neg":"")+'" id="saldo-mes" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</div><div class="two" style="margin-top:10px"><div><span class="small">Entradas</span><br><b>'+money(r.ent)+'</b></div><div><span class="small">Saídas</span><br><b>'+money(r.sai)+'</b></div></div>'+(r.inv||r.resg?'<p class="small" id="i-inv" style="margin:10px 0 0">Investido no mês: '+money(r.inv)+(r.resg?' · resgatado: '+money(r.resg):'')+'</p>':'')+'</div>';
+ h+='<div class="card dark"><p class="lab">Saldo de '+MESES[pd(p.ini).getMonth()]+'</p><div class="big '+(r.saldo<0?"neg":"")+'" id="saldo-mes" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</div><div class="two" style="margin-top:10px"><div><span class="small">Entradas</span><br><b>'+money(r.ent)+'</b></div><div><span class="small">Saídas</span><br><b>'+money(r.sai)+'</b></div></div>'+(r.cartao?'<p class="small" id="i-cartao" data-c="'+r.cartao+'" style="margin:10px 0 0">Gastos no cartão no mês: '+money(r.cartao)+' (fora do saldo, na aba Cartão)</p>':'')+(r.inv||r.resg?'<p class="small" id="i-inv" style="margin:10px 0 0">Investido no mês: '+money(r.inv)+(r.resg?' · resgatado: '+money(r.resg):'')+'</p>':'')+'</div>';
  h+='<div class="two" style="margin-bottom:14px"><button type="button" class="btn ox" id="l-sai">Lançar saída</button><button type="button" class="btn" id="l-ent">Lançar entrada</button></div>';
  h+=htmlAvisoDrive();
  if(D.tx.length&&(diasB===null||diasB>=14))h+='<div class="card"><p class="lab">Lembrete</p><p>'+(diasB===null?"Você ainda não fez nenhum backup.":"Seu último backup foi há "+diasB+" dias.")+' Um arquivo de backup é a única forma de recuperar os dados se algo acontecer com o aparelho.</p><button type="button" class="btn sm" id="ir-bk">Fazer backup agora</button></div>';
@@ -122,7 +122,7 @@ function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim)
 const emApp=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 
 /* ---------- formulário de lançamento ---------- */
-function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null,tipo:tipoIni||"saida",valor:0,cat:null,data:hoje(),desc:"",pag:D.prefs.pag||"Cartão"};let rep="nao",parc="";
+function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null,tipo:tipoIni||"saida",valor:0,cat:null,data:hoje(),desc:"",pag:PAGS.indexOf(D.prefs.pag)>=0&&D.prefs.pag!=="Cartão"?D.prefs.pag:"Pix"};let rep="nao",parc="";
  const ler=()=>{const v=$("#f-valor");if(!v)return;t.valor=parseVal(v.value);t.data=$("#f-data").value||t.data;t.desc=$("#f-desc").value.trim()};
  const draw=()=>{const cats=D.cats.filter(c=>c.tipo===t.tipo);if(!cats.some(c=>c.id===t.cat))t.cat=null;
   sheet('<h2>'+(ed?"Editar lançamento":"Novo lançamento")+'</h2>'+
@@ -130,7 +130,7 @@ function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null
   '<label class="f" for="f-valor">Valor</label><div class="valor"><span>R$</span><input id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+fmtIn(t.valor)+'"></div>'+
   '<label class="f">Categoria</label><div class="chips" id="f-cat">'+cats.map(c=>'<button type="button" data-c="'+c.id+'" class="'+(t.cat===c.id?"on":"")+'">'+esc(c.nome)+'</button>').join("")+'<button type="button" class="add" id="f-novacat">+ Nova categoria</button></div>'+
   '<label class="f" for="f-data">Data</label><input type="date" id="f-data" value="'+t.data+'">'+
-  '<label class="f">Forma de pagamento</label><div class="chips" id="f-pag">'+PAGS.map(p=>'<button type="button" data-p="'+p+'" class="'+(t.pag===p?"on":"")+'">'+p+'</button>').join("")+'</div>'+
+  '<label class="f">Forma de pagamento</label><div class="chips" id="f-pag">'+PAGS.map(p=>'<button type="button" data-p="'+p+'" class="'+(t.pag===p?"on":"")+'">'+p+'</button>').join("")+'</div><p class="small aviso-cartao'+(t.tipo==="saida"&&t.pag==="Cartão"?"":" hide")+'" id="f-pag-av">Saída no cartão de crédito: não entra no saldo do mês. Vai para a fatura na aba Cartão'+(D.cartoes.length>1?', no cartão “'+esc(cartaoPadrao().nome)+'”':'')+'.'+(D.compras.length?' Se você já registrou esta compra na aba Cartão, não lance de novo aqui.':'')+'</p>'+
   '<label class="f" for="f-desc">Descrição (opcional)</label><input type="text" id="f-desc" maxlength="80" value="'+esc(t.desc)+'">'+
   (ed?(t.rec?'<p class="small">Este lançamento veio de uma repetição. Para parar as próximas, use Ajustes > Repetições.</p>':t.fat?'<p class="small">Este lançamento veio do pagamento de uma fatura do cartão.</p>':''):'<label class="f">Repetir</label><div class="seg" id="f-rep"><button type="button" data-r="nao" class="'+(rep==="nao"?"on":"")+'">Não</button><button type="button" data-r="semanal" class="'+(rep==="semanal"?"on":"")+'">Toda semana</button><button type="button" data-r="mensal" class="'+(rep==="mensal"?"on":"")+'">Todo mês</button></div><div id="f-parc-w" class="'+(rep==="mensal"?"":"hide")+'"><label class="f" for="f-parc">Número de parcelas (opcional)</label><input type="text" id="f-parc" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Ex.: 10. Deixe vazio para repetir sempre" value="'+esc(parc)+'"></div>')+
   '<div class="stick"><p class="err" id="f-err"></p><button type="button" class="btn" id="f-ok">Salvar</button></div><div class="acts">'+(ed?'<button type="button" class="btn ghost danger" id="f-del">Excluir lançamento</button>':'')+'<button type="button" class="btn ghost" id="f-x">Cancelar</button></div>');
@@ -138,7 +138,7 @@ function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null
   enterSalva(["f-valor","f-desc","f-parc"],"f-ok",()=>parseVal($("#f-valor").value)>0&&!!t.cat);
   $$("#f-tipo button").forEach(b=>b.onclick=()=>{ler();t.tipo=b.dataset.t;draw()});
   $$("#f-cat button[data-c]").forEach(b=>b.onclick=()=>{t.cat=b.dataset.c;$$("#f-cat button").forEach(x=>x.classList.toggle("on",x===b))});
-  $$("#f-pag button").forEach(b=>b.onclick=()=>{t.pag=b.dataset.p;$$("#f-pag button").forEach(x=>x.classList.toggle("on",x===b))});
+  $$("#f-pag button").forEach(b=>b.onclick=()=>{t.pag=b.dataset.p;$$("#f-pag button").forEach(x=>x.classList.toggle("on",x===b));const av=$("#f-pag-av");if(av)av.classList.toggle("hide",!(t.tipo==="saida"&&t.pag==="Cartão"))});
   $$("#f-rep button").forEach(b=>b.onclick=()=>{rep=b.dataset.r;$$("#f-rep button").forEach(x=>x.classList.toggle("on",x===b));$("#f-parc-w").classList.toggle("hide",rep!=="mensal")});
   const fp0=$("#f-parc");if(fp0)fp0.oninput=e=>{const c=e.target.value.replace(/\D/g,"");if(c!==e.target.value)e.target.value=c;parc=c};
   $("#f-valor").addEventListener("input",e=>{const c=e.target.value.replace(/[^\d,.]/g,"");if(c!==e.target.value)e.target.value=c});
@@ -180,8 +180,8 @@ function vLista(m){
  '<div><label class="f" for="l-ini">De</label><input type="date" id="l-ini" value="'+LF.ini+'"></div><div><label class="f" for="l-fim">Até</label><input type="date" id="l-fim" value="'+LF.fim+'"></div></div>'+
  '<button type="button" class="btn ghost sm" id="l-limpa">Limpar filtros</button><div id="l-res"></div>';
  $("#l-tipo").value=LF.tipo;$("#l-cat").value=LF.cat;$("#l-pag").value=LF.pag;
- const lista=()=>{const f=filtrar();let e=0,s=0;f.forEach(x=>x.tipo==="entrada"?e+=x.valor:s+=x.valor);
-  let h='<p class="small" style="margin-top:12px" id="l-tot">'+f.length+' lançamento(s) · entradas '+money(e)+' · saídas '+money(s)+'</p>';let dia="";
+ const lista=()=>{const f=filtrar();let e=0,s=0;f.forEach(x=>x.tipo==="entrada"?e+=x.valor:gastoCartao(x)?0:s+=x.valor);const scL=f.filter(gastoCartao).reduce((t,x)=>t+x.valor,0);
+  let h='<p class="small" style="margin-top:12px" id="l-tot">'+f.length+' lançamento(s) · entradas '+money(e)+' · saídas '+money(s)+(scL?' · no cartão (fora das saídas) '+money(scL):'')+'</p>';let dia="";
   f.slice(0,LF.lim).forEach(x=>{if(x.data!==dia){dia=x.data;const d=pd(dia);h+='<div class="dia"><span>'+SEM3[d.getDay()]+' '+brD(dia)+'</span></div>'}h+=txItem(x)});
   if(!f.length)h+='<p class="list-empty">Nada encontrado.</p>';if(f.length>LF.lim)h+='<button type="button" class="btn ghost" id="l-mais" style="margin-top:12px">Mostrar mais</button>';
   const r=$("#l-res");r.innerHTML=h;bindTx(r);const mm=$("#l-mais");if(mm)mm.onclick=()=>{LF.lim+=150;lista()}};
@@ -203,16 +203,16 @@ function anterior(p){if(p.tipo==="semana")return periodo({tipo:"semana",ref:addD
  if(p.tipo==="ano")return periodo({tipo:"ano",ref:addD(p.ini,-1)});
  const n=diff(p.ini,p.fim)+1;return periodo({tipo:"intervalo",ini:addD(p.ini,-n),fim:addD(p.ini,-1)})}
 function mover(dir){const p=periodo(RP);if(RP.tipo==="semana")RP.ref=addD(p.ini,7*dir);else if(RP.tipo==="mes"){const d=pd(p.ini);RP.ref=iso(new Date(d.getFullYear(),d.getMonth()+dir,1))}else if(RP.tipo==="ano")RP.ref=(pd(p.ini).getFullYear()+dir)+"-01-01";else{const n=diff(p.ini,p.fim)+1;RP.ini=addD(p.ini,n*dir);RP.fim=addD(p.fim,n*dir)}}
-function calc(ini,fim){const tx=D.tx.filter(x=>x.data>=ini&&x.data<=fim);let ent=0,sai=0,nS=0;const porCat={},porPag={},porGrupo={};
- for(const x of tx){if(x.tipo==="entrada")ent+=x.valor;else{sai+=x.valor;nS++;porCat[x.cat]=(porCat[x.cat]||0)+x.valor;const g=(catById(x.cat)||{}).grupo||"var";porGrupo[g]=(porGrupo[g]||0)+x.valor}
+function calc(ini,fim){const tx=D.tx.filter(x=>x.data>=ini&&x.data<=fim);let ent=0,sai=0,nS=0,cartao=0,nC=0;const porCat={},porPag={},porGrupo={},cartaoCat={};
+ for(const x of tx){if(gastoCartao(x)){cartao+=x.valor;nC++;cartaoCat[x.cat]=(cartaoCat[x.cat]||0)+x.valor}else if(x.tipo==="entrada")ent+=x.valor;else{sai+=x.valor;nS++;porCat[x.cat]=(porCat[x.cat]||0)+x.valor;const g=(catById(x.cat)||{}).grupo||"var";porGrupo[g]=(porGrupo[g]||0)+x.valor}
   const k=x.pag||"Outros";const q=porPag[k]||(porPag[k]={ent:0,sai:0,n:0});q[x.tipo==="entrada"?"ent":"sai"]+=x.valor;q.n++}
- const fl=fluxosInv(ini,fim);return{tx:tx,ent:ent,sai:sai,inv:fl.inv,resg:fl.res,saldo:ent-sai-fl.inv+fl.res,nS:nS,nE:tx.length-nS,ticket:nS?Math.round(sai/nS):0,porCat:porCat,porPag:porPag,porGrupo:porGrupo}}
+ const fl=fluxosInv(ini,fim);return{tx:tx,ent:ent,sai:sai,cartao:cartao,nC:nC,cartaoCat:cartaoCat,inv:fl.inv,resg:fl.res,saldo:ent-sai-fl.inv+fl.res,nS:nS,nE:tx.length-nS,ticket:nS?Math.round(sai/nS):0,porCat:porCat,porPag:porPag,porGrupo:porGrupo}}
 function baldes(p){const n=diff(p.ini,p.fim)+1;const out=[];
  if(p.tipo==="ano"||(p.tipo==="intervalo"&&n>120)){let d=pd(p.ini);d=new Date(d.getFullYear(),d.getMonth(),1);while(iso(d)<=p.fim){const a=iso(d),b=iso(new Date(d.getFullYear(),d.getMonth()+1,0));out.push({lab:MES3[d.getMonth()]+(p.tipo==="ano"?"":"/"+String(d.getFullYear()).slice(2)),ini:a<p.ini?p.ini:a,fim:b>p.fim?p.fim:b});d=new Date(d.getFullYear(),d.getMonth()+1,1)}}
  else if(p.tipo==="intervalo"&&n>31){for(let a=p.ini;a<=p.fim;a=addD(a,7)){const b=addD(a,6);out.push({lab:brD2(a),ini:a,fim:b>p.fim?p.fim:b})}}
  else{for(let a=p.ini;a<=p.fim;a=addD(a,1))out.push({lab:p.tipo==="semana"?SEM3[pd(a).getDay()]:String(pd(a).getDate()),ini:a,fim:a})}
- out.forEach(b=>{let e=0,s=0;D.tx.forEach(x=>{if(x.data>=b.ini&&x.data<=b.fim){x.tipo==="entrada"?e+=x.valor:s+=x.valor}});const fl=fluxosInv(b.ini,b.fim);b.ent=e;b.sai=s;b.inv=fl.inv;b.resg=fl.res});return out}
-const saldoAntes=d=>{const fl=fluxosInv("0000-01-01",addD(d,-1));return D.tx.reduce((t,x)=>x.data<d?t+(x.tipo==="entrada"?x.valor:-x.valor):t,0)-fl.inv+fl.res};
+ out.forEach(b=>{let e=0,s=0;D.tx.forEach(x=>{if(x.data>=b.ini&&x.data<=b.fim&&!gastoCartao(x)){x.tipo==="entrada"?e+=x.valor:s+=x.valor}});const fl=fluxosInv(b.ini,b.fim);b.ent=e;b.sai=s;b.inv=fl.inv;b.resg=fl.res});return out}
+const saldoAntes=d=>{const fl=fluxosInv("0000-01-01",addD(d,-1));return D.tx.reduce((t,x)=>x.data<d&&!gastoCartao(x)?t+(x.tipo==="entrada"?x.valor:-x.valor):t,0)-fl.inv+fl.res};
 
 /* ---------- gráficos (SVG próprio) ---------- */
 const FF='font-family="Manrope,Arial,sans-serif"';
@@ -246,7 +246,7 @@ function comAnt(pa){if(pa.tipo==="semana")return "a "+minus(pa.rot);if(pa.tipo==
 function analise(p){
  const h=hoje(),r=calc(p.ini,p.fim),pa=anterior(p),ra=calc(pa.ini,pa.fim),temAnt=ra.tx.length>0;
  const guard=r.porGrupo.res||0,gastos=r.sai-guard;
- const saidas=r.tx.filter(x=>x.tipo==="saida");
+ const saidas=r.tx.filter(x=>x.tipo==="saida"&&!gastoCartao(x));
  const cats=Object.keys(r.porCat).map(id=>({id:id,nome:catNome(id),v:r.porCat[id],ant:ra.porCat[id]||0,cor:corCat(id)})).sort((x,y)=>y.v-x.v);
  const ents={};r.tx.forEach(x=>{if(x.tipo==="entrada")ents[x.cat]=(ents[x.cat]||0)+x.valor});
  const entCats=Object.keys(ents).map(id=>({id:id,nome:catNome(id),v:ents[id]})).sort((x,y)=>y.v-x.v);
@@ -278,10 +278,13 @@ function analise(p){
  const fut=r.tx.filter(x=>x.data>hoje());if(fut.length)aten.push(pl(fut.length,"lançamento tem","lançamentos têm")+" data futura ("+money(fut.reduce((t,x)=>t+(x.tipo==="saida"?x.valor:0),0))+" em saídas) e já "+(fut.length===1?"está somado":"estão somados")+" neste resumo.");
  if(saidas.length>=3){const mx=saidas.filter(x=>(catById(x.cat)||{}).grupo!=="res").sort((x,y)=>y.valor-x.valor)[0];if(mx&&mx.valor/r.sai>=.3)aten.push("Um único lançamento, “"+(mx.desc||catNome(mx.cat))+"”, representa "+pct(mx.valor,r.sai)+" das saídas do período.")}
  if(temAnt)vars.filter(v=>v.b>0&&v.a>v.b*1.3&&v.d>=5000).slice(0,2).forEach(v=>aten.push(v.nome+" cresceu "+fp(v.d/v.b*100)+", de "+money(v.b)+" para "+money(v.a)+", em comparação com "+com+"."));
+ if(r.cartao)res.push("Gastos no cartão de crédito no período: "+money(r.cartao)+" ("+pl(r.nC,"lançamento","lançamentos")+" em Lançamentos com forma Cartão). Ficam fora do saldo e das saídas acima e aparecem na aba Cartão como contas a pagar.");
+ const dup=possiveisDuplicados().filter(d=>d.x.data>=p.ini&&d.x.data<=p.fim);if(dup.length)aten.push(pl(dup.length,"gasto parece repetido","gastos parecem repetidos")+": "+dup.slice(0,3).map(d=>"“"+(d.x.desc||catNome(d.x.cat))+"” de "+money(d.x.valor)).join(", ")+". Cada um está em Lançamentos (forma Cartão) e também na aba Cartão. Se for a mesma compra, apague um dos dois.");
  if(p.ini<=h&&p.fim>=h)atencaoExtras().forEach(t=>aten.push(t));
  return{r:r,pa:pa,ra:ra,temAnt:temAnt,guard:guard,gastos:gastos,cats:cats,entCats:entCats,vars:vars,andamento:andamento,dias:dias,res:res,aten:aten,saidas:saidas,ant:ant}}
+function recCartao(){return D.rec.filter(r=>r.tipo==="saida"&&r.pag==="Cartão"&&!r.total)}
 function compromissos(){const h=hoje(),lim=addD(h,30);const itens=[];let s30=0,e30=0,aVir=0;
- D.rec.forEach(r=>{const ocs=[];let pr=r.prox,n=r.n||0;while(ocs.length<400&&(r.total?n<r.total:pr<=lim)){ocs.push(pr);n++;pr=proxData(pr,r.freq,r.dia)}
+ D.rec.filter(r=>!(r.tipo==="saida"&&r.pag==="Cartão")).forEach(r=>{const ocs=[];let pr=r.prox,n=r.n||0;while(ocs.length<400&&(r.total?n<r.total:pr<=lim)){ocs.push(pr);n++;pr=proxData(pr,r.freq,r.dia)}
   const d30=ocs.filter(d=>d<=lim).length,v30=d30*r.valor;if(r.tipo==="saida")s30+=v30;else e30+=v30;if(r.total&&r.tipo==="saida")aVir+=ocs.length*r.valor;
   itens.push({r:r,ocs:ocs,restam:r.total?ocs.length:0,ultima:ocs[ocs.length-1]||null})});
  return{itens:itens,s30:s30,e30:e30,aVir:aVir,lim:lim}}
@@ -297,9 +300,9 @@ function htmlBarras(a){const mx=Math.max(1,...a.cats.map(c=>c.v));
   return '<div class="br" data-c="'+c.v+'"><div class="bh"><span><i class="sw" style="background:'+c.cor+'"></i>'+esc(c.nome)+'</span><b>'+money(c.v)+'</b></div><div class="bt"><i style="width:'+Math.max(1.5,c.v/mx*100).toFixed(1)+'%;background:'+c.cor+'"></i></div><div class="bs">'+pct(c.v,a.r.sai)+' das saídas'+(v?' · '+v:'')+'</div></div>'}).join("")+'<div class="btot"><span>Total das saídas</span><b>'+money(a.r.sai)+'</b></div></div>'}
 function htmlLista(r){if(r.tx.length>400)return '<div class="card"><p class="lab">Lançamentos do período</p><p class="small">Este período tem '+r.tx.length+' lançamentos. Para ver um por um, use a aba Lançamentos com o filtro de datas.</p></div>';
  const L=r.tx.slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.id<b.id?-1:1));
- return '<div class="card tab"><p class="lab">Lançamentos do período</p><h3>Detalhe, do mais antigo ao mais novo</h3><table id="t-lista"><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>'+L.map(x=>'<tr><td>'+brD2(x.data)+'</td><td>'+esc(x.desc||catNome(x.cat))+(x.par?' (parcela '+x.par[0]+'/'+x.par[1]+')':'')+'<br><span class="small">'+esc(catNome(x.cat))+' · '+esc(x.pag)+'</span></td><td class="r">'+(x.tipo==="saida"?"- ":"+ ")+money(x.valor)+'</td></tr>').join("")+'</tbody></table><p class="small" style="margin-top:8px">Total: entradas '+money(r.ent)+' e saídas '+money(r.sai)+'.</p></div>'}
+ return '<div class="card tab"><p class="lab">Lançamentos do período</p><h3>Detalhe, do mais antigo ao mais novo</h3><table id="t-lista"><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>'+L.map(x=>'<tr><td>'+brD2(x.data)+'</td><td>'+esc(x.desc||catNome(x.cat))+(x.par?' (parcela '+x.par[0]+'/'+x.par[1]+')':'')+'<br><span class="small">'+esc(catNome(x.cat))+' · '+esc(x.pag)+'</span></td><td class="r">'+(x.tipo==="saida"?"- ":"+ ")+money(x.valor)+(gastoCartao(x)?'<br><span class="small">no cartão, fora do saldo</span>':'')+'</td></tr>').join("")+'</tbody></table><p class="small" style="margin-top:8px">Total: entradas '+money(r.ent)+' e saídas '+money(r.sai)+'.</p></div>'}
 function textoResumo(p,a){const r=a.r,L=[];L.push("Resumo financeiro: "+p.rot);L.push("Período: "+brD(p.ini)+" a "+brD(p.fim));L.push("");
- L.push("Entradas: "+money(r.ent));L.push("Saídas: "+money(r.sai));if(r.inv)L.push("Investido no período: "+money(r.inv));if(r.resg)L.push("Resgatado no período: "+money(r.resg));L.push("Saldo do período: "+money(r.saldo));if(a.guard)L.push("Guardado em reserva e investimentos: "+money(a.guard));
+ L.push("Entradas: "+money(r.ent));L.push("Saídas: "+money(r.sai));if(r.cartao)L.push("Gastos no cartão (lançados em Lançamentos, fora do saldo): "+money(r.cartao));if(r.inv)L.push("Investido no período: "+money(r.inv));if(r.resg)L.push("Resgatado no período: "+money(r.resg));L.push("Saldo do período: "+money(r.saldo));if(a.guard)L.push("Guardado em reserva e investimentos: "+money(a.guard));
  if(a.andamento)L.push("Período em andamento: os valores mudam até "+brD(p.fim)+".");
  L.push("");L.push("Em resumo:");a.res.forEach(t=>L.push("- "+t));
  if(a.aten.length){L.push("");L.push("Pontos de atenção:");a.aten.forEach(t=>L.push("- "+t))}
@@ -313,7 +316,7 @@ async function copiarTexto(t){try{if(navigator.clipboard&&window.isSecureContext
 /* ---------- tela Resumos ---------- */
 function vResumo(m){const p=periodo(RP);const a=analise(p);const r=a.r,pa=a.pa,ra=a.ra;const b=baldes(p);const s0=saldoAntes(p.ini);
  const cats=a.cats;let itens=cats.slice(0,8);if(cats.length>8)itens.push({nome:"Outras",v:cats.slice(8).reduce((t,x)=>t+x.v,0),cor:"#D9CFBE"});
- const maiores=r.tx.filter(x=>x.tipo==="saida").sort((x,y)=>y.valor-x.valor||(x.data<y.data?-1:1)).slice(0,10);
+ const maiores=r.tx.filter(x=>x.tipo==="saida"&&!gastoCartao(x)).sort((x,y)=>y.valor-x.valor||(x.data<y.data?-1:1)).slice(0,10);
  const pags=PAGS.concat(Object.keys(r.porPag).filter(k=>PAGS.indexOf(k)<0)).filter(k=>r.porPag[k]);
  const agora=new Date();const ger=brD(iso(agora))+" às "+pad(agora.getHours())+":"+pad(agora.getMinutes());
  let h='<div class="printhead"><img src="icons/logo.png" alt="My Mentor"><div><span class="lab">Resumo financeiro</span><h1>'+p.rot+'</h1>Período: '+brD(p.ini)+' a '+brD(p.fim)+' · Gerado em '+ger+'</div></div>';
@@ -322,6 +325,7 @@ function vResumo(m){const p=periodo(RP);const a=analise(p);const r=a.r,pa=a.pa,r
  '<div class="navp"><button type="button" id="r-ant" aria-label="Período anterior">‹</button><div class="pl" id="r-rot">'+p.rot+'</div><button type="button" id="r-prox" aria-label="Próximo período">›</button></div></div>';
  h+='<div class="kpis"><div class="kpi"><span>Entradas</span><b id="k-ent" data-c="'+r.ent+'">'+money(r.ent)+'</b></div><div class="kpi"><span>Saídas</span><b id="k-sai" data-c="'+r.sai+'">'+money(r.sai)+'</b></div><div class="kpi dark"><span>Saldo do período</span><b id="k-saldo" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</b></div><div class="kpi"><span>Guardado em reserva</span><b id="k-res" data-c="'+a.guard+'">'+money(a.guard)+'</b></div></div>';
  if(r.inv||r.resg)h+='<p class="small" id="k-inv" data-inv="'+r.inv+'" data-resg="'+r.resg+'">Investido no período: <b>'+money(r.inv)+'</b>'+(r.resg?' · Resgatado no período: <b>'+money(r.resg)+'</b>':'')+'. Entram no saldo como transferência, não como gasto.</p>';
+ if(r.cartao)h+='<p class="small" id="k-cartao" data-c="'+r.cartao+'">Gastos no cartão de crédito lançados em Lançamentos: <b>'+money(r.cartao)+'</b>. Ficam fora do saldo e das saídas acima.</p>';
  h+='<p class="small" id="k-n" data-n="'+r.tx.length+'" data-ticket="'+r.ticket+'">'+r.tx.length+' lançamento(s): '+r.nE+' entrada(s) e '+r.nS+' saída(s). Ticket médio das saídas: '+money(r.ticket)+'. Saldo acumulado ao fim do período: '+money(s0+r.saldo)+'.</p>';
  if(a.andamento)h+='<p class="aviso" id="k-parcial">Período em andamento: os valores mudam até '+brD(p.fim)+'.</p>';
  h+='<div class="card resumo" id="c-res"><p class="lab">Em resumo</p><h3>O que os seus lançamentos mostram</h3><ul class="frases">'+a.res.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul></div>';
@@ -339,7 +343,7 @@ function vResumo(m){const p=periodo(RP);const a=analise(p);const r=a.r,pa=a.pa,r
  h+=htmlCartaoResumo(p)+htmlInvResumo();
  h+=htmlCompromissos();
  h+=htmlLista(r);
- h+='<div class="card notas"><p class="lab">Como ler este resumo</p><ul class="frases"><li>O saldo do período é entradas menos saídas. Ele não é o saldo da conta bancária.</li><li>O resumo usa só o que foi lançado neste aparelho. O que não foi lançado não aparece.</li><li>Reembolsos e estornos lançados como entrada aparecem em Entradas e não reduzem a categoria da compra original.</li><li>Compras no cartão de crédito não entram nas saídas nem no saldo. Elas aparecem no bloco Cartão de crédito e nos Compromissos futuros. Se ao marcar a fatura como paga você escolher lançar o pagamento, ele entra como saída na data em que pagou, separado por categoria.</li><li>Aplicações e aportes da aba Investimentos saem do saldo, e os resgates voltam para ele. São transferências: não entram nas saídas nem nas categorias. O rendimento calculado pelo CDI é uma estimativa.</li><li>As frases e os pontos de atenção são calculados automaticamente com os seus lançamentos. São observações sobre os números, não recomendação financeira.</li></ul></div>';
+ h+='<div class="card notas"><p class="lab">Como ler este resumo</p><ul class="frases"><li>O saldo do período é entradas menos saídas. Ele não é o saldo da conta bancária.</li><li>O resumo usa só o que foi lançado neste aparelho. O que não foi lançado não aparece.</li><li>Reembolsos e estornos lançados como entrada aparecem em Entradas e não reduzem a categoria da compra original.</li><li>Saídas lançadas em Lançamentos com a forma de pagamento Cartão também ficam fora do saldo e das saídas do mês.</li><li>Compras no cartão de crédito não entram nas saídas nem no saldo. Elas aparecem no bloco Cartão de crédito e nos Compromissos futuros. Se ao marcar a fatura como paga você escolher lançar o pagamento, ele entra como saída na data em que pagou, separado por categoria.</li><li>Aplicações e aportes da aba Investimentos saem do saldo, e os resgates voltam para ele. São transferências: não entram nas saídas nem nas categorias. O rendimento calculado pelo CDI é uma estimativa.</li><li>As frases e os pontos de atenção são calculados automaticamente com os seus lançamentos. São observações sobre os números, não recomendação financeira.</li></ul></div>';
  h+='<div class="acts noprint"><button type="button" class="btn ox" id="r-pdf">Salvar resumo em PDF</button><p class="small">Na janela que abrir, escolha “Salvar como PDF” como destino.</p><button type="button" class="btn ghost" id="r-copy">Copiar resumo em texto</button></div>';
  m.innerHTML=h;
  $$("#r-tipo button").forEach(bt=>bt.onclick=()=>{const k=bt.dataset.k;if(k==="intervalo"){RP.ini=p.ini;RP.fim=p.fim}else RP.ref=p.fim<hoje()?p.fim:(p.ini>hoje()?p.ini:hoje());RP.tipo=k;render()});
@@ -369,25 +373,43 @@ function parcelasDe(cp,cc){const n=cp.parc||1,base=Math.floor(cp.valor/n),resto=
  for(let k=0;k<n;k++)out.push({cp:cp,k:k+1,n:n,valor:base+(k===0?resto:0),ref:refAdd(r0,k)});return out}
 const pagaDe=(ccId,ref)=>D.pagas.find(p=>p.cartao===ccId&&p.ref===ref)||null;
 function faturasDe(cc){const F={};D.compras.filter(c=>c.cartao===cc.id).forEach(cp=>parcelasDe(cp,cc).forEach(p=>{const f=F[p.ref]||(F[p.ref]={ref:p.ref,itens:[],total:0});f.itens.push(p);f.total+=p.valor}));
+ if(cartaoPadrao()&&cartaoPadrao().id===cc.id){txCartao().forEach(x=>parcelasTx(x,cc).forEach(p=>{const f=F[p.ref]||(F[p.ref]={ref:p.ref,itens:[],total:0});f.itens.push(p);f.total+=p.valor}));
+  D.rec.filter(r=>r.tipo==="saida"&&r.pag==="Cartão"&&r.total).forEach(r=>parcelasRec(r,cc).forEach(p=>{const f=F[p.ref]||(F[p.ref]={ref:p.ref,itens:[],total:0});f.itens.push(p);f.total+=p.valor}))}
  D.pagas.filter(p=>p.cartao===cc.id&&!F[p.ref]).forEach(p=>{F[p.ref]={ref:p.ref,itens:[],total:0}});
  Object.keys(F).forEach(k=>completarFat(cc,F[k]));return F}
 function completarFat(cc,f){f.cc=cc;f.fecha=fechaEm(cc,f.ref);f.vence=venceEm(cc,f.ref);f.paga=pagaDe(cc.id,f.ref);f.itens.sort((a,b)=>a.cp.data<b.cp.data?-1:a.cp.data>b.cp.data?1:(a.cp.id<b.cp.id?-1:1));return f}
 function faturaDe(cc,ref){return faturasDe(cc)[ref]||completarFat(cc,{ref:ref,itens:[],total:0})}
 function statusFat(f){const h=hoje();if(f.paga)return "paga";if(h<=f.fecha)return "aberta";if(h>f.vence)return "vencida";return "fechada"}
 const STF={aberta:"Aberta",fechada:"Fechada, a pagar",vencida:"Vencida",paga:"Paga"};
+/* Saídas lançadas em Lançamentos com forma "Cartão" (e sem vínculo com pagamento de fatura)
+   são dívida do cartão: não entram no saldo nem nas saídas do mês. Entram na fatura do cartão pela regra do fechamento. */
+const gastoCartao=x=>x.tipo==="saida"&&x.pag==="Cartão"&&!x.fat;
+const cartaoPadrao=()=>D.cartoes[0]||null;
+const txCartao=()=>D.tx.filter(gastoCartao);
+const semCartao=()=>!D.cartoes.length?txCartao():[];
+function parcelasTx(x,cc){const n=Array.isArray(x.par)&&x.par[1]>=x.par[0]?x.par[1]-x.par[0]+1:1;
+ return parcelasDe({id:x.id,tx:x,cartao:cc.id,valor:x.valor*n,data:x.data,cat:x.cat,parc:n,desc:x.desc},cc)}
+/* Parcelas de uma repetição mensal com número de parcelas viram uma compra parcelada. */
+function parcelasRec(r,cc){const n=r.total-(r.n||0);if(n<1)return [];
+ return parcelasDe({id:r.id,rec:r,cartao:cc.id,valor:r.valor*n,data:r.prox,cat:r.cat,parc:n,desc:r.desc},cc)}
+function possiveisDuplicados(){const L=[];txCartao().forEach(x=>D.compras.forEach(c=>{if(c.valor===x.valor&&c.cat===x.cat&&Math.abs(diff(x.data,c.data))<=3)L.push({x:x,c:c})}));return L}
+function htmlTxSemCartao(sc){return '<div class="card tab" id="cc-sem-lista"><p class="lab">Lançamentos com forma Cartão</p>'+sc.slice().sort(ordTx).map(txItem).join("")+'</div>'}
 const usoLimite=cc=>Object.values(faturasDe(cc)).reduce((t,f)=>f.paga?t:t+f.total,0);
-function cartaoTotais(){const h=hoje(),prox=refAdd(refDe(h),1);let mqv=0,aberto=0,esteMes=0;const lista=[];
+function cartaoTotais(){const h=hoje(),prox=refAdd(refDe(h),1);let mqv=0,aberto=0,esteMes=0;const lista=[];const sc=semCartao();const scTot=sc.reduce((t,x)=>t+x.valor,0);aberto+=scTot;
  D.cartoes.forEach(cc=>Object.values(faturasDe(cc)).forEach(f=>{if(f.paga||!f.total)return;aberto+=f.total;const rv=refDe(f.vence);if(rv===prox)mqv+=f.total;else if(rv<=refDe(h))esteMes+=f.total;lista.push(f)}));
- lista.sort((a,b)=>a.vence<b.vence?-1:a.vence>b.vence?1:(a.cc.nome<b.cc.nome?-1:1));return{mqv:mqv,aberto:aberto,esteMes:esteMes,lista:lista,prox:prox}}
+ lista.sort((a,b)=>a.vence<b.vence?-1:a.vence>b.vence?1:(a.cc.nome<b.cc.nome?-1:1));return{mqv:mqv,aberto:aberto,esteMes:esteMes,lista:lista,prox:prox,semCartao:scTot}}
 const rotFat=f=>"Fatura "+f.cc.nome+" de "+refRot(refDe(f.vence));
 let CS={cc:null,ref:null};
 function vCartao(m){let h='<h2>Cartão de crédito</h2>';
- if(!D.cartoes.length){m.innerHTML=h+'<div class="card" id="cc-vazio"><p class="lab">Comece por aqui</p><h3>Cadastre seu cartão</h3><p>Informe o dia em que a fatura fecha e o dia do vencimento. As compras feitas depois do fechamento vão para a fatura seguinte.</p><p class="small">As compras no cartão não entram no saldo do mês. Elas ficam somadas aqui como contas a pagar e aparecem nos Compromissos futuros do resumo.</p><button type="button" class="btn" id="cc-novo">Cadastrar cartão</button></div>';$("#cc-novo").onclick=()=>editarCartao(null);return}
+ if(!D.cartoes.length){const sc=semCartao();m.innerHTML=h+(sc.length?'<div class="card dark" id="cc-sem"><p class="lab">Gastos no cartão a pagar</p><div class="big" id="cc-sem-tot" data-c="'+sc.reduce((t,x)=>t+x.valor,0)+'">'+money(sc.reduce((t,x)=>t+x.valor,0))+'</div><p class="small" style="margin-top:8px">Saídas lançadas em Lançamentos com forma Cartão. Não entram no saldo do mês. Cadastre o cartão para separar por fatura.</p></div>'+htmlTxSemCartao(sc):'')+'<div class="card" id="cc-vazio"><p class="lab">Comece por aqui</p><h3>Cadastre seu cartão</h3><p>Informe o dia em que a fatura fecha e o dia do vencimento. As compras feitas depois do fechamento vão para a fatura seguinte.</p><p class="small">As compras no cartão não entram no saldo do mês. Elas ficam somadas aqui como contas a pagar e aparecem nos Compromissos futuros do resumo.</p><button type="button" class="btn" id="cc-novo">Cadastrar cartão</button></div>';$("#cc-novo").onclick=()=>editarCartao(null);bindTx(m);return}
  if(!CS.cc||!ccById(CS.cc)){CS.cc=D.cartoes[0].id;CS.ref=null}
  const cc=ccById(CS.cc);if(!CS.ref)CS.ref=refAtual(cc);
  const T=cartaoTotais(),ra=refAtual(cc),F=faturasDe(cc),f=F[CS.ref]||completarFat(cc,{ref:CS.ref,itens:[],total:0}),st=statusFat(f);
  h+='<div class="card dark"><p class="lab">A pagar no mês que vem</p><div class="big" id="cc-mqv" data-c="'+T.mqv+'">'+money(T.mqv)+'</div><p class="small" style="margin-top:8px">Faturas com vencimento em '+refRotL(T.prox)+(D.cartoes.length>1?', somando todos os cartões':'')+'. Não entra no saldo do mês.</p><p class="small" style="margin:0">Em aberto no total, contando as parcelas futuras: <b id="cc-aberto" data-c="'+T.aberto+'">'+money(T.aberto)+'</b></p></div>';
  if(T.esteMes)h+='<div class="card alerta" id="cc-esteMes"><p class="lab">Para pagar agora</p><p style="margin:0">'+T.lista.filter(x=>refDe(x.vence)<=refDe(hoje())).map(x=>esc(rotFat(x))+': <b>'+money(x.total)+'</b>, '+(statusFat(x)==="vencida"?'venceu em ':'vence em ')+brD(x.vence)).join('<br>')+'</p></div>';
+ const dups=possiveisDuplicados(),nTx=txCartao().length;
+ if(nTx&&D.cartoes.length>1)h+='<p class="small" id="cc-padrao">Os gastos lançados em Lançamentos com forma Cartão ('+pl(nTx,"lançamento","lançamentos")+') entram no cartão “'+esc(cartaoPadrao().nome)+'”, o primeiro da lista.</p>';
+ if(dups.length)h+='<div class="card alerta" id="cc-dup"><p class="lab">Possíveis compras repetidas</p><p class="small">Estas compras estão em Lançamentos (forma Cartão) e também na aba Cartão, com o mesmo valor e datas próximas. Se for a mesma compra, apague uma delas para não somar duas vezes na fatura.</p>'+dups.slice(0,10).map(d=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(d.x.desc||d.c.desc||catNome(d.x.cat))+' · '+money(d.x.valor)+'</b><span>Lançamentos '+brD(d.x.data)+' · aba Cartão '+brD(d.c.data)+'</span></span><button type="button" class="btn ghost sm" data-dup="t:'+d.x.id+'">Ver lançamento</button><button type="button" class="btn ghost sm" data-dup="c:'+d.c.id+'">Ver compra</button></div>').join("")+'</div>';
  h+='<div class="chips" id="cc-sel">'+D.cartoes.map(c=>'<button type="button" data-cc="'+c.id+'" class="'+(c.id===cc.id?"on":"")+'">'+esc(c.nome)+'</button>').join("")+'<button type="button" class="add" id="cc-novo">+ Cartão</button></div>';
  const usado=usoLimite(cc);
  h+='<div class="card" id="cc-lim" data-usado="'+usado+'"><p class="lab">Limite</p>'+(cc.limite?'<div class="bh"><span>Usado</span><b>'+money(usado)+'</b></div><div class="bt"><i style="width:'+Math.min(100,Math.max(usado?1.5:0,usado/cc.limite*100)).toFixed(1)+'%;background:'+(usado>cc.limite?"#9E3B24":"#A88655")+'"></i></div><div class="bs" id="cc-disp" data-c="'+(cc.limite-usado)+'">Disponível: <b>'+money(cc.limite-usado)+'</b> de '+money(cc.limite)+' ('+pct(usado,cc.limite)+' usado)</div>':'<div class="bh"><span>Usado</span><b>'+money(usado)+'</b></div><p class="small" style="margin:6px 0 0">Informe o limite em “Editar cartão” para ver quanto ainda está disponível.</p>')+'</div>';
@@ -396,18 +418,20 @@ function vCartao(m){let h='<h2>Cartão de crédito</h2>';
  h+='<div class="card'+(st==="vencida"?" alerta":"")+'" id="cc-fat" data-ref="'+f.ref+'" data-total="'+f.total+'" data-st="'+st+'"><p class="lab">'+STF[st]+'</p><div class="big" id="cc-fat-total">'+money(f.total)+'</div><p class="small" style="margin-top:6px">Fecha em '+brD(f.fecha)+' · vence em '+brD(f.vence)+'</p>';
  if(f.paga)h+='<p id="cc-pagaem">Paga em '+brD(f.paga.data)+(f.paga.tx&&f.paga.tx.length?', com o pagamento lançado como saída.':'.')+'</p><button type="button" class="btn ghost sm" id="cc-despagar">Desfazer pagamento</button>';
  else if(f.total)h+='<button type="button" class="btn sm" id="cc-pagar" style="margin-top:4px">Marcar como paga</button>';
- h+=f.itens.length?'<div style="margin-top:12px">'+f.itens.map(p=>'<button type="button" class="tx" data-cp="'+p.cp.id+'"><span class="ic s"></span><span class="m"><b>'+esc(p.cp.desc||catNome(p.cp.cat))+'</b><span style="white-space:normal">'+(p.n>1?'Parcela '+p.k+'/'+p.n+' · ':'')+esc(catNome(p.cp.cat))+' · compra em '+brD2(p.cp.data)+'</span></span><span class="v">'+money(p.valor)+'</span></button>').join("")+'</div>':'<p class="list-empty" style="padding:16px 6px">Nenhuma compra nesta fatura.</p>';
+ h+=f.itens.length?'<div style="margin-top:12px">'+f.itens.map(p=>'<button type="button" class="tx" '+(p.cp.tx?'data-tx="'+p.cp.tx.id+'"':p.cp.rec?'':'data-cp="'+p.cp.id+'"')+'><span class="ic s"></span><span class="m"><b>'+esc(p.cp.desc||catNome(p.cp.cat))+'</b><span style="white-space:normal">'+(p.n>1?'Parcela '+p.k+'/'+p.n+' · ':'')+esc(catNome(p.cp.cat))+' · '+(p.cp.rec?'parcela programada em ':'compra em ')+brD2(p.cp.data)+(p.cp.tx?' · de Lançamentos':'')+'</span></span><span class="v">'+money(p.valor)+'</span></button>').join("")+'</div>':'<p class="list-empty" style="padding:16px 6px">Nenhuma compra nesta fatura.</p>';
  h+='</div>';
  const prox=Object.values(F).filter(x=>x.ref>=ra&&x.total&&!x.paga).sort((a,b)=>a.ref<b.ref?-1:1);
  h+='<div class="card tab"><p class="lab">Próximas faturas</p>'+(prox.length?'<table id="cc-prox-t"><thead><tr><th>Vencimento</th><th class="r">Valor</th></tr></thead><tbody>'+prox.slice(0,24).map(x=>'<tr data-ref="'+x.ref+'" data-total="'+x.total+'" style="cursor:pointer"><td>'+brD(x.vence)+'<br><span class="small">'+STF[statusFat(x)]+' · '+pl(x.itens.length,"item","itens")+'</span></td><td class="r">'+money(x.total)+'</td></tr>').join("")+'</tbody></table>':'<p class="small">Nenhuma fatura em aberto neste cartão.</p>')+'</div>';
  const parc=D.compras.filter(c=>c.cartao===cc.id&&(c.parc||1)>1).map(cp=>{const ps=parcelasDe(cp,cc).filter(p=>p.ref>=ra&&!pagaDe(cc.id,p.ref));return{cp:cp,ps:ps}}).filter(x=>x.ps.length);
  if(parc.length)h+='<div class="card tab"><p class="lab">Parcelas em andamento</p><table id="cc-parc"><thead><tr><th>Compra</th><th class="r">Falta</th></tr></thead><tbody>'+parc.map(x=>'<tr data-cp="'+x.cp.id+'" data-restam="'+x.ps.length+'"><td>'+esc(x.cp.desc||catNome(x.cp.cat))+'<br><span class="small">Próxima: parcela '+x.ps[0].k+'/'+x.ps[0].n+' de '+money(x.ps[0].valor)+'. '+pl(x.ps.length,"parcela restante","parcelas restantes")+'.</span></td><td class="r">'+money(x.ps.reduce((t,p)=>t+p.valor,0))+'</td></tr>').join("")+'</tbody></table></div>';
- h+='<div class="card notas"><p class="lab">Como funciona</p><ul class="frases"><li>A fatura fecha no dia '+cc.fecha+' e vence no dia '+cc.vence+'. Compras feitas depois do fechamento entram na fatura seguinte.</li><li>Compras parceladas aparecem uma parcela em cada fatura, com a indicação “3/10”.</li><li>As compras no cartão não entram no saldo do mês nem nas saídas dos resumos. Ao marcar a fatura como paga, você pode lançar o pagamento como saída na data em que pagou.</li><li>Se você registrar a compra aqui, não lance a mesma compra de novo em Lançamentos.</li></ul></div>';
+ h+='<div class="card notas"><p class="lab">Como funciona</p><ul class="frases"><li>A fatura fecha no dia '+cc.fecha+' e vence no dia '+cc.vence+'. Compras feitas depois do fechamento entram na fatura seguinte.</li><li>Compras parceladas aparecem uma parcela em cada fatura, com a indicação “3/10”.</li><li>As compras no cartão não entram no saldo do mês nem nas saídas dos resumos. Ao marcar a fatura como paga, você pode lançar o pagamento como saída na data em que pagou.</li><li>Saídas lançadas em Lançamentos com a forma de pagamento Cartão também não entram no saldo do mês. Elas aparecem na fatura deste cartão, marcadas “de Lançamentos”.</li><li>Registre cada compra em um lugar só: aqui ou em Lançamentos.</li></ul></div>';
  m.innerHTML=h;
  $$("#cc-sel button[data-cc]").forEach(b=>b.onclick=()=>{CS.cc=b.dataset.cc;CS.ref=null;render()});
  $("#cc-novo").onclick=()=>editarCartao(null);$("#cc-edit").onclick=()=>editarCartao(cc);$("#cc-compra").onclick=()=>formCompra(null);
  $("#cc-ant").onclick=()=>{CS.ref=refAdd(CS.ref,-1);render()};$("#cc-prox").onclick=()=>{CS.ref=refAdd(CS.ref,1);render()};
  $$("[data-cp]",m).forEach(b=>b.onclick=()=>{const cp=D.compras.find(x=>x.id===b.dataset.cp);if(cp)formCompra(cp)});
+ $$("[data-tx]",m).forEach(b=>b.onclick=()=>{const x=D.tx.find(t=>t.id===b.dataset.tx);if(x)form(x)});
+ $$("[data-dup]",m).forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.dup.split(":");if(k==="t"){const x=D.tx.find(t=>t.id===id);if(x)form(x)}else{const c=D.compras.find(t=>t.id===id);if(c)formCompra(c)}});
  $$("#cc-prox-t tr[data-ref]").forEach(b=>b.onclick=()=>{CS.ref=b.dataset.ref;render();window.scrollTo(0,0)});
  const pg=$("#cc-pagar");if(pg)pg.onclick=()=>pagarFatura(cc,f);const dp=$("#cc-despagar");if(dp)dp.onclick=()=>despagarFatura(f)}
 function lerDia(s){const n=parseInt(String(s||"").replace(/\D/g,""),10);return n>=1&&n<=31?n:0}
@@ -572,28 +596,36 @@ async function atualizarValor(v){let out=null;const c=calcInv(v);
  if(!r||!out)return;v.atual=out;await save();toast("Valor atualizado.");render()}
 
 /* ---------- blocos novos no resumo ---------- */
-function cartaoNoPeriodo(p){const comp=D.compras.filter(c=>c.data>=p.ini&&c.data<=p.fim);const tot=comp.reduce((t,c)=>t+c.valor,0);const venc=[];
- D.cartoes.forEach(cc=>Object.values(faturasDe(cc)).forEach(f=>{if(f.total&&f.vence>=p.ini&&f.vence<=p.fim)venc.push(f)}));venc.sort((a,b)=>a.vence<b.vence?-1:1);return{comp:comp,tot:tot,venc:venc}}
-function htmlCartaoResumo(p){if(!D.cartoes.length)return "";const c=cartaoNoPeriodo(p),T=cartaoTotais();
- let h='<div class="card tab" id="c-cartao"><p class="lab">Cartão de crédito</p><h3>Fora do saldo do período</h3><p>Compras no cartão feitas neste período: <b id="c-cartao-comp" data-c="'+c.tot+'">'+money(c.tot)+'</b>'+(c.comp.length?' ('+pl(c.comp.length,"compra","compras")+', pelo valor total)':'')+'.</p>';
+function cartaoNoPeriodo(p){const comp=D.compras.filter(c=>c.data>=p.ini&&c.data<=p.fim);const lt=D.tx.filter(x=>gastoCartao(x)&&x.data>=p.ini&&x.data<=p.fim);const tot=comp.reduce((t,c)=>t+c.valor,0)+lt.reduce((t,x)=>t+x.valor,0);
+ const porCat={};comp.forEach(c=>porCat[c.cat]=(porCat[c.cat]||0)+c.valor);lt.forEach(x=>porCat[x.cat]=(porCat[x.cat]||0)+x.valor);const venc=[];
+ D.cartoes.forEach(cc=>Object.values(faturasDe(cc)).forEach(f=>{if(f.total&&f.vence>=p.ini&&f.vence<=p.fim)venc.push(f)}));venc.sort((a,b)=>a.vence<b.vence?-1:1);return{comp:comp,lt:lt,tot:tot,venc:venc,porCat:porCat}}
+function htmlGastosCartaoCat(c){const ids=Object.keys(c.porCat).sort((x,y)=>c.porCat[y]-c.porCat[x]);if(!ids.length)return "";
+ return '<p class="lab" style="margin-top:12px">Gastos no cartão por categoria</p><table id="t-cartao-cat"><thead><tr><th>Categoria</th><th class="r">Valor</th><th class="r">%</th></tr></thead><tbody>'+ids.map(id=>'<tr><td>'+esc(catNome(id))+'</td><td class="r">'+money(c.porCat[id])+'</td><td class="r">'+pct(c.porCat[id],c.tot)+'</td></tr>').join("")+'</tbody></table>'}
+function htmlCartaoResumo(p){const c=cartaoNoPeriodo(p);if(!D.cartoes.length&&!c.lt.length)return "";const T=cartaoTotais();
+ let h='<div class="card tab" id="c-cartao"><p class="lab">Cartão de crédito</p><h3>Fora do saldo do período</h3><p>Compras no cartão feitas neste período: <b id="c-cartao-comp" data-c="'+c.tot+'">'+money(c.tot)+'</b>'+(c.comp.length?' ('+pl(c.comp.length+c.lt.length,"compra","compras")+', pelo valor total'+(c.lt.length?', sendo '+c.lt.length+' de Lançamentos com forma Cartão':'')+')':'')+'.</p>';
  if(c.venc.length)h+='<table id="t-fat"><thead><tr><th>Fatura</th><th class="r">Valor</th></tr></thead><tbody>'+c.venc.map(f=>'<tr><td>'+esc(f.cc.nome)+', vence em '+brD(f.vence)+'<br><span class="small">'+STF[statusFat(f)]+'</span></td><td class="r">'+money(f.total)+'</td></tr>').join("")+'</tbody></table>';
- else h+='<p class="small">Nenhuma fatura vence neste período.</p>';
+ else if(D.cartoes.length)h+='<p class="small">Nenhuma fatura vence neste período.</p>';
+ if(T.semCartao)h+='<p class="small">Gastos lançados com forma Cartão, sem cartão cadastrado: '+money(T.semCartao)+'.</p>';
+ h+=htmlGastosCartaoCat(c);
  h+='<p class="small" style="margin-top:8px">A pagar no mês que vem: <b>'+money(T.mqv)+'</b>. Em aberto no total: '+money(T.aberto)+'. As compras no cartão não entram nas saídas nem no saldo acima. Só o pagamento da fatura, quando lançado, entra como saída.</p></div>';return h}
-function htmlFaturasComp(){const T=cartaoTotais();if(!T.lista.length)return "";
- return '<p style="margin-top:12px">Faturas do cartão em aberto: <b>'+money(T.aberto)+'</b>, sendo <b>'+money(T.mqv)+'</b> a pagar no mês que vem.</p><table id="t-comp-fat"><thead><tr><th>Fatura do cartão</th><th class="r">Valor</th></tr></thead><tbody>'+T.lista.slice(0,24).map(f=>{const pc=f.itens.filter(i=>i.n>1).length;return '<tr><td>'+esc(f.cc.nome)+', vence em '+brD(f.vence)+'<br><span class="small">'+STF[statusFat(f)]+(pc?' · '+pl(pc,"parcela","parcelas"):'')+'</span></td><td class="r">'+money(f.total)+'</td></tr>'}).join("")+'</tbody></table>'}
+function htmlFaturasComp(){const T=cartaoTotais();if(!T.lista.length&&!T.semCartao&&!recCartao().length)return "";
+ return '<p style="margin-top:12px">Faturas do cartão em aberto: <b>'+money(T.aberto)+'</b>'+(T.mqv?', sendo <b>'+money(T.mqv)+'</b> a pagar no mês que vem':'')+'.</p>'+(T.lista.length?'<table id="t-comp-fat"><thead><tr><th>Fatura do cartão</th><th class="r">Valor</th></tr></thead><tbody>'+T.lista.slice(0,24).map(f=>{const pc=f.itens.filter(i=>i.n>1).length;return '<tr><td>'+esc(f.cc.nome)+', vence em '+brD(f.vence)+'<br><span class="small">'+STF[statusFat(f)]+(pc?' · '+pl(pc,"parcela","parcelas"):'')+'</span></td><td class="r">'+money(f.total)+'</td></tr>'}).join("")+'</tbody></table>':'')+(T.semCartao?'<p class="small">Gastos lançados com forma Cartão, sem cartão cadastrado: <b>'+money(T.semCartao)+'</b>.</p>':'')+(recCartao().length?'<p class="small">Repetições no cartão: '+recCartao().map(r=>esc(r.desc||catNome(r.cat))+' '+money(r.valor)+(r.freq==="mensal"?" todo mês":" toda semana")).join("; ")+'. Entram nas faturas e não no saldo.</p>':'')}
 function htmlInvResumo(){if(!D.invest.length)return "";const T=invTotais();
  return '<div class="card tab" id="c-inv"><p class="lab">Investimentos</p><h3>Posição em '+brD(hoje())+'</h3><table id="t-inv"><thead><tr><th>Aplicação</th><th class="r">Atual</th><th class="r">Lucro</th></tr></thead><tbody>'+T.L.map(({v,c})=>'<tr><td>'+esc(nomeInv(v))+'<br><span class="small">'+esc(v.tipo)+' · aplicado '+money(c.aplicado)+(v.modo==="cdi"?' · estimativa':'')+'</span></td><td class="r">'+money(c.bruto)+'</td><td class="r">'+money(c.lucro)+'</td></tr>').join("")+'</tbody></table><p class="small" style="margin-top:8px">Total aplicado '+money(T.aplicado)+', valor atual '+money(T.bruto)+', lucro '+money(T.lucro)+(T.ir?', IR estimado '+money(T.ir)+', líquido estimado '+money(T.liquido):'')+'. A posição não muda com o período escolhido.</p></div>'}
 function textoExtras(p){const L=[];
- if(D.cartoes.length){const c=cartaoNoPeriodo(p),T=cartaoTotais();L.push("");L.push("Cartão de crédito (fora do saldo do período):");L.push("- Compras no cartão no período: "+money(c.tot));
+ {const c=cartaoNoPeriodo(p),T=cartaoTotais();if(D.cartoes.length||c.lt.length){L.push("");L.push("Cartão de crédito (fora do saldo do período):");L.push("- Compras no cartão no período: "+money(c.tot));
   c.venc.forEach(f=>L.push("- Fatura "+f.cc.nome+", vence em "+brD(f.vence)+": "+money(f.total)+" ("+STF[statusFat(f)].toLowerCase()+")"));
-  L.push("- A pagar no mês que vem: "+money(T.mqv));L.push("- Em aberto no total, com parcelas futuras: "+money(T.aberto))}
+  if(T.semCartao)L.push("- Gastos com forma Cartão, sem cartão cadastrado: "+money(T.semCartao));
+  Object.keys(c.porCat).sort((x,y)=>c.porCat[y]-c.porCat[x]).forEach(id=>L.push("- Gastos no cartão em "+catNome(id)+": "+money(c.porCat[id])));
+  L.push("- A pagar no mês que vem: "+money(T.mqv));L.push("- Em aberto no total, com parcelas futuras: "+money(T.aberto))}}
  if(D.invest.length){const T=invTotais();L.push("");L.push("Investimentos (posição em "+brD(hoje())+", valores pelo CDI são estimativas):");
   T.L.forEach(({v,c})=>L.push("- "+nomeInv(v)+" ("+v.tipo+"): aplicado "+money(c.aplicado)+", valor atual "+money(c.bruto)+", lucro "+money(c.lucro)+(v.modo==="cdi"?(c.isento?", isento de IR":", IR estimado "+money(c.ir)+", líquido "+money(c.liquido)):"")));
   L.push("- Total: aplicado "+money(T.aplicado)+", valor atual "+money(T.bruto)+", lucro "+money(T.lucro)+(T.ir?", líquido estimado "+money(T.liquido):""))}
  return L}
-function textoCompromissos(){const c=compromissos(),T=cartaoTotais(),L=[];if(!c.itens.length&&!T.lista.length)return L;L.push("");L.push("Compromissos futuros:");
+function textoCompromissos(){const c=compromissos(),T=cartaoTotais(),L=[];if(!c.itens.length&&!T.lista.length&&!T.semCartao)return L;L.push("");L.push("Compromissos futuros:");
  c.itens.forEach(it=>{const r=it.r;L.push("- "+(r.desc||catNome(r.cat))+": "+money(r.valor)+(r.total?", "+pl(it.restam,"parcela restante","parcelas restantes"):(r.freq==="mensal"?", todo mês":", toda semana"))+", próxima em "+brD(r.prox))});
- T.lista.forEach(f=>L.push("- Fatura "+f.cc.nome+", vence em "+brD(f.vence)+": "+money(f.total)));return L}
+ T.lista.forEach(f=>L.push("- Fatura "+f.cc.nome+", vence em "+brD(f.vence)+": "+money(f.total)));
+ if(T.semCartao)L.push("- Gastos com forma Cartão, sem cartão cadastrado: "+money(T.semCartao));return L}
 function atencaoExtras(){const A=[];const h=hoje();
  D.cartoes.forEach(cc=>{Object.values(faturasDe(cc)).forEach(f=>{if(f.total&&statusFat(f)==="vencida")A.push("A fatura "+cc.nome+" de "+money(f.total)+" venceu em "+brD(f.vence)+" e não foi marcada como paga.")});
   if(cc.limite){const u=usoLimite(cc);if(u/cc.limite>=.8)A.push("O cartão "+cc.nome+" está com "+pct(u,cc.limite)+" do limite usado.")}});return A}
@@ -669,7 +701,7 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
  h+='<div class="card"><p class="lab">Instalar na tela inicial</p>'+(emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições, cartões, investimentos e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.4</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.5</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
