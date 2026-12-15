@@ -29,7 +29,7 @@ main{padding:22px 20px calc(var(--tab-h) + env(safe-area-inset-bottom) + 28px);m
 .link{background:none;border:0;color:var(--bronze);font:inherit;font-size:.9rem;cursor:pointer;padding:0;text-decoration:underline}
 .nota{font-size:.78rem;color:var(--pedra);border-top:1px solid rgba(140,133,122,.4);padding-top:12px;margin-top:24px}
 /* tab bar */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--obs);border-top:1px solid rgba(168,134,85,.45);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));background:var(--obs);border-top:1px solid rgba(168,134,85,.45);padding-bottom:env(safe-area-inset-bottom)}
 .tabs a{height:var(--tab-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:var(--pedra);font:600 .6rem var(--sans);min-width:0;white-space:nowrap;letter-spacing:-.01em}
 .tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
 .tabs a.ativo{color:var(--osso)}
@@ -147,3 +147,11 @@ main{padding:22px 20px calc(var(--tab-h) + env(safe-area-inset-bottom) + 28px);m
 @keyframes promo-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.promo-overlay{animation:none}}
 .promo-painel:focus{outline:none}
+
+/* 9 abas: rótulos um pouco menores para caber em celulares de 360 a 390 px */
+.tabs a{font-size:.56rem;letter-spacing:-.02em;gap:3px}
+.tabs svg{width:21px;height:21px}
+@media (max-width:370px){.tabs a{font-size:.52rem;letter-spacing:-.03em}.tabs svg{width:20px;height:20px}}
+@media (max-width:340px){.tabs a{font-size:.48rem;letter-spacing:-.04em}}
+/* Diário emocional aberto dentro do app */
+.diario-frame{display:block;width:100%;height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:420px;border:1px solid rgba(168,134,85,.4);background:#EEE7DB}
