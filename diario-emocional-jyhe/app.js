@@ -1,4 +1,4 @@
-/* Diário Emocional My Mentor. Dados só no aparelho (IndexedDB). Sem rede. */
+/* Diário Emocional My Mentor. Dados só no aparelho (IndexedDB). Sem rede, exceto o backup opcional no Google Drive da própria pessoa. */
 "use strict";
 const HEX="jyhe",DBN="mm-diario-"+HEX,ST="kv",ITER=310000;
 const EMO0=[["alegria","Alegria","#E2A93B",0],["calma","Calma","#8BA888",0],["gratidao","Gratidão","#C98B6B",0],["esperanca","Esperança","#B9A35A",0],["tristeza","Tristeza","#7D7A8C",1],["ansiedade","Ansiedade","#D08A3E",1],["raiva","Raiva","#9E3B24",1],["medo","Medo","#6B5B73",1],["frustracao","Frustração","#A86A3D",1],["cansaco","Cansaço","#A89E8C",1],["solidao","Solidão","#6F7F7A",1],["vergonha","Vergonha","#D48C8C",1],["desespero","Desespero","#3D382F",1]];
@@ -38,7 +38,7 @@ async function derive(pin,salt,iter){const km=await crypto.subtle.importKey("raw
 async function cifrar(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{iv:iv,ct:new Uint8Array(ct)}}
 async function decifrar(rec,key){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:rec.iv},key,rec.ct);return JSON.parse(new TextDecoder().decode(pt))}
 let _fila=Promise.resolve();
-function save(){_fila=_fila.then(async()=>{const data=META.enc?await cifrar(D,KEY):D;await iputs({data:data})}).catch(e=>{console.warn(e);toast("Não foi possível salvar neste aparelho.")});return _fila}
+function save(){_fila=_fila.then(async()=>{const data=META.enc?await cifrar(D,KEY):D;await iputs({data:data});driveSujo()}).catch(e=>{console.warn(e);toast("Não foi possível salvar neste aparelho.")});return _fila}
 let _st=null;function saveLogo(){clearTimeout(_st);_st=setTimeout(save,700)}
 function novo(){return{v:1,app:"diario-emocional",emo:EMO0.map(e=>({id:e[0],nome:e[1],cor:e[2],dificil:!!e[3],padrao:true,oculta:false})),reg:[],botao:{rotulo:"Que raiva",som:false,vibrar:true,dias:{}},resp:{dias:{}},prefs:{lastBackup:null,criado:hoje()}}}
 function normalizar(d){const n=novo();if(!d||typeof d!=="object")return n;
@@ -90,7 +90,7 @@ function iniciar(){$("#app").classList.remove("hide");
   $$("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#fab").onclick=()=>form(null);
   document.addEventListener("visibilitychange",()=>{if(!META||!META.enc)return;if(document.hidden)window._hid=Date.now();else if(window._hid&&Date.now()-window._hid>120000)bloquear()})}
- go(view||"hoje")}
+ go(view||"hoje");driveIniciar()}
 function bloquear(){pararResp();D=null;KEY=null;$("#main").innerHTML="";telaPin()}
 function go(v){if(view==="botao"&&v!=="botao")pararResp();view=v;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("#fab").classList.toggle("hide",!(v==="hoje"||v==="registros"));render();window.scrollTo(0,0)}
 function render(){const m=$("#main");({hoje:vHoje,registros:vRegistros,botao:vBotao,relatorios:vRelatorios,ajustes:vAjustes})[view](m)}
@@ -107,6 +107,7 @@ function vHoje(m){const h=hoje();const rs=D.reg.filter(r=>r.data===h).sort(ordRe
  let x='<p class="lab">Hoje, '+dataLonga(h)+'</p><h1>Como você está agora?</h1>';
  x+='<div class="card palco-card" id="palco-hoje">'+Mascote.palco(ult?reacao(ult.em):"neutra",ult?ult.nivel:5)+'<p class="legenda">'+(ult?'<b>'+esc(emo(ult.em).nome)+', nível '+ult.nivel+'</b>'+Mascote.fala(reacao(ult.em)):Mascote.fala("vazio"))+'</p></div>';
  if(ehCrise(ult))x+=crise(true);
+ x+=htmlAvisoDrive();
  x+='<p class="lab">Registrar uma emoção</p>'+chipsEmo(null,false);
  x+='<div class="card"><p class="lab">Hoje</p>'+(rs.length?rs.map(r=>item(r)).join(""):'<p class="small">Nenhum registro hoje. Toque numa emoção acima ou no botão +.</p>')+'</div>';
  x+='<div class="card dark"><p class="lab">Botão de ansiedade</p><p>'+(toques?'Você apertou o botão '+toques+(toques===1?' vez':' vezes')+' hoje.':'Quando precisar descarregar, aperte o botão quantas vezes quiser.')+'</p><button type="button" class="btn ox" id="ir-bt">Abrir o botão</button></div>';
@@ -115,7 +116,7 @@ function vHoje(m){const h=hoje();const rs=D.reg.filter(r=>r.data===h).sort(ordRe
  x+='<p class="apoio">Este diário é um apoio e não substitui acompanhamento profissional. Em crise: CVV <a href="tel:188">188</a> ou <a href="https://cvv.org.br" target="_blank" rel="noopener noreferrer">cvv.org.br</a>. Emergência: SAMU <a href="tel:192">192</a>.</p>';
  m.innerHTML=x;
  $$(".emos button",m).forEach(b=>b.onclick=()=>form(null,b.dataset.em));
- bindItens(m);$("#ir-bt").onclick=()=>go("botao");const bk=$("#ir-bk",m);if(bk)bk.onclick=()=>{go("ajustes");setTimeout(()=>{const c=$("#bk-card");if(c)c.scrollIntoView()},50)}}
+ bindItens(m);bindDrive(m);$("#ir-bt").onclick=()=>go("botao");const bk=$("#ir-bk",m);if(bk)bk.onclick=()=>{go("ajustes");setTimeout(()=>{const c=$("#bk-card");if(c)c.scrollIntoView()},50)}}
 
 /* ---------- Registros ---------- */
 let FL={em:"",q:"",lim:150};
@@ -314,9 +315,9 @@ async function pedirPin(titulo,html,confirmar){const r=await ask({title:titulo,h
 async function conferirPin(pin){try{const k=await derive(pin,META.salt,META.iter);await decifrar(await iget("data"),k);return true}catch(e){return false}}
 async function ativarPin(){const pin=await pedirPin(META.enc?"Novo PIN":"Criar PIN",'<p class="small">O PIN criptografa os seus registros neste aparelho. <b>Se você esquecer o PIN, os dados não podem ser recuperados</b>, a não ser por um arquivo de backup.</p>',true);if(!pin)return;
  toast("Protegendo os dados...");const salt=crypto.getRandomValues(new Uint8Array(16));const k=await derive(pin,salt,ITER);const meta={v:1,enc:true,salt:salt,iter:ITER,alg:"PBKDF2-SHA256/AES-GCM-256"};
- await _fila;await iputs({meta:meta,data:await cifrar(D,k)});META=meta;KEY=k;toast("PIN ativado. Os dados estão criptografados.");render()}
+ await _fila;await iputs({meta:meta,data:await cifrar(D,k)});META=meta;KEY=k;driveSujo();toast("PIN ativado. Os dados estão criptografados.");render()}
 async function removerPin(){const pin=await pedirPin("Remover PIN",'<p class="small">Digite o PIN atual. Sem PIN, os registros ficam salvos sem criptografia neste aparelho.</p>',false);if(!pin)return;
- if(!(await conferirPin(pin))){toast("PIN incorreto.");return}await _fila;const meta={v:1,enc:false};await iputs({meta:meta,data:D});META=meta;KEY=null;toast("PIN removido.");render()}
+ if(!(await conferirPin(pin))){toast("PIN incorreto.");return}await _fila;const meta={v:1,enc:false};await iputs({meta:meta,data:D});META=meta;KEY=null;driveSujo();toast("PIN removido.");render()}
 async function trocarPin(){const pin=await pedirPin("PIN atual","",false);if(!pin)return;if(!(await conferirPin(pin))){toast("PIN incorreto.");return}await ativarPin()}
 function importar(txt){let j;try{j=JSON.parse(txt)}catch(e){toast("Arquivo inválido: não é um backup do Diário.");return}
  const dados=j&&j.dados?j.dados:j;if(!dados||(!Array.isArray(dados.reg)&&!Array.isArray(dados.emo))){toast("Arquivo inválido: não é um backup do Diário.");return}
@@ -333,8 +334,9 @@ function vAjustes(m){
  if(!inst)h+='<div class="card"><p class="lab">Tela inicial</p>'+(window._bip?'<p>Instale o Diário como um aplicativo. Ele abre sem internet.</p><div class="acts"><button type="button" class="btn" id="inst">Instalar na tela inicial</button></div>':ios?'<p>No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>':'<p>No menu do navegador, escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Depois disso, o Diário abre sem internet.</p>')+'</div>';
  h+='<div class="card"><p class="lab">Emoções</p><p class="small">Toque para editar. As emoções padrão podem ser ocultadas; as suas podem ser renomeadas, trocar de cor ou ser excluídas.</p>'+D.emo.map(e=>'<button type="button" class="cfg-emo" data-id="'+esc(e.id)+'"><i style="background:'+e.cor+'"></i><span>'+esc(e.nome)+'</span><small>'+(e.oculta?"oculta":e.padrao?"padrão":"sua")+(e.dificil?" · difícil":"")+'</small></button>').join("")+'<div class="acts"><button type="button" class="btn ghost" id="emo-add">+ Criar emoção</button></div></div>';
  h+='<div class="card" id="bk-card"><p class="lab">Backup</p><p>'+(D.prefs.lastBackup?"Último backup: "+brD(D.prefs.lastBackup)+".":"Nenhum backup feito ainda.")+' Os dados ficam só neste aparelho. Guarde o arquivo num lugar seguro: ele não é criptografado.</p><div class="acts"><button type="button" class="btn" id="bk-json">Exportar backup (JSON)</button><button type="button" class="btn ghost" id="bk-imp">Importar backup</button><input type="file" id="bk-file" accept=".json,application/json" class="hide"><button type="button" class="btn ghost" id="bk-csv">Exportar registros (CSV)</button><button type="button" class="btn ghost" id="bk-csv2">Exportar uso do botão (CSV)</button></div></div>';
+ h+=htmlDrive();
  h+='<div class="card"><p class="lab">Segurança</p>'+(META.enc?'<p>PIN ativo. Os registros estão criptografados neste aparelho (AES-GCM com chave derivada do PIN). O Diário se bloqueia sozinho depois de 2 minutos fora da tela.</p><div class="acts"><button type="button" class="btn" id="s-lock">Bloquear agora</button><button type="button" class="btn ghost" id="s-pin">Trocar PIN</button><button type="button" class="btn ghost danger" id="s-rm">Remover PIN</button></div>':'<p>Crie um PIN para abrir o Diário. Com ele, os registros ficam criptografados neste aparelho. Se esquecer o PIN, só um backup recupera os dados.</p><div class="acts"><button type="button" class="btn" id="s-pin">Criar PIN</button></div>')+'</div>';
- h+='<div class="card"><p class="lab">Privacidade</p><p>Nada sai do seu aparelho: sem servidor, sem conta, sem estatísticas de uso. Se limpar os dados do navegador ou trocar de celular, só o backup traz os registros de volta.</p><div class="acts"><button type="button" class="btn ghost danger" id="apagar">Apagar todos os dados</button></div></div>';
+ h+='<div class="card"><p class="lab">Privacidade</p><p>Sem o backup no Google Drive, nada sai do seu aparelho: sem servidor, sem conta, sem estatísticas de uso. Se limpar os dados do navegador ou trocar de celular, só um backup traz os registros de volta. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p><div class="acts"><button type="button" class="btn ghost danger" id="apagar">Apagar todos os dados</button></div></div>';
  h+='<div class="card"><p class="lab">Sobre</p><p>Diário emocional My Mentor. Um espaço para notar o que você sente ao longo dos dias, com Pudim e Fubá fazendo companhia.</p>'+crise(false)+'</div>';
  m.innerHTML=h;
  const ib=$("#inst",m);if(ib)ib.onclick=async()=>{const e=window._bip;if(!e)return;e.prompt();try{await e.userChoice}catch(x){}window._bip=null;render()};
@@ -349,7 +351,218 @@ function vAjustes(m){
  $("#bk-csv2",m).onclick=()=>{download("diario-emocional-botao-"+hoje()+".csv",csvBotao(),"text/csv;charset=utf-8");toast("CSV exportado.")};
  $("#s-pin",m).onclick=()=>META.enc?trocarPin():ativarPin();
  const sl=$("#s-lock",m);if(sl)sl.onclick=bloquear;const sr=$("#s-rm",m);if(sr)sr.onclick=removerPin;
+ bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#apagar",m).onclick=async()=>{const ok=await ask({title:"Apagar todos os dados?",html:'<p>Isso apaga registros, emoções criadas e contadores deste aparelho. Não dá para desfazer. Para confirmar, digite APAGAR.</p><input type="text" id="cf" autocomplete="off">',buttons:[{label:"Apagar tudo",cls:"ox",v:true,check:m=>$("#cf",m).value.trim().toUpperCase()==="APAGAR"?"":"Digite APAGAR para confirmar."},{label:"Cancelar",cls:"ghost",v:false}]});
-  if(!ok)return;await _fila;META={v:1,enc:false};KEY=null;D=novo();await iputs({meta:META,data:D});SESSAO=0;toast("Dados apagados.");go("hoje")}}
+  if(!ok)return;await _fila;META={v:1,enc:false};KEY=null;D=novo();await iputs({meta:META,data:D});SESSAO=0;driveSujo();toast("Dados apagados.");go("hoje")}}
+
+/* ---------- backup no Google Drive (opcional) ----------
+   Token do Google Identity Services (sem segredo de cliente), escopo drive.file:
+   o Diário só enxerga o arquivo que ele mesmo criou no Drive da própria pessoa. */
+const GOOGLE_CLIENT_ID="18750183552-dr7id9efd5p419vj6fbsaecqlgd5uhth.apps.googleusercontent.com"; /* trocado por set_client_id.sh */
+const DRIVE_ON=/\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
+const G_SCOPE="https://www.googleapis.com/auth/drive.file",G_NOME="Diário Emocional My Mentor - backup.json",G_API="https://www.googleapis.com";
+const G_ESPERA=window.__mmDriveEspera||15000;
+let GS={},_gPronto=false,_silOcup=false,_silUlt=0,_avisoMostrado=false,GT=null,_gtc=null,_gPend=null,_gTimer=null,_gOcup=false,_gErro="",_gis=null,_gVer=0,_temSeg=false;
+const emIframe=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const gsSalvar=()=>iputs({gsync:GS}).catch(()=>{});
+const tokenValido=()=>!!(GT&&GT.t&&GT.exp>Date.now()+60000);
+const brDH=s=>{const d=new Date(s);return isNaN(d)?"":pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function estavel(v){if(Array.isArray(v))return "["+v.map(estavel).join(",")+"]";if(v&&typeof v==="object")return "{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+estavel(v[k])).join(",")+"}";return JSON.stringify(v===undefined?null:v)}
+async function hashD(d){const by=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+ /* prefs.lastBackup e prefs.criado ficam de fora: exportar o arquivo de backup não conta como alteração dos registros. */
+ const c=estavel({emo:d.emo.slice().sort(by),reg:d.reg.slice().sort(by),botao:d.botao,resp:d.resp,pin:!!(META&&META.enc)});
+ const x=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(c));return [...new Uint8Array(x)].map(v=>v.toString(16).padStart(2,"0")).join("")}
+/* Mesmo conteúdo do backup exportado em Ajustes ({v, app, emo, reg, ...}), para o arquivo do Drive também poder ser importado por arquivo. */
+function dadosBackup(){return{v:1,app:"diario-emocional",emo:D.emo,reg:D.reg,botao:D.botao,resp:D.resp,prefs:D.prefs}}
+function lerDadosDrive(d){if(d&&d.dados)d=d.dados;if(!d||typeof d!=="object"||(!Array.isArray(d.reg)&&!Array.isArray(d.emo)))throw new Error("O arquivo do Drive não é um backup do Diário.");return normalizar(d)}
+function carregarGIS(){if(_gis)return _gis;_gis=new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+ const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;
+ s.onload=()=>window.google&&google.accounts&&google.accounts.oauth2?res():(_gis=null,rej(new Error("gis")));s.onerror=()=>{_gis=null;s.remove();rej(new Error("gis"))};document.head.appendChild(s)});return _gis}
+function clienteToken(){if(_gtc)return _gtc;
+ _gtc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:G_SCOPE,
+  callback:r=>{const p=_gPend;_gPend=null;if(!p)return;
+   if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,G_SCOPE)){GT={t:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};iputs({gtok:GT}).catch(()=>{});p.res(GT.t)}
+   else p.rej(Object.assign(new Error("negado"),{tipo:"negado"}))},
+  error_callback:e=>{const p=_gPend;_gPend=null;if(p)p.rej(Object.assign(new Error("erro"),{tipo:(e&&e.type)||"erro"}))}});return _gtc}
+/* Tentativa silenciosa, sem janela: só pelo iframe interno do Google (loadExistingAccessToken).
+   Se o navegador não permitir, não faz nada e fica quieto. Nunca abre popup sozinho. */
+function pedirTokenSilencioso(){
+ if(!(window.google&&google.accounts&&google.accounts.oauth2))return Promise.resolve(false);
+ const c=clienteToken();if(typeof c.loadExistingAccessToken!=="function")return Promise.resolve(false);
+ return new Promise(res=>{let fim=false;const ok=r=>{if(fim)return;fim=true;clearTimeout(t);
+   if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,G_SCOPE)){GT={t:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};iputs({gtok:GT}).catch(()=>{});res(true)}else res(false)};
+  const t=setTimeout(()=>{if(!fim){fim=true;res(false)}},9000);
+  const cb=c.callback,er=c.error_callback;c.callback=ok;c.error_callback=()=>{if(!fim){fim=true;clearTimeout(t);res(false)}};
+  const rest=()=>{c.callback=cb;c.error_callback=er};
+  try{const o={};if(GS.email)o.login_hint=GS.email;c.loadExistingAccessToken(o)}catch(e){if(!fim){fim=true;clearTimeout(t);res(false)}}
+  setTimeout(rest,9500)})}
+async function tentarSilencioso(){
+ if(!DRIVE_ON||!GS.conectado||tokenValido()||_silOcup||!navigator.onLine)return false;
+ if(Date.now()-_silUlt<60000)return false;
+ _silOcup=true;_silUlt=Date.now();let ok=false;
+ try{await carregarGIS();ok=await pedirTokenSilencioso()}catch(e){ok=false}
+ _silOcup=false;
+ if(ok){GS.reconectar=false;_gErro="";await gsSalvar();atualizarDrive();if(GS.sujo||!GS.ultimo)driveSync("auto")}
+ else atualizarDrive();
+ return ok}
+const diaLocal=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+/* Aviso discreto: só com alterações pendentes, último backup com mais de 24 h e no máximo uma vez por dia. */
+function avisoReconectar(){
+ if(!DRIVE_ON||!GS.conectado||!GS.sujo||tokenValido())return false;
+ const u=GS.ultimo?Date.parse(GS.ultimo):0;if(u&&Date.now()-u<24*3600e3)return false;
+ if(GS.avisoDispensado===diaLocal())return false;
+ if(GS.avisoDia===diaLocal()&&!_avisoMostrado)return false;
+ return true}
+function marcarAviso(){if(!_avisoMostrado){_avisoMostrado=true;if(GS.avisoDia!==diaLocal()){GS.avisoDia=diaLocal();gsSalvar()}}}
+/* Precisa ser chamada direto no toque do usuário (o Google abre uma janela rápida). */
+function pedirToken(){if(!(window.google&&google.accounts&&google.accounts.oauth2)){carregarGIS().catch(()=>{});return Promise.reject(Object.assign(new Error("gis"),{tipo:"gis"}))}
+ return new Promise((res,rej)=>{_gPend={res:res,rej:rej};const o={prompt:""};if(GS.email)o.login_hint=GS.email;try{clienteToken().requestAccessToken(o)}catch(e){_gPend=null;rej(Object.assign(e,{tipo:"erro"}))}})}
+async function gFetch(url,op){op=op||{};if(!tokenValido())throw Object.assign(new Error("token"),{tipo:"token"});
+ op.headers=Object.assign({Authorization:"Bearer "+GT.t},op.headers||{});const r=await fetch(url,op);
+ if(r.status===401){GT=null;iputs({gtok:null}).catch(()=>{});throw Object.assign(new Error("token"),{tipo:"token"})}
+ if(!r.ok)throw Object.assign(new Error("http "+r.status),{status:r.status});return r}
+async function gAcharArquivo(){
+ if(GS.fileId){try{const f=await (await gFetch(G_API+"/drive/v3/files/"+encodeURIComponent(GS.fileId)+"?fields=id,modifiedTime,trashed,appProperties")).json();if(f&&!f.trashed)return f}catch(e){if(e.tipo==="token")throw e}}
+ const q="name = '"+G_NOME+"' and trashed = false and appProperties has { key='diario' and value='"+HEX+"' }";
+ const j=await (await gFetch(G_API+"/drive/v3/files?spaces=drive&pageSize=1&orderBy="+encodeURIComponent("modifiedTime desc")+"&fields="+encodeURIComponent("files(id,modifiedTime,appProperties)")+"&q="+encodeURIComponent(q))).json();
+ return (j.files&&j.files[0])||null}
+async function montarArquivo(h){const o={app:"diario-emocional",versao:1,origem:"google-drive",exportado:new Date().toISOString(),hash:h,registros:D.reg.length};
+ const dados=dadosBackup();
+ if(META.enc&&KEY){const c=await cifrar(dados,KEY);o.cifrado={alg:"PBKDF2-SHA256/AES-GCM-256",salt:b64(META.salt),iter:META.iter,iv:b64(c.iv),ct:b64(c.ct)}}else o.dados=dados;
+ return JSON.stringify(o)}
+async function gEnviar(conteudo,h){const meta={name:G_NOME,mimeType:"application/json",appProperties:{diario:HEX,h:h,n:String(D.reg.length)}};
+ const bd="mm"+uid();const corpo="--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+bd+"\r\nContent-Type: application/json\r\n\r\n"+conteudo+"\r\n--"+bd+"--";
+ const op={method:GS.fileId?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:corpo};
+ const url=G_API+"/upload/drive/v3/files"+(GS.fileId?"/"+encodeURIComponent(GS.fileId):"")+"?uploadType=multipart&fields=id,modifiedTime";
+ let r;try{r=await gFetch(url,op)}catch(e){if(GS.fileId&&e.status===404){GS.fileId=null;return gEnviar(conteudo,h)}throw e}
+ const f=await r.json();GS.fileId=f.id;return f}
+const vazioLocal=()=>!D||(!D.reg.length&&!Object.keys(D.botao.dias).length&&!Object.keys(D.resp.dias).length&&!D.emo.some(e=>!e.padrao));
+function driveSujo(){if(!DRIVE_ON||!D)return;_gVer++;if(!GS.sujo){GS.sujo=true;gsSalvar()}if(_gErro==="vazio"&&!vazioLocal())_gErro="";agendar();atualizarDrive()}
+function agendar(ms){if(!DRIVE_ON||!GS.conectado)return;clearTimeout(_gTimer);_gTimer=setTimeout(()=>driveSync("auto"),ms||G_ESPERA)}
+async function driveSync(modo){
+ if(!DRIVE_ON||!GS.conectado||_gOcup||!D||(META&&META.enc&&!KEY))return;
+ if(GS.conflito&&modo!=="forcar"){atualizarDrive();return}
+ if(!navigator.onLine){_gErro="offline";atualizarDrive();return}
+ if(!tokenValido()){atualizarDrive();tentarSilencioso();return}
+ _gOcup=true;_gErro="";atualizarDrive();const v0=_gVer;let conflito=null;
+ try{const h=await hashD(D);const f=await gAcharArquivo();const rh=f?(f.appProperties||{}).h:null;
+  if(f){GS.fileId=f.id;if(rh!==h&&rh!==GS.hash&&modo!=="forcar")conflito=f}
+  if(conflito){GS.conflito=true}
+  else if(f&&rh===h){GS.hash=h;GS.ultimo=GS.ultimo||f.modifiedTime;if(_gVer===v0)GS.sujo=false}
+  else if(vazioLocal()&&f&&Number((f.appProperties||{}).n||0)>0&&modo!=="forcar"){_gErro="vazio"}
+  else{const up=await gEnviar(await montarArquivo(h),h);GS.ultimo=up.modifiedTime||new Date().toISOString();GS.hash=h;if(_gVer===v0)GS.sujo=false}
+  GS.reconectar=false}
+ catch(e){if(e.tipo==="token"){tentarSilencioso()}else{_gErro=navigator.onLine?"falha":"offline";if(_gErro==="falha")agendar(60000)}}
+ finally{_gOcup=false;await gsSalvar();atualizarDrive()}
+ if(conflito&&$("#modal").classList.contains("hide"))decidirConflito(conflito);
+ else if(GS.sujo&&!GS.conflito&&!_gErro&&!GS.reconectar)agendar()}
+async function decidirConflito(f){
+ if(!f){try{f=await gAcharArquivo()}catch(e){if(e.tipo==="token")tentarSilencioso();atualizarDrive();return}}
+ if(!f){GS.conflito=false;await gsSalvar();driveSync("forcar");return}
+ const nR=Number((f.appProperties||{}).n||0),quando=brDH(f.modifiedTime);let v;
+ if(vazioLocal())v=await ask({title:"Restaurar seus dados do Drive?",html:'<p>Encontramos um backup no seu Google Drive, salvo em '+quando+', com '+nR+' registro(s). Este aparelho ainda está sem dados.</p>',buttons:[{v:"drive",label:"Restaurar meus dados do Drive"},{v:null,label:"Agora não",cls:"ghost"}]});
+ else v=await ask({title:"Qual versão manter?",html:'<p>Os dados deste aparelho estão diferentes do backup no seu Google Drive.</p><p><b>Neste aparelho:</b> '+D.reg.length+' registro(s).<br><b>No Drive:</b> '+nR+' registro(s), salvo em '+quando+'.</p><p class="small">Se escolher o Drive, antes guardamos uma cópia de segurança dos dados deste aparelho.</p>',
+  buttons:[{v:"local",label:"Manter os deste aparelho e atualizar o Drive"},{v:"drive",label:"Restaurar do Drive",cls:"ox"},{v:null,label:"Decidir depois",cls:"ghost"}]});
+ if(v==="local"){GS.conflito=false;await gsSalvar();await driveSync("forcar")}
+ else if(v==="drive")await driveRestaurar(f);
+ else atualizarDrive()}
+async function driveRestaurar(f){_gOcup=true;atualizarDrive();
+ try{let o;try{o=JSON.parse(await (await gFetch(G_API+"/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media")).text())}catch(e){if(e.tipo||e.status)throw e;throw new Error("O arquivo do Drive está corrompido.")}
+  let dados,metaNovo=null,keyNova=null;
+  if(o&&o.cifrado){const c=o.cifrado,salt=ub64(c.salt);let res=null;
+   await ask({title:"Digite o PIN do backup",html:'<p class="small">Este backup foi salvo com PIN. Use o mesmo PIN que você usava no Diário.</p><label class="f" for="g-pin">PIN</label><input type="password" id="g-pin" inputmode="numeric" maxlength="8" autocomplete="off">',
+    buttons:[{v:1,label:"Restaurar",check:async m=>{const p=$("#g-pin",m).value.trim();if(!/^\d{4,8}$/.test(p))return "Use de 4 a 8 números.";try{const k=await derive(p,salt,c.iter);res={d:await decifrar({iv:ub64(c.iv),ct:ub64(c.ct)},k),k:k};return ""}catch(e){return "PIN incorreto."}}},{v:0,label:"Cancelar",cls:"ghost"}]});
+   if(!res)return;dados=res.d;metaNovo={v:1,enc:true,salt:salt,iter:c.iter,alg:"PBKDF2-SHA256/AES-GCM-256"};keyNova=res.k}
+  else dados=o&&o.dados;
+  const r=lerDadosDrive(dados);
+  await _fila;await iputs({seguranca:{quando:new Date().toISOString(),meta:META,data:await iget("data"),n:D.reg.length}});_temSeg=true;
+  D=r;
+  if(metaNovo){META=metaNovo;KEY=keyNova;await iputs({meta:META,data:await cifrar(D,KEY)})}else await iputs({data:META.enc?await cifrar(D,KEY):D});
+  GS.fileId=f.id;GS.hash=(f.appProperties||{}).h||await hashD(D);GS.ultimo=f.modifiedTime;GS.conflito=false;GS.sujo=false;_gErro="";await gsSalvar();
+  toast("Dados restaurados do Drive: "+D.reg.length+" registro(s).");
+  render()}
+ catch(e){if(e.tipo==="token")tentarSilencioso();
+  await ask({title:"Não foi possível restaurar",html:'<p>'+esc(e.tipo||e.status?"Não conseguimos ler o backup do Drive agora. Tente de novo em instantes.":e.message)+'</p>',buttons:[{v:1,label:"Fechar"}]})}
+ finally{_gOcup=false;atualizarDrive()}}
+function falhaLogin(e){const t=e&&e.tipo;
+ if(t==="popup_failed_to_open"){_gErro="popup";atualizarDrive()}
+ else if(t==="popup_closed")toast("A janela do Google foi fechada antes de terminar.");
+ else if(t==="gis")toast(navigator.onLine?"Carregando o Google. Toque de novo em instantes.":"Sem internet agora. Tente quando a conexão voltar.");
+ else if(t==="negado")toast("Para o backup funcionar, é preciso permitir o acesso ao Google Drive.");
+ else toast("Não foi possível conectar ao Google agora.")}
+function driveEntrar(){if(!navigator.onLine){toast("Sem internet agora. Tente quando a conexão voltar.");return}
+ pedirToken().then(async()=>{_gErro="";
+  try{const a=await (await gFetch(G_API+"/drive/v3/about?fields="+encodeURIComponent("user(emailAddress)"))).json();GS.email=(a.user&&a.user.emailAddress)||""}catch(e){}
+  GS.conectado=true;GS.reconectar=false;GS.dica=true;await gsSalvar();atualizarDrive();
+  let f=null;_gOcup=true;atualizarDrive();
+  try{f=await gAcharArquivo()}catch(e){_gOcup=false;_gErro="falha";atualizarDrive();return}
+  _gOcup=false;
+  if(!f){if(vazioLocal()){toast("Conectado ao Google Drive.");atualizarDrive()}else{await driveSync("forcar");toast("Conectado. Backup feito no seu Drive.")}return}
+  GS.fileId=f.id;const h=await hashD(D);
+  if((f.appProperties||{}).h===h){GS.hash=h;GS.ultimo=f.modifiedTime;GS.sujo=false;await gsSalvar();atualizarDrive();toast("Conectado. Os dados já estão iguais aos do Drive.");return}
+  GS.conflito=true;await gsSalvar();atualizarDrive();await decidirConflito(f)}).catch(falhaLogin)}
+function reconectar(){pedirToken().then(()=>{GS.reconectar=false;_gErro="";_avisoMostrado=false;gsSalvar();atualizarDrive();return driveSync("forcar")}).catch(falhaLogin)}
+async function backupAgora(){
+ const seguir=async()=>{if(vazioLocal()&&GS.fileId){const ok=await ask({title:"Enviar dados vazios?",html:'<p>Este aparelho está sem registros. Se continuar, o backup do Drive fica vazio também.</p>',buttons:[{v:true,label:"Enviar mesmo assim",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;_gErro="";return driveSync("forcar")}
+  _gErro="";await driveSync("manual");if(!GS.sujo&&!_gErro&&!GS.conflito&&!GS.reconectar)toast("Backup feito no seu Drive.")};
+ if(!tokenValido()){pedirToken().then(()=>{GS.reconectar=false;seguir()}).catch(falhaLogin);return}seguir()}
+function restaurarAgora(){
+ const seguir=async()=>{let f;try{f=await gAcharArquivo()}catch(e){toast("Não foi possível falar com o Drive agora.");return}
+  if(!f){toast("Nenhum backup encontrado no seu Drive.");return}
+  const ok=await ask({title:"Restaurar do Drive?",html:'<p>Os dados deste aparelho serão substituídos pelo backup salvo em '+brDH(f.modifiedTime)+', com '+Number((f.appProperties||{}).n||0)+' registro(s).</p><p class="small">Antes, guardamos uma cópia de segurança dos dados deste aparelho.</p>',buttons:[{v:true,label:"Restaurar",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});
+  if(ok)driveRestaurar(f)};
+ if(!tokenValido()){pedirToken().then(()=>{GS.reconectar=false;seguir()}).catch(falhaLogin);return}seguir()}
+async function sairGoogle(){const ok=await ask({title:"Sair da conta Google?",html:'<p>O backup automático para. O arquivo de backup continua no seu Drive.</p>',buttons:[{v:true,label:"Sair",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;
+ try{if(GT&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(GT.t,()=>{})}catch(e){}
+ clearTimeout(_gTimer);GT=null;GS={dica:true};_gErro="";await iputs({gsync:GS,gtok:null});toast("Conta Google desconectada.");atualizarDrive()}
+async function desfazerRestauracao(){const s=await iget("seguranca");if(!s)return;
+ const ok=await ask({title:"Voltar para a cópia anterior?",html:'<p>Os dados voltam a ser os que estavam neste aparelho antes da restauração de '+brDH(s.quando)+' ('+(s.n||0)+' registro(s)).</p>',buttons:[{v:true,label:"Voltar para a cópia",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;
+ await _fila;if(GS.conectado){GS.conflito=true;await gsSalvar()}await iputs({meta:s.meta,data:s.data,seguranca:null});location.reload()}
+function statusDrive(){
+ if(_gOcup)return{t:"Sincronizando com o Drive..."};
+ if(!tokenValido()&&GS.sujo)return{t:"Backup pendente, conecte para enviar.",a:1};
+ if(!tokenValido())return{t:"A conexão com o Google será renovada quando você tocar em Fazer backup agora."};
+ if(GS.conflito)return{t:"Os dados deste aparelho estão diferentes do backup no Drive. Escolha qual versão manter.",a:1};
+ if(_gErro==="vazio")return{t:"Este aparelho está sem registros, então o backup do Drive foi mantido.",a:1};
+ if(_gErro==="offline"||(!navigator.onLine&&GS.sujo))return{t:"Sem internet. O backup será feito quando a conexão voltar."};
+ if(_gErro==="falha")return{t:"Não foi possível enviar o backup agora. Vamos tentar de novo em instantes.",a:1};
+ if(GS.sujo)return{t:"Há alterações ainda não enviadas. O backup automático sai em alguns segundos."};
+ return GS.ultimo?{t:"Tudo salvo no Drive."}:null}
+function htmlDrive(){if(!DRIVE_ON)return "";if(!_gPronto)return '<div class="card" id="drive-card"><p class="lab">Backup no Google Drive</p><p class="small">Carregando...</p></div>';
+ let h='<div class="card" id="drive-card"><p class="lab">Backup no Google Drive</p><p class="small">Seus dados vão só para o seu próprio Google Drive. O Diário só consegue ver o arquivo que ele mesmo criou. <a href="privacidade.html" target="_blank" rel="noopener" id="g-priv">Privacidade</a></p>';
+ if(!GS.conectado)h+='<p>Conecte sua conta Google para salvar uma cópia automática. Assim você não perde nada se trocar ou perder o celular.</p><div class="acts"><button type="button" class="btn" id="g-entrar">Entrar com Google</button></div>';
+ else{h+='<p>Conectado'+(GS.email?' como <b>'+esc(GS.email)+'</b>':'')+'.</p><p id="g-ultimo">Último backup no Drive: <b>'+(GS.ultimo?brDH(GS.ultimo):"ainda nenhum")+'</b></p>';
+  const st=statusDrive();if(st)h+='<p class="small'+(st.a?' gwarn':'')+'" id="g-status">'+st.t+'</p>';
+  h+='<div class="acts">'+(!tokenValido()&&GS.sujo?'<button type="button" class="btn ox" id="g-recon">Conectar e enviar backup</button>':'')+(GS.conflito?'<button type="button" class="btn ox" id="g-conf">Escolher qual versão manter</button>':'')+
+   '<button type="button" class="btn" id="g-agora"'+(_gOcup?' disabled':'')+'>Fazer backup agora</button>'+(GS.fileId?'<button type="button" class="btn ghost" id="g-rest">Restaurar do Drive</button>':'')+'<button type="button" class="btn ghost danger" id="g-sair">Sair da conta Google</button></div>'}
+ if(_gErro==="popup")h+='<p class="small gwarn" style="margin-top:10px">O navegador bloqueou a janela do Google.'+(emIframe?' Abra o Diário em uma nova aba para conectar.':' Permita janelas pop-up para este site e tente de novo.')+'</p>'+(emIframe?'<a class="btn ghost" href="./" target="_blank" rel="noopener">Abrir o Diário em nova aba</a>':'');
+ else if(emIframe&&!GS.conectado)h+='<p class="small" style="margin-top:10px">Se a janela do Google não abrir aqui, <a href="./" target="_blank" rel="noopener">abra o Diário em uma nova aba</a>.</p>';
+ if(META.enc)h+='<p class="small" style="margin-top:10px">Com o PIN ativo, o backup vai criptografado. Para restaurar em outro aparelho, você vai precisar do mesmo PIN.</p>';
+ if(_temSeg)h+='<button type="button" class="btn ghost sm" id="g-desf" style="margin-top:10px">Voltar para a cópia de antes da restauração</button>';
+ return h+'</div>'}
+function htmlAvisoDrive(){if(!DRIVE_ON||!_gPronto)return DRIVE_ON?'<div id="drive-aviso" class="hide"></div>':"";
+ if(avisoReconectar()){marcarAviso();return '<div class="card gaviso" id="drive-aviso"><p class="small" style="margin:0">Há alterações ainda não salvas no Google Drive. <button type="button" class="link" id="g-recon">Reconectar ao Google</button> <button type="button" class="link" id="g-aviso-x" style="margin-left:10px;color:var(--mut)">Dispensar</button></p></div>'}
+ if(GS.conectado&&GS.conflito)return '<div class="card gaviso" id="drive-aviso"><p class="small" style="margin:0">Há uma diferença entre este aparelho e o backup no Drive. <button type="button" class="link" id="g-conf">Escolher versão</button></p></div>';
+ if(!GS.conectado&&!GS.dica)return '<div class="card gaviso" id="drive-aviso"><p class="lab">Novo</p><p>Backup automático no seu Google Drive. Se trocar ou perder o celular, seus dados continuam com você.</p><div class="two"><button type="button" class="btn sm" id="g-dica-ver">Ver como funciona</button><button type="button" class="btn ghost sm" id="g-dica-x">Agora não</button></div></div>';
+ return '<div id="drive-aviso" class="hide"></div>'}
+function bindDrive(m){if(!DRIVE_ON||!m)return;const on=(id,f)=>{const b=$("#"+id,m);if(b)b.onclick=f};
+ on("g-entrar",driveEntrar);on("g-aviso-x",()=>{GS.avisoDispensado=diaLocal();_avisoMostrado=false;gsSalvar();atualizarDrive()});on("g-recon",reconectar);on("g-agora",backupAgora);on("g-rest",restaurarAgora);on("g-sair",sairGoogle);on("g-desf",desfazerRestauracao);
+ on("g-conf",()=>decidirConflito(null));
+ on("g-dica-ver",()=>{GS.dica=true;gsSalvar();go("ajustes")});on("g-dica-x",async()=>{GS.dica=true;atualizarDrive();await gsSalvar()})}
+function atualizarDrive(){if(!DRIVE_ON)return;const c=$("#drive-card");if(c){c.outerHTML=htmlDrive();bindDrive($("#main"))}const a=$("#drive-aviso");if(a){a.outerHTML=htmlAvisoDrive();bindDrive($("#main"))}}
+let _gLig=false;
+async function driveIniciar(){if(!DRIVE_ON)return;
+ try{GS=(await iget("gsync"))||{};GT=(await iget("gtok"))||null;_temSeg=!!(await iget("seguranca"))}catch(e){GS={}}
+ _gPronto=true;
+ if(!_gLig){_gLig=true;
+ window.addEventListener("online",()=>{if(_gErro==="offline")_gErro="";atualizarDrive();if(!GS.conectado)return;if(tokenValido()){if(GS.sujo)agendar(2000)}else tentarSilencioso()});
+ window.addEventListener("offline",()=>atualizarDrive());
+ document.addEventListener("visibilitychange",()=>{if(document.hidden||!GS.conectado)return;if(tokenValido()){if(GS.sujo)agendar(2000)}else tentarSilencioso();atualizarDrive()});
+ }
+ if(GS.conectado||view==="ajustes")carregarGIS().catch(()=>{});
+ render();if(GS.conectado&&tokenValido())agendar(3000);else if(GS.conectado)tentarSilencioso()}
+
 
 boot();
