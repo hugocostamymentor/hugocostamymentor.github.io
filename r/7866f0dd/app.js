@@ -101,7 +101,8 @@ function gerarRecorrentes(){let n=0;const h=hoje();for(const r of D.rec){let g=0
  const antes=D.rec.length;D.rec=D.rec.filter(r=>!(r.total&&(r.n||0)>=r.total));if(D.rec.length!==antes)n++;return n}
 
 /* ---------- tela Início ---------- */
-function txItem(x){const s=x.tipo==="saida";return '<button type="button" class="tx" data-id="'+x.id+'"><span class="ic '+(s?"s":"e")+'"></span><span class="m"><b>'+esc(x.desc||catNome(x.cat))+'</b><span>'+esc(catNome(x.cat))+' · '+esc(x.pag)+' · '+brD(x.data)+(x.par?' · parcela '+x.par[0]+'/'+x.par[1]:(x.rec?' · repete':''))+'</span></span><span class="v '+(s?"s":"")+'">'+(s?"- ":"+ ")+money(x.valor)+(gastoCartao(x)?'<br><span class="small" style="font-weight:400">no cartão, fora do saldo</span>':'')+'</span></button>'}
+function txRow(x){const s=x.tipo==="saida";return '<button type="button" class="tx" data-id="'+x.id+'"><span class="ic '+(s?"s":"e")+'"></span><span class="m"><b>'+esc(x.desc||catNome(x.cat))+'</b><span>'+esc(catNome(x.cat))+' · '+esc(x.pag)+' · '+brD(x.data)+(x.par?' · parcela '+x.par[0]+'/'+x.par[1]:(x.rec?' · repete':''))+'</span></span><span class="v '+(s?"s":"")+'">'+(s?"- ":"+ ")+money(x.valor)+(gastoCartao(x)?'<br><span class="small" style="font-weight:400">no cartão, fora do saldo</span>':'')+'</span></button>'}
+function txItem(x){return swWrap("tx",x.id,txRow(x))}
 function bindTx(m){$$(".tx",m).forEach(b=>b.onclick=()=>{const x=D.tx.find(t=>t.id===b.dataset.id);if(x)form(x)})}
 const ordTx=(a,b)=>b.data<a.data?-1:b.data>a.data?1:(b.id<a.id?-1:1);
 function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim);const ult=D.tx.slice().sort(ordTx).slice(0,8);
@@ -113,6 +114,7 @@ function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim)
  h+=htmlAvisoDrive();
  if(D.tx.length&&(diasB===null||diasB>=14))h+='<div class="card"><p class="lab">Lembrete</p><p>'+(diasB===null?"Você ainda não fez nenhum backup.":"Seu último backup foi há "+diasB+" dias.")+' Um arquivo de backup é a única forma de recuperar os dados se algo acontecer com o aparelho.</p><button type="button" class="btn sm" id="ir-bk">Fazer backup agora</button></div>';
  h+='<h3 style="margin-top:6px">Últimos lançamentos</h3>'+(ult.length?ult.map(txItem).join(""):'<p class="list-empty">Nenhum lançamento ainda. Toque em + para começar.</p>');
+ if(ult.length)h=h.replace('<h3 style="margin-top:6px">Últimos lançamentos</h3>','<h3 style="margin-top:6px">Últimos lançamentos</h3>'+htmlDicaArr());
  if(D.tx.length>8)h+='<button type="button" class="btn ghost" style="margin-top:12px" id="ver-todos">Ver todos</button>';
  if(!emApp())h+='<div class="card" style="margin-top:18px"><p class="lab">Dica</p><p class="small">Salve a Carteira na tela inicial para abrir como aplicativo. O passo a passo está em Ajustes.</p></div>';
  m.innerHTML=h;bindTx(m);bindDrive(m);
@@ -182,6 +184,7 @@ function vLista(m){
  $("#l-tipo").value=LF.tipo;$("#l-cat").value=LF.cat;$("#l-pag").value=LF.pag;
  const lista=()=>{const f=filtrar();let e=0,s=0;f.forEach(x=>x.tipo==="entrada"?e+=x.valor:gastoCartao(x)?0:s+=x.valor);const scL=f.filter(gastoCartao).reduce((t,x)=>t+x.valor,0);
   let h='<p class="small" style="margin-top:12px" id="l-tot">'+f.length+' lançamento(s) · entradas '+money(e)+' · saídas '+money(s)+(scL?' · no cartão (fora das saídas) '+money(scL):'')+'</p>';let dia="";
+  if(f.length)h+=htmlDicaArr();
   f.slice(0,LF.lim).forEach(x=>{if(x.data!==dia){dia=x.data;const d=pd(dia);h+='<div class="dia"><span>'+SEM3[d.getDay()]+' '+brD(dia)+'</span></div>'}h+=txItem(x)});
   if(!f.length)h+='<p class="list-empty">Nada encontrado.</p>';if(f.length>LF.lim)h+='<button type="button" class="btn ghost" id="l-mais" style="margin-top:12px">Mostrar mais</button>';
   const r=$("#l-res");r.innerHTML=h;bindTx(r);const mm=$("#l-mais");if(mm)mm.onclick=()=>{LF.lim+=150;lista()}};
@@ -418,7 +421,7 @@ function vCartao(m){let h='<h2>Cartão de crédito</h2>';
  h+='<div class="card'+(st==="vencida"?" alerta":"")+'" id="cc-fat" data-ref="'+f.ref+'" data-total="'+f.total+'" data-st="'+st+'"><p class="lab">'+STF[st]+'</p><div class="big" id="cc-fat-total">'+money(f.total)+'</div><p class="small" style="margin-top:6px">Fecha em '+brD(f.fecha)+' · vence em '+brD(f.vence)+'</p>';
  if(f.paga)h+='<p id="cc-pagaem">Paga em '+brD(f.paga.data)+(f.paga.tx&&f.paga.tx.length?', com o pagamento lançado como saída.':'.')+'</p><button type="button" class="btn ghost sm" id="cc-despagar">Desfazer pagamento</button>';
  else if(f.total)h+='<button type="button" class="btn sm" id="cc-pagar" style="margin-top:4px">Marcar como paga</button>';
- h+=f.itens.length?'<div style="margin-top:12px">'+f.itens.map(p=>'<button type="button" class="tx" '+(p.cp.tx?'data-tx="'+p.cp.tx.id+'"':p.cp.rec?'':'data-cp="'+p.cp.id+'"')+'><span class="ic s"></span><span class="m"><b>'+esc(p.cp.desc||catNome(p.cp.cat))+'</b><span style="white-space:normal">'+(p.n>1?'Parcela '+p.k+'/'+p.n+' · ':'')+esc(catNome(p.cp.cat))+' · '+(p.cp.rec?'parcela programada em ':'compra em ')+brD2(p.cp.data)+(p.cp.tx?' · de Lançamentos':'')+'</span></span><span class="v">'+money(p.valor)+'</span></button>').join("")+'</div>':'<p class="list-empty" style="padding:16px 6px">Nenhuma compra nesta fatura.</p>';
+ h+=f.itens.length?'<div style="margin-top:12px">'+f.itens.map(p=>linhaFat(p,'<button type="button" class="tx" '+(p.cp.tx?'data-tx="'+p.cp.tx.id+'"':p.cp.rec?'':'data-cp="'+p.cp.id+'"')+'><span class="ic s"></span><span class="m"><b>'+esc(p.cp.desc||catNome(p.cp.cat))+'</b><span style="white-space:normal">'+(p.n>1?'Parcela '+p.k+'/'+p.n+' · ':'')+esc(catNome(p.cp.cat))+' · '+(p.cp.rec?'parcela programada em ':'compra em ')+brD2(p.cp.data)+(p.cp.tx?' · de Lançamentos':'')+'</span></span><span class="v">'+money(p.valor)+'</span></button>')).join("")+(f.itens.some(p=>p.cp.tx||!p.cp.rec)?htmlDicaArr(true):'')+'</div>':'<p class="list-empty" style="padding:16px 6px">Nenhuma compra nesta fatura.</p>';
  h+='</div>';
  const prox=Object.values(F).filter(x=>x.ref>=ra&&x.total&&!x.paga).sort((a,b)=>a.ref<b.ref?-1:1);
  h+='<div class="card tab"><p class="lab">Próximas faturas</p>'+(prox.length?'<table id="cc-prox-t"><thead><tr><th>Vencimento</th><th class="r">Valor</th></tr></thead><tbody>'+prox.slice(0,24).map(x=>'<tr data-ref="'+x.ref+'" data-total="'+x.total+'" style="cursor:pointer"><td>'+brD(x.vence)+'<br><span class="small">'+STF[statusFat(x)]+' · '+pl(x.itens.length,"item","itens")+'</span></td><td class="r">'+money(x.total)+'</td></tr>').join("")+'</tbody></table>':'<p class="small">Nenhuma fatura em aberto neste cartão.</p>')+'</div>';
@@ -509,7 +512,11 @@ function calcInv(v,ate){ate=ate||hoje();const ev=eventosInv(v,ate);let aportes=0
   return fim(Object.assign(base,{bruto:a?a.valor:aplicado,data:a?a.data:null,semValor:!a,desatualizado:!!(a&&ult>a.data)}))}
  if(!(v.cdi>0)||!(v.pcdi>0))return fim(Object.assign(base,{bruto:aplicado,semTaxa:true}));
  const fd=1+(Math.pow(1+v.cdi/100,1/252)-1)*v.pcdi/100;let lotes=[],t=null;
- const avanca=d=>{if(t){const du=duteis(t,d);if(du>0){const f=Math.pow(fd,du);lotes.forEach(l=>l.v*=f)}}t=d};
+ /* Taxa por faixa (opcional): a parte do saldo até faixaLim rende faixaPcdi% do CDI; o que passar disso rende pcdi% do CDI.
+    O saldo rende como um todo, então o juro de cada dia útil é dividido entre os aportes na proporção do valor de cada um. */
+ const faixa=v.faixaLim>0&&v.faixaPcdi>0,rd=1+(Math.pow(1+v.cdi/100,1/252)-1),rA=(rd-1)*v.faixaPcdi/100,rB=(rd-1)*v.pcdi/100;
+ const avanca=d=>{if(t){const du=duteis(t,d);if(du>0){if(!faixa){const f=Math.pow(fd,du);lotes.forEach(l=>l.v*=f)}
+   else for(let k=0;k<du;k++){let B=0;lotes.forEach(l=>B+=l.v);if(B<=0)break;const j=B<=v.faixaLim?B*rA:v.faixaLim*rA+(B-v.faixaLim)*rB,f=1+j/B;lotes.forEach(l=>l.v*=f)}}}t=d};
  ev.forEach(e=>{avanca(e.data);if(e.tipo==="aporte")lotes.push({data:e.data,p:e.valor,v:e.valor});
   else{let w=e.valor;for(const l of lotes){if(w<=0)break;const tira=Math.min(w,l.v),fr=l.v>0?tira/l.v:0;l.p-=l.p*fr;l.v-=tira;w-=tira}lotes=lotes.filter(l=>l.v>0.5)}});
  avanca(ate);let bruto=0,ir=0;lotes.forEach(l=>{bruto+=l.v;const g=l.v-l.p;if(g>0&&!isentoIR(v))ir+=g*aliqIR(diff(l.data,ate))/100});
@@ -535,10 +542,10 @@ function vInvest(m){let h='<h2>Investimentos</h2>';
   else if(cdi){h+=linhaInv("Valor bruto estimado",money(c.bruto))+linhaInv("Lucro bruto",money(c.lucro))+linhaInv(c.isento?"IR":"IR estimado ("+fp(c.aliq)+")",c.isento?"isento":money(c.ir))+linhaInv("<b>Valor líquido estimado</b>","<b>"+money(c.liquido)+"</b>")}
   else{h+=linhaInv("Valor atual"+(c.data?' <span class="small">(em '+brD(c.data)+')</span>':''),c.semValor?"não informado":money(c.bruto))+linhaInv("Lucro",money(c.lucro))+linhaInv("Ganho",c.aplicado>0?(c.pct>0?"+":"")+fp(c.pct):"sem valor aplicado")}
   h+='</table>';
-  if(cdi)h+='<p class="small" style="margin-top:8px">'+(c.semTaxa?'<span class="gwarn">Informe a taxa CDI em Editar para calcular o rendimento.</span>':fmtNum(v.pcdi)+'% do CDI, com CDI de '+fmtNum(v.cdi)+'% ao ano. '+pl(c.du,"dia útil","dias úteis")+' desde '+brD(v.inicio)+'. Estimativa.')+'</p>';
+  if(cdi)h+='<p class="small" style="margin-top:8px">'+(c.semTaxa?'<span class="gwarn">Informe a taxa CDI em Editar para calcular o rendimento.</span>':(v.faixaLim>0&&v.faixaPcdi>0?fmtNum(v.faixaPcdi)+'% do CDI até '+money(v.faixaLim)+' e '+fmtNum(v.pcdi)+'% do CDI acima disso':fmtNum(v.pcdi)+'% do CDI')+', com CDI de '+fmtNum(v.cdi)+'% ao ano. '+pl(c.du,"dia útil","dias úteis")+' desde '+brD(v.inicio)+'. Estimativa.')+'</p>';
   else if(c.semValor)h+='<p class="small gwarn" style="margin-top:8px">Toque em “Atualizar valor” para informar quanto a aplicação vale hoje.</p>';
   else if(c.desatualizado)h+='<p class="small gwarn" style="margin-top:8px">Houve aporte ou resgate depois da última atualização. Atualize o valor.</p>';
-  if((v.movs||[]).length)h+='<p class="lab" style="margin-top:10px">Aportes e resgates</p>'+v.movs.slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>'<div class="tx" style="cursor:default;min-height:48px;padding:8px 2px"><span class="m"><b>'+(x.tipo==="aporte"?"Aporte":"Resgate")+' · '+money(x.valor)+'</b><span>'+brD(x.data)+(x.fora?' · fora do saldo':'')+'</span></span><button type="button" class="btn ghost sm danger" data-xm="'+x.id+'" data-iv="'+v.id+'" aria-label="Excluir movimento">Excluir</button></div>').join("");
+  if((v.movs||[]).length)h+='<p class="lab" style="margin-top:10px">Aportes e resgates</p>'+v.movs.slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>swWrap("mv",x.id,'<div class="tx" style="cursor:default;min-height:48px;padding:8px 2px" data-mvr="'+x.id+'"><span class="m"><b>'+(x.tipo==="aporte"?"Aporte":"Resgate")+' · '+money(x.valor)+'</b><span>'+brD(x.data)+(x.fora?' · fora do saldo':'')+'</span></span><button type="button" class="btn ghost sm danger" data-xm="'+x.id+'" data-iv="'+v.id+'" aria-label="Excluir movimento">Excluir</button></div>',v.id)).join("")+htmlDicaArr(true);
   h+='<div class="two" style="margin-top:12px"><button type="button" class="btn sm" data-mov="'+v.id+'" style="width:100%">Aporte ou resgate</button><button type="button" class="btn ghost sm" data-ei="'+v.id+'" style="width:100%">Editar</button></div>'+(cdi?'':'<button type="button" class="btn ghost sm" data-at="'+v.id+'" style="width:100%;margin-top:10px">Atualizar valor</button>')+'</div>'});
  h+=htmlComoLerInv();
  m.innerHTML=h;
@@ -550,9 +557,9 @@ function vInvest(m){let h='<h2>Investimentos</h2>';
  $$("[data-xm]",m).forEach(b=>b.onclick=async()=>{const v=byId(b.dataset.iv);const ok=await ask({title:"Excluir movimento?",html:'<p>O cálculo da aplicação será refeito sem ele.</p>',buttons:[{v:true,label:"Excluir",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;v.movs=v.movs.filter(x=>x.id!==b.dataset.xm);await save();render()})}
 function htmlComoLerInv(){return '<div class="card notas" id="iv-como"><p class="lab">Como ler</p><ul class="frases"><li>No modo “pelo CDI”, o rendimento é uma estimativa: juros compostos por dia útil, com 252 dias úteis por ano, usando a taxa CDI que você digitou para todo o período.</li><li>Os dias úteis são aproximados: contamos de segunda a sexta, sem descontar feriados. O valor real pode ficar um pouco diferente do extrato.</li><li>O IR segue a tabela regressiva sobre o lucro de cada aporte: até 180 dias, 22,5%; de 181 a 360 dias, 20%; de 361 a 720 dias, 17,5%; acima de 720 dias, 15%. LCI e LCA são isentas.</li><li>Não calculamos IOF (resgates com menos de 30 dias) nem taxas, como a de custódia do Tesouro Direto.</li><li>Para Tesouro prefixado ou IPCA, ações e fundos, use “lucro informado” e atualize o valor de vez em quando.</li><li>A taxa CDI não é buscada na internet. Confira a taxa atual no site da B3 (taxa DI) ou do Banco Central e atualize em Editar quando ela mudar.</li><li>Cada aplicação e cada aporte saem do saldo do mês da data em que foram feitos. Cada resgate volta para o saldo do mês em que saiu. Isso é uma transferência: não conta como gasto nem aparece nas categorias.</li><li>O rendimento só entra no saldo quando você faz o resgate.</li><li>Se você usa esta aba, não lance a mesma aplicação também como saída na categoria Reserva e investimentos, para não contar duas vezes.</li></ul></div>'}
 function formInv(iv){const ed=!!iv;const t=iv?JSON.parse(JSON.stringify(iv)):{id:null,tipo:"Caixinha Nubank",nome:"",modo:"cdi",inicio:hoje(),valor:0,pcdi:100,cdi:D.prefs.cdi||null,isento:false,jaInv:false,movs:[],atual:null};
- let inf="valor";let atualTxt=t.atual?fmtIn(t.atual.valor):"",atualData=t.atual?t.atual.data:hoje(),pcdiTxt=t.pcdi?fmtNum(t.pcdi):"",cdiTxt=t.cdi?fmtNum(t.cdi):"";
+ let inf="valor";let atualTxt=t.atual?fmtIn(t.atual.valor):"",atualData=t.atual?t.atual.data:hoje(),pcdiTxt=t.pcdi?fmtNum(t.pcdi):"",cdiTxt=t.cdi?fmtNum(t.cdi):"",fxLimTxt=t.faixaLim?fmtIn(t.faixaLim):"",fxPTxt=t.faixaPcdi?fmtNum(t.faixaPcdi):"";
  const ler=()=>{const g=id=>$("#"+id);if(!g("iv-valor"))return;t.valor=parseVal(g("iv-valor").value);t.nome=g("iv-nome").value.trim();t.inicio=g("iv-inicio").value||t.inicio;
-  if(g("iv-pcdi")){pcdiTxt=g("iv-pcdi").value;cdiTxt=g("iv-cdi").value}if(g("iv-atual")){atualTxt=g("iv-atual").value;atualData=g("iv-atual-data").value||atualData}const is=g("iv-isento");if(is)t.isento=is.checked;t.jaInv=g("iv-ja").checked};
+  if(g("iv-pcdi")){pcdiTxt=g("iv-pcdi").value;cdiTxt=g("iv-cdi").value}if(g("iv-fx-lim")){fxLimTxt=g("iv-fx-lim").value;fxPTxt=g("iv-fx-p").value}if(g("iv-atual")){atualTxt=g("iv-atual").value;atualData=g("iv-atual-data").value||atualData}const is=g("iv-isento");if(is)t.isento=is.checked;t.jaInv=g("iv-ja").checked};
  const draw=()=>{const cdi=t.modo==="cdi";
   sheet('<h2>'+(ed?"Editar aplicação":"Nova aplicação")+'</h2>'+
   '<label class="f">Tipo</label><div class="chips" id="iv-tipo">'+TIPOS_INV.map(x=>'<button type="button" data-t="'+x+'" class="'+(t.tipo===x?"on":"")+'">'+x+'</button>').join("")+'</div>'+
@@ -561,22 +568,28 @@ function formInv(iv){const ed=!!iv;const t=iv?JSON.parse(JSON.stringify(iv)):{id
   '<label class="f" for="iv-valor">Valor aplicado no início</label><div class="valor"><span>R$</span><input id="iv-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+fmtIn(t.valor)+'"></div>'+
   '<label class="f" for="iv-inicio">Data da aplicação</label><input type="date" id="iv-inicio" value="'+t.inicio+'">'+
   '<label class="chk"><input type="checkbox" id="iv-ja"'+(t.jaInv?" checked":"")+'> Já estava investido (não descontar do saldo)</label><p class="small">Sem esta opção, o valor aplicado sai do saldo do mês da data da aplicação. Marque se o dinheiro já estava investido antes de você usar a Carteira.</p>'+
-  (cdi?'<div class="two"><div><label class="f" for="iv-pcdi">% do CDI</label><input type="text" id="iv-pcdi" inputmode="decimal" autocomplete="off" placeholder="Ex.: 100" value="'+esc(pcdiTxt)+'"></div><div><label class="f" for="iv-cdi">Taxa CDI ao ano (%)</label><input type="text" id="iv-cdi" inputmode="decimal" autocomplete="off" placeholder="Digite a taxa" value="'+esc(cdiTxt)+'"></div></div><p class="small">A taxa CDI muda com o tempo e não é buscada na internet. Confira a taxa atual no site da B3 (taxa DI) ou do Banco Central e digite aqui.'+(t.tipo==="Caixinha Nubank"?' A Caixinha do Nubank costuma render 100% do CDI. Confira no app do banco.':'')+'</p>'
+  (cdi?'<div class="two"><div><label class="f" for="iv-pcdi">% do CDI</label><input type="text" id="iv-pcdi" inputmode="decimal" autocomplete="off" placeholder="Ex.: 100" value="'+esc(pcdiTxt)+'"></div><div><label class="f" for="iv-cdi">Taxa CDI ao ano (%)</label><input type="text" id="iv-cdi" inputmode="decimal" autocomplete="off" placeholder="Digite a taxa" value="'+esc(cdiTxt)+'"></div></div><p class="small">A taxa CDI muda com o tempo e não é buscada na internet. Confira a taxa atual no site da B3 (taxa DI) ou do Banco Central e digite aqui.'+(t.tipo==="Caixinha Nubank"?' A Caixinha do Nubank costuma render 100% do CDI. Confira no app do banco.':'')+'</p>'+
+  '<div class="fx" id="iv-fx"><p class="lab">Taxa maior até um limite (opcional)</p>'+(t.tipo==="Caixinha Nubank"?'<div class="chips" style="margin-bottom:10px"><button type="button" class="add" id="iv-turbo">Turbo (120% até R$ 10 mil)</button></div>':'')+
+  '<div class="two"><div><label class="f" for="iv-fx-lim">Taxa maior até (R$)</label><input type="text" id="iv-fx-lim" inputmode="decimal" autocomplete="off" placeholder="Ex.: 10.000,00" value="'+esc(fxLimTxt)+'"></div><div><label class="f" for="iv-fx-p">% do CDI até o limite</label><input type="text" id="iv-fx-p" inputmode="decimal" autocomplete="off" placeholder="Ex.: 120" value="'+esc(fxPTxt)+'"></div></div>'+
+  '<p class="small">Use se a aplicação rende mais até certo valor, como as caixinhas Turbo do Nubank. O "% do CDI" acima passa a valer para a parte que passar do limite. Deixe os dois campos vazios para usar uma taxa só.</p></div>'
   :'<label class="f">Informar</label><div class="seg" id="iv-inf"><button type="button" data-i="valor" class="'+(inf==="valor"?"on":"")+'">Valor atual</button><button type="button" data-i="lucro" class="'+(inf==="lucro"?"on":"")+'">Lucro até agora</button></div><div class="two"><div><label class="f" for="iv-atual">'+(inf==="valor"?"Valor atual (R$)":"Lucro (R$)")+'</label><input type="text" id="iv-atual" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(atualTxt)+'"></div><div><label class="f" for="iv-atual-data">Atualizado em</label><input type="date" id="iv-atual-data" value="'+atualData+'"></div></div><p class="small">Deixe vazio se ainda não souber. Dá para atualizar depois.</p>')+
   (t.tipo==="LCI/LCA"?'<p class="small">LCI e LCA são isentas de IR.</p>':t.tipo==="Outro"?'<label class="chk"><input type="checkbox" id="iv-isento"'+(t.isento?" checked":"")+'> Isento de IR</label>':'')+
   '<div class="stick"><p class="err" id="iv-err"></p><button type="button" class="btn" id="iv-ok">Salvar</button></div><div class="acts">'+(ed?'<button type="button" class="btn ghost danger" id="iv-del">Excluir aplicação</button>':'')+'<button type="button" class="btn ghost" id="iv-x">Cancelar</button></div>');
   $$("#iv-tipo button").forEach(b=>b.onclick=()=>{ler();const ant=t.tipo;t.tipo=b.dataset.t;if(t.tipo==="Caixinha Nubank"&&!pcdiTxt)pcdiTxt="100";if(ant==="Caixinha Nubank"&&t.tipo!==ant&&pcdiTxt==="100"&&!ed)pcdiTxt="";draw()});
   $$("#iv-modo button").forEach(b=>b.onclick=()=>{ler();t.modo=b.dataset.m;draw()});
-  enterSalva(["iv-valor","iv-nome","iv-pcdi","iv-cdi","iv-atual"],"iv-ok",()=>parseVal($("#iv-valor").value)>0&&(t.modo!=="cdi"||!!($("#iv-cdi").value.trim()&&$("#iv-pcdi").value.trim())));
+  enterSalva(["iv-valor","iv-nome","iv-pcdi","iv-cdi","iv-fx-lim","iv-fx-p","iv-atual"],"iv-ok",()=>parseVal($("#iv-valor").value)>0&&(t.modo!=="cdi"||!!($("#iv-cdi").value.trim()&&$("#iv-pcdi").value.trim())));
   $$("#iv-inf button").forEach(b=>b.onclick=()=>{ler();inf=b.dataset.i;draw()});
-  ["iv-valor","iv-atual"].forEach(id=>{const e=$("#"+id);if(e)e.addEventListener("input",ev=>{const c=ev.target.value.replace(id==="iv-atual"?/[^\d,.\-]/g:/[^\d,.]/g,"");if(c!==ev.target.value)ev.target.value=c})});
+  ["iv-valor","iv-atual","iv-fx-lim"].forEach(id=>{const e=$("#"+id);if(e)e.addEventListener("input",ev=>{const c=ev.target.value.replace(id==="iv-atual"?/[^\d,.\-]/g:/[^\d,.]/g,"");if(c!==ev.target.value)ev.target.value=c})});
+  const tb=$("#iv-turbo");if(tb)tb.onclick=()=>{ler();fxLimTxt="10.000,00";fxPTxt="120";if(!pcdiTxt.trim()||pcdiTxt.trim()==="120")pcdiTxt="100";draw()};
   $("#iv-x").onclick=fecharSheet;
   const del=$("#iv-del");if(del)del.onclick=async()=>{const ok=await ask({title:"Excluir aplicação?",html:'<p>'+esc(nomeInv(t))+' e os seus aportes e resgates serão apagados.</p>',buttons:[{v:true,label:"Excluir",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;D.invest=D.invest.filter(x=>x.id!==t.id);await save();fecharSheet();toast("Aplicação excluída.");render()};
   $("#iv-ok").onclick=async()=>{ler();const E=m=>{$("#iv-err").textContent=m};
    if(t.tipo==="Outro"&&t.nome.length<2)return E("Escreva o nome do investimento.");
    if(!t.valor)return E("Informe o valor aplicado.");if(!validData(t.inicio))return E("Escolha uma data válida.");
    const rec={id:t.id||"i"+uid(),tipo:t.tipo,nome:t.nome.slice(0,40),modo:t.modo,inicio:t.inicio,valor:t.valor,pcdi:t.pcdi||null,cdi:t.cdi||null,isento:t.tipo==="Outro"?!!t.isento:t.tipo==="LCI/LCA",movs:t.movs||[],atual:t.atual||null,jaInv:!!t.jaInv};
-   if(t.modo==="cdi"){const a=parseNum(pcdiTxt),b=parseNum(cdiTxt);if(!(a>0&&a<=500))return E("% do CDI: use um número entre 1 e 500. Ex.: 100.");if(cdiTxt.trim()&&!(b>0&&b<100))return E("Taxa CDI: use um número entre 0 e 100, em % ao ano.");if(!cdiTxt.trim())return E("Digite a taxa CDI ao ano.");rec.pcdi=a;rec.cdi=b;D.prefs.cdi=b}
+   if(t.modo==="cdi"){if(!pcdiTxt.trim()&&(fxLimTxt.trim()||fxPTxt.trim()))pcdiTxt="100";const a=parseNum(pcdiTxt),b=parseNum(cdiTxt);if(!(a>0&&a<=500))return E("% do CDI: use um número entre 1 e 500. Ex.: 100.");if(cdiTxt.trim()&&!(b>0&&b<100))return E("Taxa CDI: use um número entre 0 e 100, em % ao ano.");if(!cdiTxt.trim())return E("Digite a taxa CDI ao ano.");rec.pcdi=a;rec.cdi=b;D.prefs.cdi=b;
+    const fl=fxLimTxt.trim(),fp2=fxPTxt.trim();
+    if(fl||fp2){const lv=parseVal(fl),pv=parseNum(fp2);if(!lv)return E("Taxa maior até: informe o limite em reais. Ex.: 10.000,00.");if(!(pv>0&&pv<=500))return E("% do CDI até o limite: use um número entre 1 e 500. Ex.: 120.");rec.faixaLim=lv;rec.faixaPcdi=pv}}
    else if(atualTxt.trim()){const neg=/^\s*-/.test(atualTxt);let x=parseVal(atualTxt);if(neg)x=-x;if(!x&&!/^[\s0,.\-]+$/.test(atualTxt))return E("Informe um valor válido ou deixe vazio.");if(!validData(atualData))return E("Escolha a data da atualização.");
     const ap=calcInv(Object.assign({},rec,{modo:"manual",atual:null}),atualData).aplicado;const val=inf==="lucro"?ap+x:x;if(val<0)return E("O valor atual não pode ser negativo.");rec.atual={valor:val,data:atualData}}
    else rec.atual=null;
@@ -666,7 +679,7 @@ function lerNovos(d,ids,r){const A=x=>Array.isArray(x)?x:[];const S=(s,n)=>Strin
  A(d.compras).forEach(x=>{if(x&&typeof x.id==="string"&&x.id&&cc.has(x.cartao)&&I(x.valor,1,1e13)&&validData(x.data)&&ids.has(x.cat))r.compras.push({id:x.id,cartao:x.cartao,valor:x.valor,data:x.data,cat:x.cat,parc:I(x.parc,1,24)?x.parc:1,desc:S(x.desc,80)});else r.ign++});
  r.pagas=A(d.pagas).filter(p=>p&&typeof p.id==="string"&&cc.has(p.cartao)&&typeof p.ref==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p.ref)&&validData(p.data)).map(p=>({id:p.id,cartao:p.cartao,ref:p.ref,data:p.data,valor:I(p.valor,0,1e13)?p.valor:0,tx:A(p.tx).filter(s=>typeof s==="string")}));
  A(d.invest).forEach(v=>{if(!(v&&typeof v.id==="string"&&v.id&&TIPOS_INV.indexOf(v.tipo)>=0&&(v.modo==="cdi"||v.modo==="manual")&&validData(v.inicio)&&I(v.valor,1,1e13))){r.ign++;return}
-  r.invest.push({id:v.id,tipo:v.tipo,nome:S(v.nome,40),modo:v.modo,inicio:v.inicio,valor:v.valor,pcdi:N(v.pcdi,0,500)?v.pcdi:null,cdi:N(v.cdi,0,100)?v.cdi:null,isento:v.tipo==="LCI/LCA"||v.isento===true,jaInv:v.jaInv===true,
+  r.invest.push({id:v.id,tipo:v.tipo,nome:S(v.nome,40),modo:v.modo,inicio:v.inicio,valor:v.valor,pcdi:N(v.pcdi,0,500)?v.pcdi:null,cdi:N(v.cdi,0,100)?v.cdi:null,isento:v.tipo==="LCI/LCA"||v.isento===true,jaInv:v.jaInv===true,...(v.modo==="cdi"&&I(v.faixaLim,1,1e13)&&N(v.faixaPcdi,0,500)?{faixaLim:v.faixaLim,faixaPcdi:v.faixaPcdi}:{}),
    movs:A(v.movs).filter(m=>m&&typeof m.id==="string"&&(m.tipo==="aporte"||m.tipo==="resgate")&&validData(m.data)&&I(m.valor,1,1e13)).map(m=>Object.assign({id:m.id,tipo:m.tipo,data:m.data,valor:m.valor},m.fora===true?{fora:true}:{})),
    atual:v.atual&&I(v.atual.valor,0,1e13)&&validData(v.atual.data)?{valor:v.atual.valor,data:v.atual.data}:null})});return r}
 async function importar(file){let r;try{r=lerBackup(await file.text(),file.name)}catch(e){await ask({title:"Não foi possível importar",html:'<p>'+esc(e.message)+'</p>',buttons:[{v:1,label:"Fechar"}]});return}
@@ -701,7 +714,7 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
  h+='<div class="card"><p class="lab">Instalar na tela inicial</p>'+(emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições, cartões, investimentos e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.5</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.6</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
@@ -916,5 +929,101 @@ async function driveIniciar(){if(!DRIVE_ON)return;
  document.addEventListener("visibilitychange",()=>{if(document.hidden||!GS.conectado)return;if(tokenValido()){if(GS.sujo)agendar(2000)}else tentarSilencioso();atualizarDrive()});
  if(GS.conectado||view==="ajustes")carregarGIS().catch(()=>{});
  render();if(GS.conectado&&tokenValido())agendar(3000);else if(GS.conectado)tentarSilencioso()}
+
+/* ---------- arrastar para o lado para excluir (v1.6) ----------
+   Linhas de Lançamentos, compras da fatura (aba Cartão) e aportes/resgates (aba Investimentos).
+   Arrastar para a esquerda mostra "Excluir"; arrastar até o fim exclui direto. Depois de excluir, "Desfazer" por 5 s. */
+const SW_ABRE=88, SW_LIMIAR=10, SW_TEMPO=5000;
+const SW_LIXO='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 4h4M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function swWrap(k,id,html,iv){return '<div class="swp" data-swk="'+k+'" data-swid="'+esc(id)+'"'+(iv?' data-swiv="'+esc(iv)+'"':'')+'><button type="button" class="swp-a" tabindex="-1" aria-hidden="true">Excluir</button>'+html+'<button type="button" class="swp-d" tabindex="-1" aria-hidden="true" title="Excluir">'+SW_LIXO+'</button></div>'}
+function linhaFat(p,html){if(p.cp.tx)return swWrap("tx",p.cp.tx.id,html);if(p.cp.rec)return html;return swWrap("cp",p.cp.id,html)}
+function htmlDicaArr(dentro){if(!D||!D.prefs||D.prefs.dicaArrastar)return "";return '<div class="dica-arr'+(dentro?" em":"")+'" role="note"><span>Dica: arraste para o lado para excluir</span><button type="button" class="dica-x" aria-label="Fechar dica">×</button></div>'}
+let _swAberto=null,_swG=null,_swBloq=false,_swDesf=null;
+const swRow=w=>$(".tx",w);
+function swMover(w,x,anim){const r=swRow(w);if(!r)return;r.style.transition=anim?"":"none";r.style.transform=x?"translateX("+x+"px)":"";w.classList.toggle("mexendo",!anim&&!!x)}
+function swFechar(w,anim){if(!w)return;swMover(w,0,anim!==false);w.classList.remove("aberto");const a=$(".swp-a",w);if(a){a.tabIndex=-1;a.setAttribute("aria-hidden","true")}if(_swAberto===w)_swAberto=null}
+function swFecharAberto(){if(_swAberto&&_swAberto.isConnected)swFechar(_swAberto);_swAberto=null}
+function swAbrir(w){if(_swAberto&&_swAberto!==w)swFechar(_swAberto);swMover(w,-SW_ABRE,true);w.classList.add("aberto");const a=$(".swp-a",w);if(a){a.tabIndex=0;a.removeAttribute("aria-hidden")}a&&a.setAttribute("aria-label","Excluir");_swAberto=w}
+function swLargura(w){return w.getBoundingClientRect().width||320}
+document.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ _swBloq=false;
+ const t=e.target;if(!t||!t.closest)return;
+ const w=t.closest(".swp");
+ if(!w){if(_swAberto&&!t.closest(".swp-a")&&!t.closest("#desfazer"))swFecharAberto();return}
+ if(t.closest(".swp-a")||t.closest(".swp-d"))return;
+ if(_swAberto&&_swAberto!==w)swFecharAberto();
+ _swG={w:w,id:e.pointerId,x0:e.clientX,y0:e.clientY,aberto:w.classList.contains("aberto"),dir:null,dx:0,tipo:e.pointerType,vx:0,tUlt:e.timeStamp,xUlt:e.clientX}
+},true);
+document.addEventListener("pointermove",e=>{
+ const g=_swG;if(!g||e.pointerId!==g.id)return;
+ const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
+ if(!g.dir){
+  if(Math.abs(dx)<SW_LIMIAR&&Math.abs(dy)<SW_LIMIAR)return;
+  if(Math.abs(dy)>=Math.abs(dx)){g.dir="v";return}
+  g.dir="h";try{g.w.setPointerCapture(g.id)}catch(_){}
+  g.w.classList.add("arrastando")}
+ if(g.dir!=="h")return;
+ if(e.cancelable)e.preventDefault();
+ const dt=e.timeStamp-g.tUlt;if(dt>0){g.vx=(e.clientX-g.xUlt)/dt;g.tUlt=e.timeStamp;g.xUlt=e.clientX}
+ const L=swLargura(g.w);let x=(g.aberto?-SW_ABRE:0)+dx;
+ if(x>0)x=Math.min(x*0.25,24);if(x<-L)x=-L;
+ g.dx=x;swMover(g.w,x,false)
+},true);
+function swSoltar(e,cancelado){
+ const g=_swG;if(!g||e.pointerId!==g.id)return;_swG=null;
+ g.w.classList.remove("arrastando");
+ if(g.dir!=="h"){if(g.aberto&&g.dir===null&&!cancelado){/* toque simples numa linha aberta: fecha, sem abrir a edição */swFechar(g.w);_swBloq=true}return}
+ _swBloq=true;
+ if(cancelado){if(g.aberto)swAbrir(g.w);else swFechar(g.w);return}
+ const L=swLargura(g.w),x=g.dx;
+ if(x<=-L*0.55){swExcluir(g.w);return}
+ if(x<=-SW_ABRE*0.5||(x<0&&g.vx<-0.5&&!g.aberto))swAbrir(g.w);
+ else if(g.aberto&&x>-SW_ABRE*0.5&&g.vx>0.3)swFechar(g.w);
+ else if(g.aberto&&x<=-SW_ABRE*0.5)swAbrir(g.w);
+ else swFechar(g.w)}
+document.addEventListener("pointerup",e=>swSoltar(e,false),true);
+document.addEventListener("pointercancel",e=>swSoltar(e,true),true);
+/* Depois de arrastar, o clique que vem em seguida não abre a edição nem aperta botões da linha. */
+document.addEventListener("click",e=>{
+ const t=e.target;if(!t||!t.closest)return;
+ const fecharDica=t.closest(".dica-x");
+ if(fecharDica){e.preventDefault();e.stopPropagation();D.prefs.dicaArrastar=true;save();$$(".dica-arr").forEach(d=>d.remove());return}
+ const acao=t.closest(".swp-a,.swp-d");
+ if(acao){e.preventDefault();e.stopPropagation();const w=acao.closest(".swp");if(w)swExcluir(w);return}
+ if(_swBloq&&t.closest(".swp")){_swBloq=false;e.preventDefault();e.stopPropagation();return}
+ const w=t.closest(".swp");
+ if(w&&w.classList.contains("aberto")){e.preventDefault();e.stopPropagation();swFechar(w)}
+},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&_swAberto)swFecharAberto()});
+window.addEventListener("scroll",()=>{if(_swAberto&&!_swG)swFecharAberto()},{passive:true});
+function swAchar(w){const k=w.dataset.swk,id=w.dataset.swid;
+ if(k==="tx"){const i=D.tx.findIndex(x=>x.id===id);return i<0?null:{k:k,arr:"tx",i:i,item:D.tx[i]}}
+ if(k==="cp"){const i=D.compras.findIndex(x=>x.id===id);return i<0?null:{k:k,arr:"compras",i:i,item:D.compras[i]}}
+ if(k==="mv"){const v=D.invest.find(x=>x.id===w.dataset.swiv);if(!v||!Array.isArray(v.movs))return null;const i=v.movs.findIndex(x=>x.id===id);return i<0?null:{k:k,v:v,i:i,item:v.movs[i]}}
+ return null}
+async function swExcluir(w){
+ const o=swAchar(w);if(!o){swFechar(w);return}
+ if(_swAberto===w)_swAberto=null;
+ swMover(w,-swLargura(w),true);w.classList.add("saindo");
+ await new Promise(r=>setTimeout(r,170));
+ const atual=swAchar(w);if(!atual){render();return}
+ if(atual.k==="mv")atual.v.movs.splice(atual.i,1);else D[atual.arr].splice(atual.i,1);
+ await save();render();
+ mostrarDesfazer(atual)}
+function mostrarDesfazer(o){
+ let s=$("#desfazer");if(!s){s=document.createElement("div");s.id="desfazer";s.className="desfazer hide";s.setAttribute("role","status");s.setAttribute("aria-live","polite");document.body.appendChild(s)}
+ const txt=o.k==="cp"?"Compra excluída":o.k==="mv"?(o.item.tipo==="aporte"?"Aporte excluído":"Resgate excluído"):"Lançamento excluído";
+ s.innerHTML='<span>'+txt+'</span><button type="button" id="desfazer-b">Desfazer</button>';
+ s.classList.remove("hide");$("#toast").classList.add("hide");
+ _swDesf=o;clearTimeout(window._swT);window._swT=setTimeout(esconderDesfazer,SW_TEMPO);
+ $("#desfazer-b").onclick=async()=>{const u=_swDesf;esconderDesfazer();if(!u)return;await swRestaurar(u)}}
+function esconderDesfazer(){clearTimeout(window._swT);_swDesf=null;const s=$("#desfazer");if(s)s.classList.add("hide")}
+async function swRestaurar(u){
+ const id=u.item.id;
+ if(u.k==="mv"){const v=D.invest.find(x=>x.id===u.v.id);if(!v){toast("Esta aplicação não existe mais.");return}
+  if(!Array.isArray(v.movs))v.movs=[];if(v.movs.some(x=>x.id===id))return;v.movs.splice(Math.min(u.i,v.movs.length),0,u.item)}
+ else{const a=D[u.arr];if(a.some(x=>x.id===id))return;a.splice(Math.min(u.i,a.length),0,u.item)}
+ await save();render();toast(u.k==="cp"?"Compra restaurada.":u.k==="mv"?"Movimento restaurado.":"Lançamento restaurado.")}
 
 boot();
