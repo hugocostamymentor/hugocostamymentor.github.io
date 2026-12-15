@@ -252,3 +252,11 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .bt-wrap{position:relative;display:flex;justify-content:center;align-items:center}
 #bt-palco .mc{max-width:96px}
 @media(max-width:360px){.top span{font-size:9.5px;letter-spacing:.12em}}
+
+/* Backup no Google Drive (mesmo estilo usado na Carteira) */
+.gwarn{color:var(--oxido)!important;font-weight:600}
+a.btn{text-decoration:none;color:inherit}a.btn.ghost{color:var(--ink)}
+button.link{background:none;border:0;padding:0;color:var(--oxido);font-weight:600;text-decoration:underline;cursor:pointer;font-size:inherit}
+.card.gaviso{border-left:4px solid var(--bronze)}
+.btn[disabled]{opacity:.55;cursor:default}
+#drive-card a:not(.btn),.card a{color:var(--bronze2)}
