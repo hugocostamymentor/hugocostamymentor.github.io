@@ -92,7 +92,7 @@ function iniciar(){$("#app").classList.remove("hide");
  document.addEventListener("visibilitychange",()=>{if(!META.enc)return;if(document.hidden)window._hid=Date.now();else if(window._hid&&Date.now()-window._hid>120000)location.reload()});
  go("inicio");driveIniciar();abrirInstalarDaURL()}
 function go(v){view=v;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));const f=$("#fab");if(f)f.setAttribute("aria-label",v==="cartao"?"Nova compra no cartão":v==="invest"?"Nova aplicação":"Novo lançamento");render();window.scrollTo(0,0)}
-function render(){const m=$("#main");({inicio:vInicio,lista:vLista,cartao:vCartao,invest:vInvest,resumo:vResumo,ajustes:vAjustes})[view](m)}
+function render(){const m=$("#main");({inicio:vInicio,lista:vLista,cartao:vCartao,invest:vInvest,resumo:vResumo,ajustes:vAjustes})[view](m);bindMascote();if(view==="ajustes")bindAjustesMascote()}
 const NOVOS=["cartoes","compras","pagas","invest"];
 function novosCampos(d){NOVOS.forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});return d}
 
@@ -108,8 +108,9 @@ function bindTx(m){$$(".tx",m).forEach(b=>b.onclick=()=>{const x=D.tx.find(t=>t.
 const ordTx=(a,b)=>b.data<a.data?-1:b.data>a.data?1:(b.id<a.id?-1:1);
 function vInicio(m){const p=periodo({tipo:"mes",ref:hoje()}),r=calc(p.ini,p.fim);const ult=D.tx.slice().sort(ordTx).slice(0,8);
  const diasB=D.prefs.lastBackup?diff(D.prefs.lastBackup,hoje()):null;
- let h='';
+ const escolha=D.prefs.mascote===undefined||D.prefs.mascote===null;let h=escolha?mascoteHtml():'';
  if(D.prefs.boasVindas)h+='<div class="card alerta" id="boas"><p class="lab">Antes de começar</p><h3>Seus dados ficam só neste aparelho</h3><p>Nada é enviado pela internet. Se você limpar os dados do navegador, desinstalar o app ou trocar de celular, os lançamentos se perdem. Faça backups em Ajustes e guarde o arquivo em local seguro.</p><button type="button" class="btn sm" id="boas-ok">Entendi</button></div>';
+ if(!escolha)h+=mascoteHtml();
  h+='<div class="card dark"><p class="lab">Saldo de '+MESES[pd(p.ini).getMonth()]+'</p><div class="big '+(r.saldo<0?"neg":"")+'" id="saldo-mes" data-c="'+r.saldo+'" style="'+(r.saldo<0?"color:#E0A47C":"")+'">'+money(r.saldo)+'</div><div class="two" style="margin-top:10px"><div><span class="small">Entradas</span><br><b>'+money(r.ent)+'</b></div><div><span class="small">Saídas</span><br><b>'+money(r.sai)+'</b></div></div>'+(r.cartao?'<p class="small" id="i-cartao" data-c="'+r.cartao+'" style="margin:10px 0 0">Gastos no cartão no mês: '+money(r.cartao)+' (fora do saldo, na aba Cartão)</p>':'')+(r.inv||r.resg?'<p class="small" id="i-inv" style="margin:10px 0 0">Investido no mês: '+money(r.inv)+(r.resg?' · resgatado: '+money(r.resg):'')+'</p>':'')+'</div>';
  h+='<div class="two" style="margin-bottom:14px"><button type="button" class="btn ox" id="l-sai">Lançar saída</button><button type="button" class="btn" id="l-ent">Lançar entrada</button></div>';
  h+=htmlAvisoDrive();h+=htmlAvisoInstalar();
@@ -152,7 +153,7 @@ function form(tx,tipoIni){const ed=!!tx;const t=tx?Object.assign({},tx):{id:null
    const rec={id:t.id||uid(),tipo:t.tipo,valor:t.valor,cat:t.cat,data:t.data,desc:t.desc,pag:t.pag};if(t.rec)rec.rec=t.rec;if(t.par)rec.par=t.par;if(t.fat)rec.fat=t.fat;
    if(ed){const i=D.tx.findIndex(x=>x.id===t.id);D.tx[i]=rec}else{D.tx.push(rec);
     if(rep!=="nao"){const r={id:uid(),tipo:rec.tipo,valor:rec.valor,cat:rec.cat,desc:rec.desc,pag:rec.pag,freq:rep,dia:pd(rec.data).getDate(),inicio:rec.data};r.prox=proxData(rec.data,rep,r.dia);rec.rec=r.id;if(npar){r.total=npar;r.n=1;rec.par=[1,npar]}D.rec.push(r);gerarRecorrentes()}}
-   D.prefs.pag=t.pag;await save();fecharSheet();toast(ed?"Lançamento atualizado.":"Lançamento salvo.");render()}};
+   D.prefs.pag=t.pag;if(!ed){const cg=catById(rec.cat);if(cg&&cg.grupo==="res"&&rec.tipo==="saida")mcGuardou(rec.valor)}await save();fecharSheet();toast(ed?"Lançamento atualizado.":"Lançamento salvo.");render()}};
  draw()}
 
 /* ---------- categorias ---------- */
@@ -176,7 +177,7 @@ async function excluirCat(cat){const uso=D.tx.filter(x=>x.cat===cat.id).length+D
 const LF={q:"",tipo:"",cat:"",pag:"",ini:"",fim:"",lim:150};
 function filtrar(){const q=LF.q.trim().toLowerCase();return D.tx.filter(x=>(!LF.tipo||x.tipo===LF.tipo)&&(!LF.cat||x.cat===LF.cat)&&(!LF.pag||x.pag===LF.pag)&&(!LF.ini||x.data>=LF.ini)&&(!LF.fim||x.data<=LF.fim)&&(!q||(x.desc+" "+catNome(x.cat)+" "+x.pag+" "+num(x.valor)).toLowerCase().indexOf(q)>=0)).sort(ordTx)}
 function vLista(m){
- m.innerHTML='<h2>Lançamentos</h2><input type="search" id="l-q" placeholder="Buscar por descrição, categoria ou valor" value="'+esc(LF.q)+'" aria-label="Buscar">'+
+ m.innerHTML=stripHtml()+'<h2>Lançamentos</h2><input type="search" id="l-q" placeholder="Buscar por descrição, categoria ou valor" value="'+esc(LF.q)+'" aria-label="Buscar">'+
  '<div class="filt"><select id="l-tipo" aria-label="Tipo"><option value="">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option></select>'+
  '<select id="l-cat" aria-label="Categoria"><option value="">Todas as categorias</option>'+D.cats.map(c=>'<option value="'+c.id+'">'+esc(c.nome)+'</option>').join("")+'</select>'+
  '<select id="l-pag" aria-label="Forma de pagamento"><option value="">Todas as formas</option>'+PAGS.map(p=>'<option>'+p+'</option>').join("")+'</select><span></span>'+
@@ -323,7 +324,7 @@ function vResumo(m){const p=periodo(RP);const a=analise(p);const r=a.r,pa=a.pa,r
  const maiores=r.tx.filter(x=>x.tipo==="saida"&&!gastoCartao(x)).sort((x,y)=>y.valor-x.valor||(x.data<y.data?-1:1)).slice(0,10);
  const pags=PAGS.concat(Object.keys(r.porPag).filter(k=>PAGS.indexOf(k)<0)).filter(k=>r.porPag[k]);
  const agora=new Date();const ger=brD(iso(agora))+" às "+pad(agora.getHours())+":"+pad(agora.getMinutes());
- let h='<div class="printhead"><img src="icons/logo.png" alt="My Mentor"><div><span class="lab">Resumo financeiro</span><h1>'+p.rot+'</h1>Período: '+brD(p.ini)+' a '+brD(p.fim)+' · Gerado em '+ger+'</div></div>';
+ let h=stripHtml()+'<div class="printhead"><img src="icons/logo.png" alt="My Mentor"><div><span class="lab">Resumo financeiro</span><h1>'+p.rot+'</h1>Período: '+brD(p.ini)+' a '+brD(p.fim)+' · Gerado em '+ger+'</div></div>';
  h+='<div class="noprint"><h2>Resumos</h2><div class="seg" id="r-tipo">'+[["semana","Semana"],["mes","Mês"],["ano","Ano"],["intervalo","Intervalo"]].map(([k,t])=>'<button type="button" data-k="'+k+'" class="'+(RP.tipo===k?"on":"")+'">'+t+'</button>').join("")+'</div>'+
  (RP.tipo==="intervalo"?'<div class="two"><div><label class="f" for="r-ini">De</label><input type="date" id="r-ini" value="'+p.ini+'"></div><div><label class="f" for="r-fim">Até</label><input type="date" id="r-fim" value="'+p.fim+'"></div></div>':'')+
  '<div class="navp"><button type="button" id="r-ant" aria-label="Período anterior">‹</button><div class="pl" id="r-rot">'+p.rot+'</div><button type="button" id="r-prox" aria-label="Próximo período">›</button></div></div>';
@@ -404,7 +405,7 @@ function cartaoTotais(){const h=hoje(),prox=refAdd(refDe(h),1);let mqv=0,aberto=
  lista.sort((a,b)=>a.vence<b.vence?-1:a.vence>b.vence?1:(a.cc.nome<b.cc.nome?-1:1));return{mqv:mqv,aberto:aberto,esteMes:esteMes,lista:lista,prox:prox,semCartao:scTot}}
 const rotFat=f=>"Fatura "+f.cc.nome+" de "+refRot(refDe(f.vence));
 let CS={cc:null,ref:null};
-function vCartao(m){let h='<h2>Cartão de crédito</h2>';
+function vCartao(m){let h=stripHtml()+'<h2>Cartão de crédito</h2>';
  if(!D.cartoes.length){const sc=semCartao();m.innerHTML=h+(sc.length?'<div class="card dark" id="cc-sem"><p class="lab">Gastos no cartão a pagar</p><div class="big" id="cc-sem-tot" data-c="'+sc.reduce((t,x)=>t+x.valor,0)+'">'+money(sc.reduce((t,x)=>t+x.valor,0))+'</div><p class="small" style="margin-top:8px">Saídas lançadas em Lançamentos com forma Cartão. Não entram no saldo do mês. Cadastre o cartão para separar por fatura.</p></div>'+htmlTxSemCartao(sc):'')+'<div class="card" id="cc-vazio"><p class="lab">Comece por aqui</p><h3>Cadastre seu cartão</h3><p>Informe o dia em que a fatura fecha e o dia do vencimento. As compras feitas depois do fechamento vão para a fatura seguinte.</p><p class="small">As compras no cartão não entram no saldo do mês. Elas ficam somadas aqui como contas a pagar e aparecem nos Compromissos futuros do resumo.</p><button type="button" class="btn" id="cc-novo">Cadastrar cartão</button></div>';$("#cc-novo").onclick=()=>editarCartao(null);bindTx(m);return}
  if(!CS.cc||!ccById(CS.cc)){CS.cc=D.cartoes[0].id;CS.ref=null}
  const cc=ccById(CS.cc);if(!CS.ref)CS.ref=refAtual(cc);
@@ -527,7 +528,7 @@ function invTotais(){const L=D.invest.map(v=>({v:v,c:calcInv(v)}));const T={apli
  L.forEach(x=>{T.aplicado+=x.c.aplicado;T.bruto+=x.c.bruto;T.ir+=x.c.ir;T.liquido+=x.c.liquido;T.lucro+=x.c.lucro;T.porTipo[x.v.tipo]=(T.porTipo[x.v.tipo]||0)+x.c.bruto});return T}
 const CORINV={"Caixinha Nubank":"#9E3B24","CDB":"#A88655","Tesouro Direto":"#17140F","LCI/LCA":"#8C857A","Outro":"#C47A4E"};
 function linhaInv(k,v,id){return '<tr'+(id?' id="'+id+'"':'')+'><td>'+k+'</td><td class="r">'+v+'</td></tr>'}
-function vInvest(m){let h='<h2>Investimentos</h2>';
+function vInvest(m){let h=stripHtml()+'<h2>Investimentos</h2>';
  if(!D.invest.length){m.innerHTML=h+'<div class="card" id="iv-vazio"><p class="lab">Comece por aqui</p><h3>Cadastre uma aplicação</h3><p>Caixinha do Nubank, CDB, Tesouro Direto, LCI/LCA ou outro. Escolha se o rendimento é calculado pelo CDI ou se você informa o valor atual.</p><p class="small">O valor aplicado sai do saldo do mês da aplicação, sem contar como gasto. Se o dinheiro já estava investido antes, marque “Já estava investido”.</p><button type="button" class="btn" id="iv-novo">Nova aplicação</button></div>';$("#iv-novo").onclick=()=>formInv(null);return}
  const T=invTotais();
  h+='<div class="kpis"><div class="kpi"><span>Total aplicado</span><b id="iv-aplic" data-c="'+T.aplicado+'">'+money(T.aplicado)+'</b></div><div class="kpi"><span>Valor atual</span><b id="iv-bruto" data-c="'+T.bruto+'">'+money(T.bruto)+'</b></div><div class="kpi"><span>Lucro</span><b id="iv-lucro" data-c="'+T.lucro+'" class="'+(T.lucro<0?"neg":"")+'">'+money(T.lucro)+'</b></div><div class="kpi dark"><span>Líquido estimado</span><b id="iv-liq" data-c="'+T.liquido+'">'+money(T.liquido)+'</b></div></div>';
@@ -594,7 +595,7 @@ function formInv(iv){const ed=!!iv;const t=iv?JSON.parse(JSON.stringify(iv)):{id
    else if(atualTxt.trim()){const neg=/^\s*-/.test(atualTxt);let x=parseVal(atualTxt);if(neg)x=-x;if(!x&&!/^[\s0,.\-]+$/.test(atualTxt))return E("Informe um valor válido ou deixe vazio.");if(!validData(atualData))return E("Escolha a data da atualização.");
     const ap=calcInv(Object.assign({},rec,{modo:"manual",atual:null}),atualData).aplicado;const val=inf==="lucro"?ap+x:x;if(val<0)return E("O valor atual não pode ser negativo.");rec.atual={valor:val,data:atualData}}
    else rec.atual=null;
-   if(ed){const i=D.invest.findIndex(x=>x.id===t.id);D.invest[i]=rec}else D.invest.push(rec);
+   if(ed){const i=D.invest.findIndex(x=>x.id===t.id);D.invest[i]=rec}else{D.invest.push(rec);if(rec.inicio<=hoje())mcGuardou(rec.valor)}
    await save();fecharSheet();toast(ed?"Aplicação atualizada.":"Aplicação salva.");if(view==="invest")render();else go("invest")}};
  draw()}
 async function formMov(v){let out=null;
@@ -602,7 +603,7 @@ async function formMov(v){let out=null;
   buttons:[{v:true,label:"Salvar",check:m=>{const tp=$("#mv-tipo button.on",m).dataset.t,val=parseVal($("#mv-valor",m).value),d=$("#mv-data",m).value;if(!val)return "Informe um valor maior que zero.";if(!validData(d))return "Escolha uma data válida.";if(d<v.inicio)return "A data precisa ser depois do início da aplicação ("+brD(v.inicio)+").";
    if(tp==="resgate"){const c=calcInv(v,d);const disp=c.bruto;if(val>disp+1)return "O resgate é maior do que o valor disponível na data ("+money(disp)+")."}
    out={id:"m"+uid(),tipo:tp,data:d,valor:val};if($("#mv-fora",m).checked)out.fora=true;return ""}},{v:false,label:"Cancelar",cls:"ghost"}]});
-  if(!r||!out)return;v.movs=(v.movs||[]).concat([out]);await save();toast(out.tipo==="aporte"?"Aporte salvo.":"Resgate salvo.");render()}
+  if(!r||!out)return;v.movs=(v.movs||[]).concat([out]);if(out.tipo==="aporte"&&out.data<=hoje())mcGuardou(out.valor);await save();toast(out.tipo==="aporte"?"Aporte salvo.":"Resgate salvo.");render()}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#mv-tipo button");if(!b)return;$$("#mv-tipo button").forEach(x=>x.classList.toggle("on",x===b))});
 async function atualizarValor(v){let out=null;const c=calcInv(v);
  const r=await ask({title:"Atualizar valor",html:'<p class="small">'+esc(nomeInv(v))+'. Aplicado: '+money(c.aplicado)+'.</p><label class="f" for="av-valor">Quanto vale hoje (R$)</label><input type="text" id="av-valor" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+(v.atual?fmtIn(v.atual.valor):"")+'"><label class="f" for="av-data">Data</label><input type="date" id="av-data" value="'+hoje()+'"><p class="small">Copie o valor do app ou do extrato do banco.</p>',
@@ -688,7 +689,7 @@ async function importar(file){let r;try{r=lerBackup(await file.text(),file.name)
  const v=await ask({title:"Importar "+(r.tipo==="json"?"backup completo":"planilha"),html:'<p>Encontramos <b>'+r.tx.length+'</b> lançamento(s) válido(s)'+(r.compras.length||r.invest.length?', '+r.compras.length+' compra(s) no cartão e '+r.invest.length+' investimento(s)':'')+(r.ign?' e '+r.ign+' ignorado(s) por erro':'')+'.</p><p><b>Mesclar</b> junta com o que já existe e pula lançamentos repetidos. <b>Substituir</b> apaga os lançamentos atuais e fica só com os do arquivo.</p>',
   buttons:[{v:"mesclar",label:"Mesclar"},{v:"substituir",label:"Substituir tudo",cls:"ox"},{v:null,label:"Cancelar",cls:"ghost"}]});
  if(!v)return;
- if(v==="substituir"&&r.tipo==="json"){D.cats=r.cats;D.tx=r.tx;D.rec=r.rec;NOVOS.forEach(k=>D[k]=r[k]);if(r.prefs)D.prefs=Object.assign({},D.prefs,{pag:PAGS.indexOf(r.prefs.pag)>=0?r.prefs.pag:D.prefs.pag})}
+ if(v==="substituir"&&r.tipo==="json"){D.cats=r.cats;D.tx=r.tx;D.rec=r.rec;NOVOS.forEach(k=>D[k]=r[k]);if(r.prefs)D.prefs=prefsDoBackup(r.prefs,D.prefs)}
  else{const ci=new Set(D.cats.map(c=>c.id));r.cats.forEach(c=>{if(!ci.has(c.id)){D.cats.push(c);ci.add(c.id)}});
   if(v==="substituir")D.tx=r.tx;else{const ti=new Set(D.tx.map(x=>x.id));r.tx.forEach(x=>{if(!ti.has(x.id)){D.tx.push(x);ti.add(x.id)}})}
   const ri=new Set(D.rec.map(x=>x.id));r.rec.forEach(x=>{if(!ri.has(x.id))D.rec.push(x)});
@@ -706,16 +707,16 @@ async function definirPin(){if(META.enc&&!await conferePin())return;
 async function removerPin(){if(!await conferePin())return;const meta={v:1,enc:false};await _fila;await iputs({meta:meta,data:D});META=meta;KEY=null;driveSujo();toast("PIN removido.");render()}
 
 /* ---------- tela Ajustes ---------- */
-function vAjustes(m){let h='<h2>Ajustes</h2>';
+function vAjustes(m){let h=stripHtml()+'<h2>Ajustes</h2>';
  h+='<div class="card alerta"><p class="lab">Seus dados</p><p>Tudo fica salvo só neste aparelho, dentro deste navegador. Nada vai para a internet. <b>Limpar os dados do navegador, desinstalar o app ou trocar de aparelho apaga tudo.</b> Faça backup com frequência.</p><p class="small" id="persist">'+(window._persist?"Armazenamento persistente ativado: o navegador não deve apagar os dados sozinho.":"O navegador não confirmou o armazenamento persistente. Os backups ficam ainda mais importantes.")+'</p><p class="small">'+D.tx.length+' lançamento(s) salvos. Último backup: '+(D.prefs.lastBackup?brD(D.prefs.lastBackup):"nenhum")+'.</p></div>';
- h+='<div class="card"><p class="lab">Backup</p><div class="acts" style="margin-top:6px"><button type="button" class="btn" id="b-json">Baixar backup completo (JSON)</button><button type="button" class="btn ghost" id="b-csv">Baixar lançamentos em planilha (CSV)</button><button type="button" class="btn ghost" id="b-imp">Importar backup ou planilha</button><input type="file" id="b-file" accept=".json,.csv,application/json,text/csv" class="hide"></div><p class="small" style="margin-top:10px">O JSON guarda tudo (lançamentos, categorias, repetições, cartões e investimentos). O CSV abre no Excel ou no Google Planilhas.</p></div>';
+ h+=guardadoAjustesHtml();h+='<div class="card"><p class="lab">Backup</p><div class="acts" style="margin-top:6px"><button type="button" class="btn" id="b-json">Baixar backup completo (JSON)</button><button type="button" class="btn ghost" id="b-csv">Baixar lançamentos em planilha (CSV)</button><button type="button" class="btn ghost" id="b-imp">Importar backup ou planilha</button><input type="file" id="b-file" accept=".json,.csv,application/json,text/csv" class="hide"></div><p class="small" style="margin-top:10px">O JSON guarda tudo (lançamentos, categorias, repetições, cartões e investimentos). O CSV abre no Excel ou no Google Planilhas.</p></div>';
  h+=htmlDrive();
  h+='<div class="card"><p class="lab">Segurança</p>'+(META.enc?'<p>PIN ativo. Os dados estão criptografados neste aparelho (AES-GCM com chave derivada do PIN).</p><div class="acts"><button type="button" class="btn" id="s-lock">Bloquear agora</button><button type="button" class="btn ghost" id="s-pin">Trocar PIN</button><button type="button" class="btn ghost danger" id="s-rm">Remover PIN</button></div>':'<p>Crie um PIN para abrir a Carteira. Com ele, os dados ficam criptografados neste aparelho. Se esquecer o PIN, só um backup recupera os lançamentos.</p><div class="acts"><button type="button" class="btn" id="s-pin">Criar PIN</button></div>')+'</div>';
  h+='<div class="card"><p class="lab">Categorias</p>'+["saida","entrada"].map(t=>'<h3 style="margin-top:10px">'+(t==="saida"?"Saídas":"Entradas")+'</h3>'+D.cats.filter(c=>c.tipo===t).map(c=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(c.nome)+'</b><span>'+GRUPOS[c.grupo]+'</span></span><button type="button" class="btn ghost sm" data-ec="'+c.id+'">Editar</button><button type="button" class="btn ghost sm danger" data-xc="'+c.id+'" aria-label="Excluir '+esc(c.nome)+'">Excluir</button></div>').join("")).join("")+'<div class="acts"><button type="button" class="btn ghost" id="c-nova">+ Nova categoria</button></div></div>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
  h+='<div class="card" id="inst-card"><p class="lab">Instalar na tela inicial</p>'+(emIframe?'<p>Dentro do My Mentor a Carteira não pode ser instalada direto. Abra no navegador do celular e instale de lá.</p><button type="button" class="btn" id="i-celular">Instalar no celular</button>':emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições, cartões, investimentos e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.8</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.9</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
@@ -830,7 +831,7 @@ async function gAcharArquivo(){
  const j=await (await gFetch(G_API+"/drive/v3/files?spaces=drive&pageSize=1&orderBy="+encodeURIComponent("modifiedTime desc")+"&fields="+encodeURIComponent("files(id,modifiedTime,appProperties)")+"&q="+encodeURIComponent(q))).json();
  return (j.files&&j.files[0])||null}
 async function montarArquivo(h){const o={app:"carteira-mymentor",versao:1,origem:"google-drive",exportado:new Date().toISOString(),hash:h,lancamentos:D.tx.length};
- const dados={v:1,cats:D.cats,tx:D.tx,rec:D.rec,cartoes:D.cartoes,compras:D.compras,pagas:D.pagas,invest:D.invest,prefs:{pag:D.prefs.pag}};
+ const dados={v:1,cats:D.cats,tx:D.tx,rec:D.rec,cartoes:D.cartoes,compras:D.compras,pagas:D.pagas,invest:D.invest,prefs:Object.assign({pag:D.prefs.pag},mcPrefsBackup())};
  if(META.enc&&KEY){const c=await cifrar(dados,KEY);o.cifrado={alg:"PBKDF2-SHA256/AES-GCM-256",salt:b64(META.salt),iter:META.iter,iv:b64(c.iv),ct:b64(c.ct)}}else o.dados=dados;
  return JSON.stringify(o)}
 async function gEnviar(conteudo,h){const meta={name:G_NOME,mimeType:"application/json",appProperties:{carteira:HEX,h:h,n:String(D.tx.length)}};
@@ -879,7 +880,7 @@ async function driveRestaurar(f){_gOcup=true;atualizarDrive();
   else dados=o&&o.dados;
   const r=lerBackup(JSON.stringify({app:"carteira-mymentor",dados:dados}),"drive.json");
   await _fila;await iputs({seguranca:{quando:new Date().toISOString(),meta:META,data:await iget("data"),n:D.tx.length}});_temSeg=true;
-  D={v:1,cats:r.cats,tx:r.tx,rec:r.rec,cartoes:r.cartoes,compras:r.compras,pagas:r.pagas,invest:r.invest,prefs:Object.assign({},D.prefs,{pag:r.prefs&&PAGS.indexOf(r.prefs.pag)>=0?r.prefs.pag:D.prefs.pag,boasVindas:false})};
+  D={v:1,cats:r.cats,tx:r.tx,rec:r.rec,cartoes:r.cartoes,compras:r.compras,pagas:r.pagas,invest:r.invest,prefs:Object.assign(mcPrefsDe(r.prefs,D.prefs),{pag:r.prefs&&PAGS.indexOf(r.prefs.pag)>=0?r.prefs.pag:D.prefs.pag,boasVindas:false})};
   if(metaNovo){META=metaNovo;KEY=keyNova;await iputs({meta:META,data:await cifrar(D,KEY)})}else await iputs({data:META.enc?await cifrar(D,KEY):D});
   GS.fileId=f.id;GS.hash=(f.appProperties||{}).h||await hashD(D);GS.ultimo=f.modifiedTime;GS.conflito=false;GS.sujo=false;_gErro="";await gsSalvar();
   toast("Dados restaurados do Drive: "+D.tx.length+" lançamento(s).");
@@ -1058,5 +1059,75 @@ async function swRestaurar(u){
   if(!Array.isArray(v.movs))v.movs=[];if(v.movs.some(x=>x.id===id))return;v.movs.splice(Math.min(u.i,v.movs.length),0,u.item)}
  else{const a=D[u.arr];if(a.some(x=>x.id===id))return;a.splice(Math.min(u.i,a.length),0,u.item)}
  await save();render();toast(u.k==="cp"?"Compra restaurada.":u.k==="mv"?"Movimento restaurado.":"Lançamento restaurado.")}
+
+/* ---------- companheiros (mascotes) ---------- */
+const MC_ORD=()=>MASCOTES.criaturas.map(c=>c.id);
+const mcNome=id=>{const c=MASCOTES.criaturas.find(x=>x.id===id);return c?c.nome:""};
+const mcSrc=(id,n)=>"mascotes/"+id+"/nivel-"+pad(n)+".webp";
+/* Saldo guardado (até hoje): lançamentos em categorias do grupo "Reserva e investimentos" (saídas somam; entradas desse grupo,
+   se existirem em backups antigos, subtraem como resgate), mais o valor aplicado em cada aplicação de Investimentos (aportes menos resgates,
+   sem rendimento, nunca abaixo de zero), mais o valor inicial opcional informado em Ajustes. */
+function guardado(){const h=hoje();let s=D.prefs.guardadoInicial||0;for(const x of D.tx){if(x.data>h)continue;const c=catById(x.cat);if(!c||c.grupo!=="res")continue;s+=x.tipo==="saida"?x.valor:-x.valor}
+ for(const v of (D.invest||[])){let a=0;eventosInv(v,h).forEach(e=>{a+=e.tipo==="aporte"?e.valor:-e.valor});s+=Math.max(0,a)}return s}
+function mcGuardou(v){window._guardou=true;window._guardouVal=v}
+function mcPrefsBackup(){const o={};if(D.prefs.mascote!=null)o.mascote=D.prefs.mascote;if(typeof D.prefs.mascoteMin==="boolean")o.mascoteMin=D.prefs.mascoteMin;if(D.prefs.guardadoInicial)o.guardadoInicial=D.prefs.guardadoInicial;return o}
+function mcPrefsDe(p,atual){const o=prefsDoBackup(p,atual);o.pag=atual.pag;return o}
+function nivelPara(c){const L=MASCOTES.niveis;if(c<0)return 1;for(let i=L.length-1;i>=0;i--){if(L[i].min!=null&&L[i].min<=c)return L[i].n}return 1}
+function infoNivel(c){const L=MASCOTES.niveis,n=nivelPara(c),prox=L[n]||null,atual=L[n-1];let pct=100,falta=0;
+ if(prox){falta=prox.min-c;const base=atual.min;pct=base==null?0:Math.max(0,Math.min(100,(c-base)/(prox.min-base)*100))}
+ return{n:n,atual:atual,prox:prox,falta:falta,pct:pct,max:!prox}}
+function mcTextoFalta(i){if(i.max)return "Nível máximo! Você chegou ao topo.";if(i.n===1)return "Falta "+money(i.falta)+" para chegar a zero.";return "Falta "+money(i.falta)+" para o nível "+i.prox.n+" ("+money(i.prox.min)+")."}
+const mcEscolhido=()=>{const m=D.prefs.mascote;return MC_ORD().indexOf(m)>=0?m:null};
+function mcImg(id,n,px,cls){return '<img class="mc-img '+(cls||"")+(n>=9&&px!==88?" zoom":"")+'" src="'+mcSrc(id,n)+'" width="'+px+'" height="'+px+'" alt="'+esc(mcNome(id))+', nível '+n+'" decoding="async">'}
+function mcOpcoes(sel){return '<div class="mc-grid" id="mc-grid">'+MASCOTES.criaturas.map(c=>'<button type="button" class="mc-op'+(sel===c.id?" on":"")+'" data-id="'+c.id+'" aria-pressed="'+(sel===c.id?"true":"false")+'" aria-label="Escolher '+esc(c.nome)+'">'+mcImg(c.id,6,88)+'<b>'+esc(c.nome)+'</b></button>').join("")+'</div>'}
+function mascoteHtml(){
+ if(D.prefs.mascote===undefined||D.prefs.mascote===null)return '<section class="card mc-escolha noprint" id="mc-escolha"><p class="lab">Novo por aqui</p><h3>Escolha seu companheiro</h3><p class="small">Ele evolui conforme o seu saldo guardado e mostra quanto falta para o próximo nível. Você pode trocar depois, em Ajustes.</p>'+mcOpcoes(null)+'<button type="button" class="btn ghost sm" id="mc-depois">Escolher depois</button></section>';
+ const id=mcEscolhido();if(!id)return "";
+ const c=guardado(),i=infoNivel(c);
+ if(D.prefs.mascoteMin)return miniHtml(id,i,c,"mc-exp","Expandir o companheiro","+");
+ return '<section class="card mascote noprint" id="mc" data-n="'+i.n+'" data-id="'+id+'"><div class="mc-top"><span class="lab">Seu companheiro · '+esc(mcNome(id))+'</span><button type="button" class="mc-min" id="mc-min" aria-label="Minimizar o companheiro" aria-expanded="true">−</button></div>'+
+  '<div class="mc-body"><div class="mc-stage" id="mc-stage">'+mcImg(id,i.n,112)+'</div><div class="mc-txt"><p class="mc-nv">Nível '+i.n+' de '+MASCOTES.niveis.length+'</p><p class="mc-fala" id="mc-fala">'+esc(i.atual.fala)+'</p><p class="mc-g">Guardado: <b id="mc-guardado" data-c="'+c+'">'+money(c)+'</b></p></div></div>'+
+  '<div class="mc-bar" role="progressbar" aria-label="Progresso para o próximo nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(i.pct)+'"><i id="mc-barra" style="width:'+i.pct.toFixed(1)+'%" data-pct="'+i.pct.toFixed(2)+'"></i></div>'+
+  '<p class="mc-falta" id="mc-falta" data-falta="'+(i.max?0:i.falta)+'">'+mcTextoFalta(i)+'</p><div class="mc-banner hide" id="mc-banner" role="status" aria-live="polite"></div></section>'}
+function miniHtml(id,i,c,idb,rotulo,sinal){return '<button type="button" class="card mc-mini noprint" id="'+idb+'" aria-label="'+rotulo+'" data-n="'+i.n+'"><span class="mc-av mc-stage" id="mc-av">'+mcImg(id,i.n,44)+'</span><span class="mc-mt"><b>'+esc(mcNome(id))+' · nível '+i.n+'</b><span class="t" id="mc-falta">'+(i.max?"Nível máximo":"Falta "+money(i.falta)+" para o nível "+(i.prox.n))+'</span><span class="mc-bar"><i style="width:'+i.pct.toFixed(1)+'%"></i></span></span><span class="mc-chev" aria-hidden="true">'+sinal+'</span></button>'}
+function stripHtml(){if(view==="inicio")return "";const id=mcEscolhido();if(!id)return "";return miniHtml(id,infoNivel(guardado()),guardado(),"mc-strip","Abrir o companheiro na tela Início","›")}
+function setMascote(id){D.prefs.mascote=id;if(id!=="nenhum"){D.prefs.mascoteNivel=nivelPara(guardado())}save();render()}
+function bindMascote(){
+ const g=$("#mc-grid");if(g)$$(".mc-op",g).forEach(b=>b.onclick=()=>{setMascote(b.dataset.id);toast(mcNome(b.dataset.id)+" agora é o seu companheiro.")});
+ const dp=$("#mc-depois");if(dp)dp.onclick=()=>{D.prefs.mascote="nenhum";save();render();toast("Você pode escolher o companheiro em Ajustes.")};
+ const mi=$("#mc-min");if(mi)mi.onclick=()=>{D.prefs.mascoteMin=true;save();render()};
+ const ex=$("#mc-exp");if(ex)ex.onclick=()=>{D.prefs.mascoteMin=false;save();render()};
+ const st=$("#mc-strip");if(st)st.onclick=()=>go("inicio");
+ mascoteEfeitos()}
+function mascoteEfeitos(){const id=mcEscolhido();if(!id||!($("#mc-stage")||$("#mc-av")))return;const n=nivelPara(guardado()),ant=D.prefs.mascoteNivel;
+ const guard=!!window._guardou;window._guardou=false;
+ if(ant!==n){D.prefs.mascoteNivel=n;save()}
+ if(ant!=null&&n>ant)celebrar("nivel",n);else if(guard)celebrar("guardou",n)}
+function celebrar(tipo,n){const st=$("#mc-stage")||$("#mc-av");if(!st)return;const img=$(".mc-img",st);const reduz=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ st.dataset.reacao=tipo;clearTimeout(window._rt);window._rt=setTimeout(()=>{delete st.dataset.reacao},2400);
+ if(!reduz){if(img){img.classList.remove("boing");void img.offsetWidth;img.classList.add("boing")}
+  const k=tipo==="nivel"?12:6,box=st.getBoundingClientRect(),R=Math.max(34,box.width*.62);
+  for(let j=0;j<k;j++){const s=document.createElement("span"),a=Math.PI*2*j/k+Math.random()*.5,d=R*(.7+Math.random()*.5);s.className="mc-spark";s.style.setProperty("--dx",Math.round(Math.cos(a)*d)+"px");s.style.setProperty("--dy",Math.round(Math.sin(a)*d)+"px");s.style.setProperty("--dl",(j*0.06).toFixed(2)+"s");st.appendChild(s);setTimeout(()=>s.remove(),1800)}
+  const o=document.createElement("span");o.className="mc-onda";st.appendChild(o);setTimeout(()=>o.remove(),1000);
+  if(tipo==="guardou"&&window._guardouVal){const p=document.createElement("span");p.className="mc-pop";p.textContent="+ "+money(window._guardouVal);st.appendChild(p);setTimeout(()=>p.remove(),1500)}}
+ if(tipo==="nivel"){const b=$("#mc-banner");if(b){b.textContent="Subiu para o nível "+n+"! "+MASCOTES.niveis[n-1].fala;b.classList.remove("hide");clearTimeout(window._bt);window._bt=setTimeout(()=>b.classList.add("hide"),6000)}else toast("Subiu para o nível "+n+"!")}
+ window._guardouVal=0}
+function guardadoAjustesHtml(){const id=mcEscolhido(),c=guardado(),i=infoNivel(c);
+ return '<div class="card"><p class="lab">Companheiro</p><p>'+(id?'Seu companheiro é <b>'+esc(mcNome(id))+'</b>, no nível '+i.n+'. Toque em outro para trocar.':'Escolha um companheiro que evolui com o seu saldo guardado.')+'</p>'+mcOpcoes(id)+
+ '<div class="acts" style="margin-top:0">'+(id?'<button type="button" class="btn ghost" id="mc-tgl" aria-pressed="'+(D.prefs.mascoteMin?"true":"false")+'">'+(D.prefs.mascoteMin?"Mostrar o companheiro grande":"Minimizar o companheiro")+'</button><button type="button" class="btn ghost" id="mc-off">Não usar companheiro</button>':'')+'</div>'+
+ '<p class="small" style="margin-top:12px">O saldo guardado soma o que você lança em categorias do grupo Reserva e investimentos e o valor aplicado em Investimentos (aportes menos resgates, sem contar rendimento), mais o valor inicial abaixo. Hoje: <b id="aj-guardado" data-c="'+c+'">'+money(c)+'</b>.</p>'+
+ '<label class="f" for="mc-ini" style="margin-top:10px">Quanto você já tinha guardado antes de usar a Carteira (opcional)</label><div class="valor"><span>R$</span><input id="mc-ini" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+fmtIn(D.prefs.guardadoInicial||0)+'"></div><button type="button" class="btn ghost sm" id="mc-ini-ok">Salvar valor inicial</button></div>'}
+function bindAjustesMascote(){
+ const t=$("#mc-tgl");if(t)t.onclick=()=>{D.prefs.mascoteMin=!D.prefs.mascoteMin;save();render()};
+ const o=$("#mc-off");if(o)o.onclick=()=>{D.prefs.mascote="nenhum";save();render();toast("Companheiro desativado. Você pode escolher de novo aqui.")};
+ const iv=$("#mc-ini");if(iv){iv.addEventListener("input",e=>{const c=e.target.value.replace(/[^\d,.]/g,"");if(c!==e.target.value)e.target.value=c});
+  $("#mc-ini-ok").onclick=()=>{D.prefs.guardadoInicial=parseVal(iv.value);save();iv.value=fmtIn(D.prefs.guardadoInicial);toast("Valor inicial salvo.");render()}}}
+function prefsDoBackup(p,atual){const o=Object.assign({},atual);if(!p)return o;
+ if(PAGS.indexOf(p.pag)>=0)o.pag=p.pag;
+ if(p.mascote==="nenhum"||MC_ORD().indexOf(p.mascote)>=0)o.mascote=p.mascote;
+ if(typeof p.mascoteMin==="boolean")o.mascoteMin=p.mascoteMin;
+ if(Number.isInteger(p.guardadoInicial)&&p.guardadoInicial>=0&&p.guardadoInicial<1e13)o.guardadoInicial=p.guardadoInicial;
+ if(Number.isInteger(p.mascoteNivel)&&p.mascoteNivel>=1&&p.mascoteNivel<=MASCOTES.niveis.length)o.mascoteNivel=p.mascoteNivel;
+ return o}
 
 boot();
