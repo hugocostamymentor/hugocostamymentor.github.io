@@ -162,3 +162,11 @@ button.link{background:none;border:0;padding:0;color:var(--oxido);font-weight:60
 @media print{.swp-a,.swp-d,.dica-arr,.desfazer{display:none!important}.swp>.tx{transform:none!important}}
 
 .fx{border-top:1px solid var(--osso3);margin:4px 0 14px;padding-top:12px}
+
+/* instalar no celular (v1.7) */
+.inst-aviso{padding:12px 12px 14px 14px}
+.inst-t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inst-aviso .btn.sm{min-height:44px}
+.sheet .in h2{margin-top:0}
+.sheet .in .acts{display:grid;gap:10px}
+.inst-x{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:transparent;color:var(--mut);font-size:24px;line-height:1;cursor:pointer}
