@@ -392,7 +392,7 @@ function vAjustes(m){let h='<h2>Ajustes</h2>';
  h+='<div class="card"><p class="lab">Repetições</p>'+(D.rec.length?D.rec.map(r=>'<div class="tx" style="cursor:default"><span class="m"><b>'+esc(r.desc||catNome(r.cat))+' · '+money(r.valor)+'</b><span>'+(r.freq==="mensal"?"Todo mês, dia "+r.dia:"Toda semana")+' · próximo em '+brD(r.prox)+(r.total?' · parcela '+((r.n||0)+1)+' de '+r.total:'')+'</span></span><button type="button" class="btn ghost sm danger" data-xr="'+r.id+'">Encerrar</button></div>').join(""):'<p class="small">Nenhuma repetição. Ao lançar, escolha “Toda semana” ou “Todo mês” para criar uma. Em “Todo mês” você também pode informar o número de parcelas.</p>')+'</div>';
  h+='<div class="card"><p class="lab">Instalar na tela inicial</p>'+(emApp()?'<p>A Carteira já está aberta como aplicativo.</p>':'<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p><p><b>iPhone (Safari):</b> toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>'+(window._bip?'<button type="button" class="btn" id="i-inst">Instalar agora</button>':''))+'<p class="small">Depois de instalada, a Carteira abre sem internet.</p></div>';
  h+='<div class="card"><p class="lab">Apagar tudo</p><p class="small">Remove todos os lançamentos, categorias, repetições e o PIN deste aparelho.</p><button type="button" class="btn ghost danger" id="z-apagar">Apagar todos os dados</button></div>';
- h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.2</p>';
+ h+='<p class="small" style="text-align:center">Carteira My Mentor · versão 1.3</p>';
  m.innerHTML=h;
  bindDrive(m);if(DRIVE_ON&&navigator.onLine)carregarGIS().catch(()=>{});
  $("#b-json").onclick=exportJSON;$("#b-csv").onclick=exportCSV;$("#b-imp").onclick=()=>$("#b-file").click();
@@ -413,7 +413,7 @@ const GOOGLE_CLIENT_ID="18750183552-dr7id9efd5p419vj6fbsaecqlgd5uhth.apps.google
 const DRIVE_ON=/\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID);
 const G_SCOPE="https://www.googleapis.com/auth/drive.file",G_NOME="Carteira My Mentor - backup.json",G_API="https://www.googleapis.com";
 const G_ESPERA=window.__mmDriveEspera||15000;
-let GS={},_gPronto=false,GT=null,_gtc=null,_gPend=null,_gTimer=null,_gOcup=false,_gErro="",_gis=null,_gVer=0,_temSeg=false;
+let GS={},_gPronto=false,_silOcup=false,_silUlt=0,_avisoMostrado=false,GT=null,_gtc=null,_gPend=null,_gTimer=null,_gOcup=false,_gErro="",_gis=null,_gVer=0,_temSeg=false;
 const emIframe=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const gsSalvar=()=>iputs({gsync:GS}).catch(()=>{});
 const tokenValido=()=>!!(GT&&GT.t&&GT.exp>Date.now()+60000);
@@ -432,6 +432,36 @@ function clienteToken(){if(_gtc)return _gtc;
    if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,G_SCOPE)){GT={t:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};iputs({gtok:GT}).catch(()=>{});p.res(GT.t)}
    else p.rej(Object.assign(new Error("negado"),{tipo:"negado"}))},
   error_callback:e=>{const p=_gPend;_gPend=null;if(p)p.rej(Object.assign(new Error("erro"),{tipo:(e&&e.type)||"erro"}))}});return _gtc}
+/* Tentativa silenciosa, sem janela: só pelo iframe interno do Google (loadExistingAccessToken).
+   Se o navegador não permitir, não faz nada e fica quieto. Nunca abre popup sozinho. */
+function pedirTokenSilencioso(){
+ if(!(window.google&&google.accounts&&google.accounts.oauth2))return Promise.resolve(false);
+ const c=clienteToken();if(typeof c.loadExistingAccessToken!=="function")return Promise.resolve(false);
+ return new Promise(res=>{let fim=false;const ok=r=>{if(fim)return;fim=true;clearTimeout(t);
+   if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,G_SCOPE)){GT={t:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};iputs({gtok:GT}).catch(()=>{});res(true)}else res(false)};
+  const t=setTimeout(()=>{if(!fim){fim=true;res(false)}},9000);
+  const cb=c.callback,er=c.error_callback;c.callback=ok;c.error_callback=()=>{if(!fim){fim=true;clearTimeout(t);res(false)}};
+  const rest=()=>{c.callback=cb;c.error_callback=er};
+  try{const o={};if(GS.email)o.login_hint=GS.email;c.loadExistingAccessToken(o)}catch(e){if(!fim){fim=true;clearTimeout(t);res(false)}}
+  setTimeout(rest,9500)})}
+async function tentarSilencioso(){
+ if(!DRIVE_ON||!GS.conectado||tokenValido()||_silOcup||!navigator.onLine)return false;
+ if(Date.now()-_silUlt<60000)return false;
+ _silOcup=true;_silUlt=Date.now();let ok=false;
+ try{await carregarGIS();ok=await pedirTokenSilencioso()}catch(e){ok=false}
+ _silOcup=false;
+ if(ok){GS.reconectar=false;_gErro="";await gsSalvar();atualizarDrive();if(GS.sujo||!GS.ultimo)driveSync("auto")}
+ else atualizarDrive();
+ return ok}
+const diaLocal=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+/* Aviso discreto: só com alterações pendentes, último backup com mais de 24 h e no máximo uma vez por dia. */
+function avisoReconectar(){
+ if(!DRIVE_ON||!GS.conectado||!GS.sujo||tokenValido())return false;
+ const u=GS.ultimo?Date.parse(GS.ultimo):0;if(u&&Date.now()-u<24*3600e3)return false;
+ if(GS.avisoDispensado===diaLocal())return false;
+ if(GS.avisoDia===diaLocal()&&!_avisoMostrado)return false;
+ return true}
+function marcarAviso(){if(!_avisoMostrado){_avisoMostrado=true;if(GS.avisoDia!==diaLocal()){GS.avisoDia=diaLocal();gsSalvar()}}}
 /* Precisa ser chamada direto no toque do usuário (o Google abre uma janela rápida). */
 function pedirToken(){if(!(window.google&&google.accounts&&google.accounts.oauth2)){carregarGIS().catch(()=>{});return Promise.reject(Object.assign(new Error("gis"),{tipo:"gis"}))}
  return new Promise((res,rej)=>{_gPend={res:res,rej:rej};const o={prompt:""};if(GS.email)o.login_hint=GS.email;try{clienteToken().requestAccessToken(o)}catch(e){_gPend=null;rej(Object.assign(e,{tipo:"erro"}))}})}
@@ -461,7 +491,7 @@ async function driveSync(modo){
  if(!DRIVE_ON||!GS.conectado||_gOcup||!D)return;
  if(GS.conflito&&modo!=="forcar"){atualizarDrive();return}
  if(!navigator.onLine){_gErro="offline";atualizarDrive();return}
- if(!tokenValido()){GS.reconectar=true;await gsSalvar();atualizarDrive();return}
+ if(!tokenValido()){atualizarDrive();tentarSilencioso();return}
  _gOcup=true;_gErro="";atualizarDrive();const v0=_gVer;let conflito=null;
  try{const h=await hashD(D);const f=await gAcharArquivo();const rh=f?(f.appProperties||{}).h:null;
   if(f){GS.fileId=f.id;if(rh!==h&&rh!==GS.hash&&modo!=="forcar")conflito=f}
@@ -470,12 +500,12 @@ async function driveSync(modo){
   else if(vazioLocal()&&f&&Number((f.appProperties||{}).n||0)>0&&modo!=="forcar"){_gErro="vazio"}
   else{const up=await gEnviar(await montarArquivo(h),h);GS.ultimo=up.modifiedTime||new Date().toISOString();GS.hash=h;if(_gVer===v0)GS.sujo=false}
   GS.reconectar=false}
- catch(e){if(e.tipo==="token")GS.reconectar=true;else{_gErro=navigator.onLine?"falha":"offline";if(_gErro==="falha")agendar(60000)}}
+ catch(e){if(e.tipo==="token"){tentarSilencioso()}else{_gErro=navigator.onLine?"falha":"offline";if(_gErro==="falha")agendar(60000)}}
  finally{_gOcup=false;await gsSalvar();atualizarDrive()}
  if(conflito&&$("#modal").classList.contains("hide"))decidirConflito(conflito);
  else if(GS.sujo&&!GS.conflito&&!_gErro&&!GS.reconectar)agendar()}
 async function decidirConflito(f){
- if(!f){try{f=await gAcharArquivo()}catch(e){if(e.tipo==="token"){GS.reconectar=true;await gsSalvar()}atualizarDrive();return}}
+ if(!f){try{f=await gAcharArquivo()}catch(e){if(e.tipo==="token")tentarSilencioso();atualizarDrive();return}}
  if(!f){GS.conflito=false;await gsSalvar();driveSync("forcar");return}
  const nR=Number((f.appProperties||{}).n||0),quando=brDH(f.modifiedTime);let v;
  if(vazioLocal())v=await ask({title:"Restaurar seus dados do Drive?",html:'<p>Encontramos um backup no seu Google Drive, salvo em '+quando+', com '+nR+' lançamento(s). Este aparelho ainda está sem dados.</p>',buttons:[{v:"drive",label:"Restaurar meus dados do Drive"},{v:null,label:"Agora não",cls:"ghost"}]});
@@ -500,7 +530,7 @@ async function driveRestaurar(f){_gOcup=true;atualizarDrive();
   toast("Dados restaurados do Drive: "+D.tx.length+" lançamento(s).");
   if(gerarRecorrentes())save();
   render()}
- catch(e){if(e.tipo==="token"){GS.reconectar=true;await gsSalvar()}
+ catch(e){if(e.tipo==="token")tentarSilencioso();
   await ask({title:"Não foi possível restaurar",html:'<p>'+esc(e.tipo||e.status?"Não conseguimos ler o backup do Drive agora. Tente de novo em instantes.":e.message)+'</p>',buttons:[{v:1,label:"Fechar"}]})}
  finally{_gOcup=false;atualizarDrive()}}
 function falhaLogin(e){const t=e&&e.tipo;
@@ -520,7 +550,7 @@ function driveEntrar(){if(!navigator.onLine){toast("Sem internet agora. Tente qu
   GS.fileId=f.id;const h=await hashD(D);
   if((f.appProperties||{}).h===h){GS.hash=h;GS.ultimo=f.modifiedTime;GS.sujo=false;await gsSalvar();atualizarDrive();toast("Conectado. Os dados já estão iguais aos do Drive.");return}
   GS.conflito=true;await gsSalvar();atualizarDrive();await decidirConflito(f)}).catch(falhaLogin)}
-function reconectar(){pedirToken().then(()=>{GS.reconectar=false;_gErro="";gsSalvar();atualizarDrive();driveSync("auto")}).catch(falhaLogin)}
+function reconectar(){pedirToken().then(()=>{GS.reconectar=false;_gErro="";_avisoMostrado=false;gsSalvar();atualizarDrive();return driveSync("forcar")}).catch(falhaLogin)}
 async function backupAgora(){
  const seguir=async()=>{if(vazioLocal()&&GS.fileId){const ok=await ask({title:"Enviar dados vazios?",html:'<p>Este aparelho está sem lançamentos. Se continuar, o backup do Drive fica vazio também.</p>',buttons:[{v:true,label:"Enviar mesmo assim",cls:"ox"},{v:false,label:"Cancelar",cls:"ghost"}]});if(!ok)return;_gErro="";return driveSync("forcar")}
   _gErro="";await driveSync("manual");if(!GS.sujo&&!_gErro&&!GS.conflito&&!GS.reconectar)toast("Backup feito no seu Drive.")};
@@ -539,7 +569,8 @@ async function desfazerRestauracao(){const s=await iget("seguranca");if(!s)retur
  await _fila;if(GS.conectado){GS.conflito=true;await gsSalvar()}await iputs({meta:s.meta,data:s.data,seguranca:null});location.reload()}
 function statusDrive(){
  if(_gOcup)return{t:"Sincronizando com o Drive..."};
- if(GS.reconectar)return{t:"A conexão com o Google expirou. Toque em Reconectar para continuar o backup automático.",a:1};
+ if(!tokenValido()&&GS.sujo)return{t:"Backup pendente, conecte para enviar.",a:1};
+ if(!tokenValido())return{t:"A conexão com o Google será renovada quando você tocar em Fazer backup agora."};
  if(GS.conflito)return{t:"Os dados deste aparelho estão diferentes do backup no Drive. Escolha qual versão manter.",a:1};
  if(_gErro==="vazio")return{t:"Este aparelho está sem lançamentos, então o backup do Drive foi mantido.",a:1};
  if(_gErro==="offline"||(!navigator.onLine&&GS.sujo))return{t:"Sem internet. O backup será feito quando a conexão voltar."};
@@ -551,7 +582,7 @@ function htmlDrive(){if(!DRIVE_ON)return "";if(!_gPronto)return '<div class="car
  if(!GS.conectado)h+='<p>Conecte sua conta Google para salvar uma cópia automática. Assim você não perde nada se trocar ou perder o celular.</p><div class="acts"><button type="button" class="btn" id="g-entrar">Entrar com Google</button></div>';
  else{h+='<p>Conectado'+(GS.email?' como <b>'+esc(GS.email)+'</b>':'')+'.</p><p id="g-ultimo">Último backup no Drive: <b>'+(GS.ultimo?brDH(GS.ultimo):"ainda nenhum")+'</b></p>';
   const st=statusDrive();if(st)h+='<p class="small'+(st.a?' gwarn':'')+'" id="g-status">'+st.t+'</p>';
-  h+='<div class="acts">'+(GS.reconectar?'<button type="button" class="btn ox" id="g-recon">Reconectar ao Google</button>':'')+(GS.conflito?'<button type="button" class="btn ox" id="g-conf">Escolher qual versão manter</button>':'')+
+  h+='<div class="acts">'+(!tokenValido()&&GS.sujo?'<button type="button" class="btn ox" id="g-recon">Conectar e enviar backup</button>':'')+(GS.conflito?'<button type="button" class="btn ox" id="g-conf">Escolher qual versão manter</button>':'')+
    '<button type="button" class="btn" id="g-agora"'+(_gOcup?' disabled':'')+'>Fazer backup agora</button>'+(GS.fileId?'<button type="button" class="btn ghost" id="g-rest">Restaurar do Drive</button>':'')+'<button type="button" class="btn ghost danger" id="g-sair">Sair da conta Google</button></div>'}
  if(_gErro==="popup")h+='<p class="small gwarn" style="margin-top:10px">O navegador bloqueou a janela do Google.'+(emIframe?' Abra a Carteira em uma nova aba para conectar.':' Permita janelas pop-up para este site e tente de novo.')+'</p>'+(emIframe?'<a class="btn ghost" href="./" target="_blank" rel="noopener">Abrir a Carteira em nova aba</a>':'');
  else if(emIframe&&!GS.conectado)h+='<p class="small" style="margin-top:10px">Se a janela do Google não abrir aqui, <a href="./" target="_blank" rel="noopener">abra a Carteira em uma nova aba</a>.</p>';
@@ -559,23 +590,22 @@ function htmlDrive(){if(!DRIVE_ON)return "";if(!_gPronto)return '<div class="car
  if(_temSeg)h+='<button type="button" class="btn ghost sm" id="g-desf" style="margin-top:10px">Voltar para a cópia de antes da restauração</button>';
  return h+'</div>'}
 function htmlAvisoDrive(){if(!DRIVE_ON||!_gPronto)return DRIVE_ON?'<div id="drive-aviso" class="hide"></div>':"";
- if(GS.conectado&&GS.reconectar)return '<div class="card gaviso" id="drive-aviso"><p class="small" style="margin:0">O backup no Google Drive está pausado. <button type="button" class="link" id="g-recon">Reconectar ao Google</button></p></div>';
+ if(avisoReconectar()){marcarAviso();return '<div class="card gaviso" id="drive-aviso"><p class="small" style="margin:0">Há alterações ainda não salvas no Google Drive. <button type="button" class="link" id="g-recon">Reconectar ao Google</button> <button type="button" class="link" id="g-aviso-x" style="margin-left:10px;color:var(--mut)">Dispensar</button></p></div>'}
  if(GS.conectado&&GS.conflito)return '<div class="card gaviso" id="drive-aviso"><p class="small" style="margin:0">Há uma diferença entre este aparelho e o backup no Drive. <button type="button" class="link" id="g-conf">Escolher versão</button></p></div>';
  if(!GS.conectado&&!GS.dica&&!D.prefs.boasVindas)return '<div class="card gaviso" id="drive-aviso"><p class="lab">Novo</p><p>Backup automático no seu Google Drive. Se trocar ou perder o celular, seus dados continuam com você.</p><div class="two"><button type="button" class="btn sm" id="g-dica-ver">Ver como funciona</button><button type="button" class="btn ghost sm" id="g-dica-x">Agora não</button></div></div>';
  return '<div id="drive-aviso" class="hide"></div>'}
 function bindDrive(m){if(!DRIVE_ON||!m)return;const on=(id,f)=>{const b=$("#"+id,m);if(b)b.onclick=f};
- on("g-entrar",driveEntrar);on("g-recon",reconectar);on("g-agora",backupAgora);on("g-rest",restaurarAgora);on("g-sair",sairGoogle);on("g-desf",desfazerRestauracao);
+ on("g-entrar",driveEntrar);on("g-aviso-x",()=>{GS.avisoDispensado=diaLocal();_avisoMostrado=false;gsSalvar();atualizarDrive()});on("g-recon",reconectar);on("g-agora",backupAgora);on("g-rest",restaurarAgora);on("g-sair",sairGoogle);on("g-desf",desfazerRestauracao);
  on("g-conf",()=>decidirConflito(null));
  on("g-dica-ver",()=>{GS.dica=true;gsSalvar();go("ajustes")});on("g-dica-x",async()=>{GS.dica=true;atualizarDrive();await gsSalvar()})}
 function atualizarDrive(){if(!DRIVE_ON)return;const c=$("#drive-card");if(c){c.outerHTML=htmlDrive();bindDrive($("#main"))}const a=$("#drive-aviso");if(a){a.outerHTML=htmlAvisoDrive();bindDrive($("#main"))}}
 async function driveIniciar(){if(!DRIVE_ON)return;
  try{GS=(await iget("gsync"))||{};GT=(await iget("gtok"))||null;_temSeg=!!(await iget("seguranca"))}catch(e){GS={}}
  _gPronto=true;
- window.addEventListener("online",()=>{if(_gErro==="offline")_gErro="";atualizarDrive();if(GS.sujo)agendar(2000)});
+ window.addEventListener("online",()=>{if(_gErro==="offline")_gErro="";atualizarDrive();if(!GS.conectado)return;if(tokenValido()){if(GS.sujo)agendar(2000)}else tentarSilencioso()});
  window.addEventListener("offline",()=>atualizarDrive());
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&GS.conectado&&GS.sujo)agendar(2000)});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden||!GS.conectado)return;if(tokenValido()){if(GS.sujo)agendar(2000)}else tentarSilencioso();atualizarDrive()});
  if(GS.conectado||view==="ajustes")carregarGIS().catch(()=>{});
- if(GS.conectado&&GS.sujo&&!tokenValido())GS.reconectar=true;
- render();if(GS.conectado&&tokenValido())agendar(3000)}
+ render();if(GS.conectado&&tokenValido())agendar(3000);else if(GS.conectado)tentarSilencioso()}
 
 boot();
