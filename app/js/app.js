@@ -333,6 +333,21 @@
       (i.tipo === "ferramenta" ? '<p class="nota">' + NOTA_FINANCEIRO + "</p>" : "");
   }
 
+  /* Diário emocional: aba própria com cartão de apresentação. O diário publicado abre dentro do app,
+     num iframe da mesma origem (sem sandbox), para o salvamento em IndexedDB continuar funcionando. */
+  var DIARIO_URL = "../diario-emocional-jyhe/";
+  function telaDiario() {
+    return '<p class="rotulo">Registro pessoal</p><h1>Diário</h1>' +
+      '<div class="card"><h3>Diário emocional</h3>' +
+      '<p>Aqui preparei um espaço para você registrar o que sente ao longo dos dias, acompanhar suas emoções e perceber o que se repete. Os registros ficam salvos só no seu aparelho.</p>' +
+      '<a class="btn primario bloco" href="#/diario/abrir" style="margin-top:6px">Abrir o Diário</a></div>';
+  }
+  function telaDiarioAbrir() {
+    return '<p><a class="link" href="#/diario">← Voltar</a></p>' +
+      '<iframe class="diario-frame" src="' + DIARIO_URL + '" title="Diário emocional" allow="fullscreen"></iframe>' +
+      '<p style="margin-top:10px"><a class="link" href="' + DIARIO_URL + '" target="_blank" rel="noopener">Abrir em nova aba</a></p>';
+  }
+
   /* Promoção em destaque (content.json > "promocao"). Some sozinha a partir de "fim"
      (data com fuso, ex.: "2026-12-01T00:00:00-03:00"), conferido no carregamento, ao voltar ao app e no horário exato.
      Sem "fim" válido, a promoção não aparece. */
@@ -454,6 +469,8 @@
       semWa = !!(itemAbrir && itemAbrir.semWa); /* ferramentas com barra própria embaixo: sem o botão flutuante do WhatsApp */
       html = telaAbrir(partes[1], partes[2]); aba = partes[1];
     }
+    else if (aba === "diario" && partes[1] === "abrir") { html = telaDiarioAbrir(); semWa = true; }
+    else if (aba === "diario") html = telaDiario();
     else if (aba === "precos") html = '<div class="pg-precos">' + telaPrecos() + '</div>';
     else if (SECOES[aba]) html = telaSecao(aba);
     else { aba = "inicio"; html = telaInicio(); }
