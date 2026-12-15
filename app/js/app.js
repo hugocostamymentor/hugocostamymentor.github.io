@@ -328,7 +328,7 @@
     if (!i) return telaSecao(secao);
     marcarVisto(nid(i));
     return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p>' +
-      '<iframe src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '" style="width:100%;height:calc(100vh - 230px);border:1px solid rgba(168,134,85,.4);background:#fff"></iframe>' +
+      '<iframe class="frame-tela" src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '"></iframe>' +
       (i.tipo === "teste" ? '<p class="nota">' + NOTA_TESTES + "</p>" : "") +
       (i.tipo === "ferramenta" ? '<p class="nota">' + NOTA_FINANCEIRO + "</p>" : "");
   }
@@ -344,7 +344,7 @@
   }
   function telaDiarioAbrir() {
     return '<p><a class="link" href="#/diario">← Voltar</a></p>' +
-      '<iframe class="diario-frame" src="' + DIARIO_URL + '" title="Diário emocional" allow="fullscreen"></iframe>' +
+      '<iframe class="frame-tela diario-frame" src="' + DIARIO_URL + '" title="Diário emocional" allow="fullscreen"></iframe>' +
       '<p style="margin-top:10px"><a class="link" href="' + DIARIO_URL + '" target="_blank" rel="noopener">Abrir em nova aba</a></p>';
   }
 
@@ -474,6 +474,8 @@
     else if (aba === "precos") html = '<div class="pg-precos">' + telaPrecos() + '</div>';
     else if (SECOES[aba]) html = telaSecao(aba);
     else { aba = "inicio"; html = telaInicio(); }
+    /* Telas com iframe: layout em coluna na altura visível, sem rolagem por fora do iframe. */
+    document.documentElement.classList.toggle("modo-frame", html.indexOf('class="frame-tela') >= 0);
     var main = $("conteudo"); main.innerHTML = html; window.scrollTo(0, 0);
     document.querySelectorAll(".tabs a").forEach(function (a) {
       var on = a.dataset.tab === aba; a.classList.toggle("ativo", on);
@@ -514,7 +516,7 @@
       .catch(function () { $("conteudo").innerHTML = '<h1>Sem conexão</h1><p class="sec">Não foi possível carregar o conteúdo. Tente de novo quando estiver online.</p>'; });
   }
 
-  function mostrarLogin() { $("tela-app").classList.add("oculto"); $("tela-login").classList.remove("oculto"); }
+  function mostrarLogin() { document.documentElement.classList.remove("modo-frame"); $("tela-app").classList.add("oculto"); $("tela-login").classList.remove("oculto"); }
   function mostrarApp() {
     $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto");
     $("sair").classList.toggle("oculto", MMAuth.modoDev);
