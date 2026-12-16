@@ -83,7 +83,7 @@ label.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var
 .sheet .in{background:var(--osso);width:100%;max-width:640px;max-height:94vh;max-height:94%;overflow:auto;padding:20px 18px calc(24px + var(--safe-b))}
 .modal{position:fixed;inset:0;z-index:40;background:rgba(23,20,15,.6);display:flex;align-items:center;justify-content:center;padding:18px}
 .modal .in{background:var(--osso);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px}
-.toast{position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:var(--osso);padding:10px 16px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:var(--osso);padding:10px 16px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
 .lock{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto;padding:24px}
 .lock img{width:200px;max-width:70%;margin:0 0 30px}
 .lock input{font-size:26px;letter-spacing:.4em;text-align:center}
@@ -197,8 +197,8 @@ html.em-iframe{--safe-b:0px}
 .mc-bar i{display:block;height:100%;background:var(--oxido);transition:width .6s}
 .mc-falta{font-size:14px;margin:0;color:var(--txt)}
 .mc-banner{margin-top:10px;background:var(--ink);color:var(--osso);padding:10px 12px;font-family:Fraunces,Georgia,serif;font-size:16px;line-height:1.3}
-.mc-mini{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px;text-align:left;cursor:pointer;overflow:hidden}
-.mc-mini .mc-av{width:50px;height:50px}
+.mc-mini{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:6px 12px;text-align:left;cursor:pointer;overflow:hidden}
+.mc-mini .mc-av{width:64px;height:64px}
 .mc-mt{flex:1;min-width:0;display:block}
 .mc-mt b{display:block;font-size:14px;font-weight:600}
 .mc-mt .t{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -214,3 +214,5 @@ html.em-iframe{--safe-b:0px}
 /* v1.9.1: imagem sempre inteira (sem zoom nem recorte a partir do nível 9) e aviso flutuante no topo, sem cobrir botões */
 .mc-img,.mc-img.zoom{width:100%;height:100%;max-width:100%;margin:0;clip-path:none;object-fit:contain}
 .toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
+/* v1.9.2: avisos deixam o toque passar (ver .toast acima); faixa fina com bichinho de 64px */
+@media(max-width:380px){.mc-mini .mc-mt .t{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}}
