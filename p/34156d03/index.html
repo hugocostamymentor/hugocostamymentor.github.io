@@ -89,6 +89,19 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
 .confirmar span{flex:1 1 100%;font-size:14px;color:#3b342a}
 #postsExcl .card{border-left-color:var(--pedra);opacity:.85}
 #postsExcl .frase{text-decoration:line-through;text-decoration-color:var(--oxido);font-size:17px}
+/* vídeos 11s */
+.copiavel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.video h3{font-size:20px;line-height:1.22;margin-bottom:10px}
+.campo-rot{display:block;color:var(--bronze);margin:12px 0 5px;font-size:10.5px}
+.video .cena,.video .musica{margin:0;font-size:15px}
+.video .musica{color:#3b342a}
+.texto-tela{margin:0 0 10px;padding:12px 13px;background:#fff;border:1px solid #E0D6C6;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.5}
+.video .legenda{margin-bottom:10px}
+.video .acoes{margin-bottom:2px}
+#videosExcl .card{border-left-color:var(--pedra);opacity:.85}
+#videosExcl h3{text-decoration:line-through;text-decoration-color:var(--oxido);font-size:17px}
+@media(max-width:420px){nav button{font-size:13px;padding:11px 1px 12px}}
+@media(max-width:340px){nav button{font-size:11.5px}}
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:var(--obs);color:var(--osso);padding:12px 14px 12px 16px;border-radius:6px;display:flex;gap:14px;align-items:center;width:calc(100% - 32px);max-width:440px;transition:transform .25s;z-index:20;font-size:15px}
 #toast.on{transform:translateX(-50%) translateY(0)}
@@ -122,6 +135,7 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
    <button role="tab" id="tab-temas" aria-selected="true" aria-controls="p-temas">Temas de vídeo</button>
    <button role="tab" id="tab-atual" aria-selected="false" aria-controls="p-atual">Atualidades</button>
    <button role="tab" id="tab-posts" aria-selected="false" aria-controls="p-posts">Posts Polêmicos</button>
+   <button role="tab" id="tab-videos" aria-selected="false" aria-controls="p-videos">Vídeos 11s</button>
   </nav>
  </header>
  <main>
@@ -152,18 +166,29 @@ main{max-width:720px;margin:0 auto;padding:18px 16px 110px}
     <div id="postsExcl"></div>
    </div>
   </section>
+  <section id="p-videos" role="tabpanel" aria-labelledby="tab-videos" hidden>
+   <div class="resumo">
+    <div><b id="nVideos">0</b> <span class="sub">vídeos para gravar</span></div>
+    <div class="sub"><span id="nApag">0 apagados</span><span id="sepApag"> · <button id="verApag" type="button">ver</button></span></div>
+   </div>
+   <div id="videosLista"></div>
+   <div id="videosExclBox" hidden>
+    <p class="rot" style="color:var(--pedra);margin:26px 2px 10px">Já gravados (apagados)</p>
+    <div id="videosExcl"></div>
+   </div>
+  </section>
  </main>
 </div>
 <div id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="desfazer" type="button">Desfazer</button></div>
 
 <script>
 (()=>{
-const V='1796739655', K_KEY='painel_chave', K_DONE='painel_feitos', K_POSTS='painel_posts_excluidos';
+const V='1797710276', K_KEY='painel_chave', K_DONE='painel_feitos', K_POSTS='painel_posts_excluidos', K_VIDEOS='painel_videos_apagados';
 const $=s=>document.querySelector(s);
 const enc=new TextEncoder(), dec=new TextDecoder();
 const ub=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 const bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-let TEMAS=[], ATUAL=null, POSTS=[], POSTS_ERRO=false, desfazerFn=null, filtro='Todos', ultimo=null, toastT=null;
+let TEMAS=[], ATUAL=null, POSTS=[], POSTS_ERRO=false, VIDEOS=[], VIDEOS_ERRO=false, desfazerFn=null, filtro='Todos', ultimo=null, toastT=null;
 
 async function baixar(n){const r=await fetch(n+'.enc?v='+V+'-'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('rede');return r.json();}
 async function derivar(senha,env){
@@ -177,11 +202,13 @@ async function abrir(env,chave){
 async function carregar(chaveOuSenha,lembrar){
   const [et,ea]=await Promise.all([baixar('temas'),baixar('atualidades')]);
   let ep=null; try{ep=await baixar('posts')}catch(e){ep=null}
+  let ev=null; try{ev=await baixar('videos_11s')}catch(e){ev=null}
   let chave=chaveOuSenha;
   if(typeof chaveOuSenha==='string') chave=await derivar(chaveOuSenha,et);
   const t=await abrir(et,chave); const a=await abrir(ea,chave);
   POSTS_ERRO=false; POSTS=[]; if(ep){try{POSTS=(await abrir(ep,chave)).posts}catch(e){POSTS_ERRO=true}}else POSTS_ERRO=true;
   if(lembrar){const raw=await crypto.subtle.exportKey('raw',chave);localStorage.setItem(K_KEY,JSON.stringify({k:bu(raw),salt:et.salt}));}
+  VIDEOS_ERRO=false; VIDEOS=[]; if(ev){try{VIDEOS=(await abrir(ev,chave)).videos||[]}catch(e){VIDEOS_ERRO=true}}else VIDEOS_ERRO=true;
   TEMAS=t.temas; ATUAL=a; iniciar();
 }
 function feitos(){try{return new Set(JSON.parse(localStorage.getItem(K_DONE)||'[]'))}catch(e){return new Set()}}
@@ -322,9 +349,60 @@ function renderPosts(){
   $('#sepExcl').hidden=nE===0; if(nE===0)$('#postsExclBox').hidden=true;
 }
 $('#verExcl').onclick=()=>{const b=$('#postsExclBox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({behavior:'smooth'})};
-function aba(q){for(const n of ['temas','atual','posts']){$('#tab-'+n).setAttribute('aria-selected',n===q);$('#p-'+n).hidden=n!==q}window.scrollTo(0,0)}
-$('#tab-temas').onclick=()=>aba('temas'); $('#tab-atual').onclick=()=>aba('atual'); $('#tab-posts').onclick=()=>aba('posts');
-function iniciar(){$('#login').hidden=true;$('#app').hidden=false;render();renderAtual();renderPosts()}
+/* vídeos 11s */
+function apagados(){try{return new Set(JSON.parse(localStorage.getItem(K_VIDEOS)||'[]'))}catch(e){return new Set()}}
+function salvarApag(s){localStorage.setItem(K_VIDEOS,JSON.stringify([...s]))}
+function campoVideo(rotulo,texto,classe){
+  return [el('span',{class:'campo-rot rot',text:rotulo}),el('div',{class:classe+' copiavel',text:texto})];
+}
+function cardVideo(v,apag){
+  const c=el('article',{class:'card video','data-id':v.id});
+  c.append(el('h3',{text:v.titulo}));
+  c.append(...campoVideo('Cena (11s)',v.cena,'cena'));
+  c.append(...campoVideo('Texto na tela',v.texto,'texto-tela'));
+  if(!apag){const ac1=el('div',{class:'acoes'});ac1.append(btnCopiar('Copiar texto',v.texto));c.append(ac1)}
+  c.append(...campoVideo('Legenda',v.legenda,'legenda'));
+  if(!apag){const ac2=el('div',{class:'acoes'});ac2.append(btnCopiar('Copiar legenda',v.legenda));c.append(ac2)}
+  c.append(...campoVideo('Música sugerida',v.musica,'musica'));
+  if(apag){
+    const b=el('button',{class:'restaurar',type:'button',text:'Voltar para a lista'});
+    b.onclick=()=>{const s=apagados();s.delete(v.id);salvarApag(s);renderVideos()};
+    c.append(b); return c;
+  }
+  const ac=el('div',{class:'acoes',style:'margin-top:14px'});
+  const ex=el('button',{class:'btn excluir',type:'button',text:'Gravado, apagar'});
+  ex.onclick=()=>{
+    ex.hidden=true;
+    const sim=el('button',{class:'btn confirma',type:'button',text:'Sim, apagar'});
+    const nao=el('button',{class:'btn',type:'button',text:'Cancelar'});
+    const box=el('div',{class:'confirmar'},el('span',{text:'Já gravou? Este vídeo some deste aparelho.'}),sim,nao);
+    nao.onclick=()=>{box.remove();ex.hidden=false};
+    sim.onclick=()=>{
+      const s=apagados();s.add(v.id);salvarApag(s);
+      c.classList.add('saindo');setTimeout(renderVideos,260);
+      avisar('Vídeo apagado da lista.',()=>{const s2=apagados();s2.delete(v.id);salvarApag(s2);renderVideos()});
+    };
+    ac.append(box);
+  };
+  ac.append(ex);
+  c.append(ac);
+  return c;
+}
+function renderVideos(){
+  const s=apagados(); const rest=VIDEOS.filter(v=>!s.has(v.id)); const nA=VIDEOS.length-rest.length;
+  $('#nVideos').textContent=rest.length; $('#nApag').textContent=nA+(nA===1?' apagado':' apagados');
+  const L=$('#videosLista'); L.innerHTML='';
+  if(VIDEOS_ERRO) L.append(el('p',{class:'vazio',text:'Não consegui abrir os vídeos. Recarregue a página.'}));
+  else if(!rest.length) L.append(el('p',{class:'vazio',text:'Nenhum vídeo pendente.'}));
+  rest.forEach(v=>L.append(cardVideo(v,false)));
+  const X=$('#videosExcl'); X.innerHTML='';
+  VIDEOS.filter(v=>s.has(v.id)).forEach(v=>X.append(cardVideo(v,true)));
+  $('#sepApag').hidden=nA===0; if(nA===0)$('#videosExclBox').hidden=true;
+}
+$('#verApag').onclick=()=>{const b=$('#videosExclBox');b.hidden=!b.hidden;if(!b.hidden)b.scrollIntoView({behavior:'smooth'})};
+function aba(q){for(const n of ['temas','atual','posts','videos']){$('#tab-'+n).setAttribute('aria-selected',n===q);$('#p-'+n).hidden=n!==q}window.scrollTo(0,0)}
+$('#tab-temas').onclick=()=>aba('temas'); $('#tab-atual').onclick=()=>aba('atual'); $('#tab-posts').onclick=()=>aba('posts'); $('#tab-videos').onclick=()=>aba('videos');
+function iniciar(){$('#login').hidden=true;$('#app').hidden=false;render();renderAtual();renderPosts();renderVideos()}
 $('#sair').onclick=()=>{localStorage.removeItem(K_KEY);location.reload()};
 
 $('#form').onsubmit=async e=>{
