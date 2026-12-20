@@ -1,7 +1,7 @@
 /* Carteira My Mentor: service worker restrito a esta pasta */
 "use strict";
 const HEX="7866f0dd";
-const V="mm-carteira-"+HEX+"-v12";
+const V="mm-carteira-"+HEX+"-v13";
 const FDB="mm-carteira-"+HEX+"-arquivos";
 const ARQ=["./","./index.html","./app.css","./app.js","./niveis.js","./manifest.webmanifest","./privacidade.html","./fonts/fraunces.woff","./fonts/manrope400.woff","./fonts/manrope500.woff","./fonts/manrope700.woff","./icons/logo.png","./icons/favicon-32.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-192.png","./icons/maskable-512.png"];
 const IDS=["Fofo","Feijao","Estrelinha","Orelha"];for(const id of IDS)for(let n=1;n<=14;n++)ARQ.push("./mascotes/"+id+"/nivel-"+String(n).padStart(2,"0")+".webp");
