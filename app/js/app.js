@@ -20,6 +20,7 @@
     return p.length === 3 ? Number(p[2]) + " " + m[Number(p[1]) - 1] + " " + p[0] : d;
   }
   function ordenar(l) { return (l || []).slice().sort(function (a, b) { return (b.data || "").localeCompare(a.data || ""); }); }
+  function ordenarAlfa(l) { return (l || []).slice().sort(function (a, b) { var ta = (a.titulo || "").replace(/^Guia:\s*/i, ""); var tb = (b.titulo || "").replace(/^Guia:\s*/i, ""); return ta.localeCompare(tb, "pt-BR", { sensitivity: "base" }); }); }
   function destino(i) { return i.arquivo || i.url || "#"; }
   /* Rótulo "Novo": some 15 dias após "publicado" (ou ao abrir o item neste aparelho, ids em localStorage "mm_vistos"). */
   var DIAS_NOVO = 15, HOJE_PADRAO = "2026-11-02";
@@ -256,7 +257,7 @@
     return '<div class="vazio"><p class="rotulo">' + esc(SECOES[secao].rotulo) + "</p><h2>Em breve</h2><p class=\"sec\">" + esc(SECOES[secao].vazio) + "</p></div>";
   }
   function lista(secao) {
-    var itens = ordenar(conteudo.secoes[secao]);
+    var itens = secao === "novidades" ? ordenar(conteudo.secoes[secao]) : ordenarAlfa(conteudo.secoes[secao]);
     if (!itens.length) return vazio(secao);
     return itens.map(function (i) {
       if (secao === "audios" || i.tipo === "audio") return audio(i);
