@@ -326,6 +326,35 @@ h1 em,h2 em,.pergunta em{font-style:italic}
 
 body.pdfmode .no-print{display:none!important}
 
+/* ---------- abas de temas e Meu tema ---------- */
+.abas-temas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px;margin:6px 0 12px}
+.aba-tema{min-width:0;border:1px solid transparent;background:transparent;color:var(--ob);border-radius:4px;padding:9px 4px;font-size:15px;font-weight:600;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.aba-tema:hover{background:#fff}
+.aba-tema.on{background:var(--ob);color:#EEE7DB;border-color:var(--ob)}
+.aba-tema:focus-visible{outline:2px solid var(--ox);outline-offset:1px}
+@media(max-width:420px){.aba-tema{font-size:13.5px;padding:9px 2px}}
+@media(max-width:340px){.aba-tema{font-size:12.5px}}
+.andamento-mini{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--vd);border-left:4px solid var(--vd);border-radius:4px;padding:8px 12px;margin:0 0 12px;font-size:14.5px}
+.andamento-mini span{flex:1 1 200px;overflow-wrap:anywhere}
+.exemplos-tema{margin:6px 0 0}
+#livreCtx{min-height:64px}
+.persp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+@media(max-width:600px){.persp{grid-template-columns:1fr}}
+.persp-btn{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:4px;background:var(--paper);padding:10px 12px;cursor:pointer}
+.persp-btn b{font-weight:700;font-size:15px}
+.persp-btn small{color:var(--pe);font-size:12.5px;line-height:1.35}
+.persp-btn.on{border-color:var(--vd);border-left-color:var(--vd);background:#fff;box-shadow:0 0 0 2px rgba(45,74,62,.15)}
+.tema-salvo{align-items:flex-start}
+.tema-salvo .ts-info{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.tema-salvo .ts-ctx{font-style:italic;margin:2px 0}
+.tema-salvo .ts-btns{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.tema-titulo{font-family:Fraunces,Georgia,serif;font-size:clamp(24px,5.6vw,32px);line-height:1.18;margin:4px 0 4px;overflow-wrap:anywhere;color:var(--ob)}
+.tema-titulo-arv{overflow-wrap:anywhere}
+.pergunta-guia{font-size:clamp(17px,4vw,21px);color:#4a443b;margin-top:6px;overflow-wrap:anywhere}
+.tema-ctx{font-style:italic;color:#5d574d;font-size:15px;margin:4px 0 6px;overflow-wrap:anywhere}
+.tema-destaque{margin:8px auto 4px;max-width:640px}
+.tema-destaque .tema-titulo{color:var(--ox)}
+
 </style>
 </head>
 <body>
@@ -765,6 +794,18 @@ const PISTAS={
  medo:["O que ela poderia estar tentando evitar sentir?","Existe alguma insegurança que isso ajuda a proteger?","Será que isso é uma forma de se sentir mais segura?"],
  outro:["E se o motivo for prático, como costume, horário ou necessidade?","O que mais poderia estar por trás disso, mesmo que pareça simples?","Se outra pessoa fizesse isso, que motivo diferente ela poderia ter?"]
 };
+/* pistas em 1ª pessoa para "Meu tema" (olhar para o que estou vivendo) */
+const PISTAS_EU={
+ prazer:["O que essa situação me traz de bom, de alívio ou de conforto?","Existe algum descanso ou segurança que eu encontro nisso?","O que eu ganho, mesmo que seja pouco, quando isso acontece?"],
+ passado:["Isso lembra algo que eu já vivi antes?","Existe alguma lembrança, boa ou antiga, ligada a isso?","Será que alguém da minha família vivia algo parecido?"],
+ emocao:["Como eu costumo me sentir quando isso acontece?","Isso pode estar ligado a um cansaço, uma ansiedade ou uma tristeza?","Que emoção eu posso estar tentando acalmar ou evitar?"],
+ imagem:["Como eu imagino que os outros me veem nessa situação?","Existe alguma vontade de agradar ou de ser aceito por alguém aí?","O que eu tenho medo que pensem de mim?"],
+ copiar:["Será que aprendi esse jeito vendo alguém fazer igual?","Existe algum exemplo, em casa ou entre pessoas próximas, que eu repito?","O que eu já ouvi outras pessoas dizerem sobre isso?"],
+ novo:["E se eu olhar para isso de um jeito que ainda não tentei?","O que eu poderia descobrir sobre mim olhando por outro ângulo?","Que mudança pequena poderia abrir um caminho novo?"],
+ medo:["O que eu posso estar tentando evitar sentir?","Existe alguma insegurança que isso ajuda a proteger?","Do que eu teria medo se as coisas fossem diferentes?"],
+ outro:["E se houver um motivo prático, como cansaço, horário ou rotina?","O que mais pode estar por trás disso, mesmo que pareça simples?","Se eu olhasse de fora, como um amigo olharia, o que eu veria?"]
+};
+function pistasDe(r){return (r&&r.modo==="livre"&&r.perspectiva==="eu")?PISTAS_EU:PISTAS}
 const KW={
  prazer:["prazer","gost","bom","boa","sab","confort","descans","relax","alivi","bem estar","bem-estar","agradavel","delici","acalma","tranquil","ritual","pausa","aconcheg","quent","paz"],
  passado:["infancia","lembr","passado","saudad","nostalg","avo","mae","pai","familia","antig","historia","costumava","quando era","crianca","menin"],
@@ -786,7 +827,7 @@ const MODOS=[
  {k:"iniciante",n:"Modo Iniciante",d:"Situações simples do dia a dia",cx:1},
  {k:"avancado",n:"Modo Avançado",d:"Comportamento, escolhas e imagem social",cx:2},
  {k:"expert",n:"Modo Expert",d:"Relações, conflitos internos e escolhas difíceis",cx:3},
- {k:"livre",n:"Modo Livre",d:"Digitar uma situação minha",cx:0}
+ {k:"livre",n:"Meu tema",d:"Escreva um problema ou situação que você está vivendo e ramifique o que está passando",cx:0}
 ];
 const CENAS=[
  {id:"ini1",modo:"iniciante",titulo:"Uma pessoa tomando café",pergunta:"Por que uma pessoa gostaria de tomar café?",sementes:[
@@ -1059,8 +1100,8 @@ function divisor(){return `<div class="divisor" aria-hidden="true"><svg viewBox=
 /* ===================== estado e armazenamento ===================== */
 const KEY="mm_pensamento_arvore_v1";
 const PREFIX="MM_ARVORE_V1:";
-function novoEstado(){return {nome:"",view:"inicio",modo:null,cenaId:null,rodada:null,resId:null,hist:[],livreTxt:""}}
-function novaRodada(modo,cenaId,livreTxt){return {modo,cenaId:cenaId||null,livreTxt:livreTxt||"",tronco:"",troncoOk:false,galhos:[],draftGalho:"",draftLente:null,draftSub:{},subAberto:null,pistas:false,editLente:null,editTronco:false,editGalho:null,editGalhoTxt:"",t0:Date.now()}}
+function novoEstado(){return {nome:"",view:"inicio",modo:null,cenaId:null,rodada:null,resId:null,hist:[],livreTxt:"",livreCtx:"",livrePersp:"eu"}}
+function novaRodada(modo,cenaId,livreTxt){return {modo,cenaId:cenaId||null,livreTxt:livreTxt||"",tronco:"",troncoOk:false,galhos:[],draftGalho:"",draftLente:null,draftSub:{},subAberto:null,pistas:false,editLente:null,editTronco:false,editGalho:null,editGalhoTxt:"",t0:Date.now(),contexto:"",perspectiva:null}}
 let S=novoEstado();
 let RESTAURADO=false;
 function estadoAtual(){return {v:1,t:Date.now(),S}}
@@ -1095,7 +1136,7 @@ function carregar(){
 function rodadaTemConteudo(r){return !!r&&!!(limpa(r.tronco)||limpa(r.draftGalho)||(r.galhos&&r.galhos.length)||limpa(r.livreTxt))}
 function temDados(){
  if(S.hist.length)return true;
- if(limpa(S.nome)||limpa(S.livreTxt))return true;
+ if(limpa(S.nome)||limpa(S.livreTxt)||limpa(S.livreCtx))return true;
  return rodadaTemConteudo(S.rodada);
 }
 function emAndamento(){return !!S.rodada&&rodadaTemConteudo(S.rodada)}
@@ -1124,8 +1165,17 @@ const FAIXAS=[
  {n:"Árvore em crescimento",t:"Você já consegue sair do óbvio e conectar camadas diferentes de uma mesma situação."},
  {n:"Pensamento bem ramificado",t:"Visão ampla e profunda: você abriu vários caminhos possíveis e ainda aprofundou os porquês."}
 ];
-function tituloRodada(r){if(r.modo==="livre")return limpa(r.livreTxt)||"Situação livre";const c=CENA(r.cenaId);return c?c.titulo:"Cena"}
-function perguntaRodada(r){if(r.modo==="livre")return limpa(r.livreTxt)||"Situação livre";const c=CENA(r.cenaId);return c?c.pergunta:""}
+function tituloRodada(r){if(r.modo==="livre")return limpa(r.livreTxt)||"Meu tema";const c=CENA(r.cenaId);return c?c.titulo:"Cena"}
+/* rodadas antigas do antigo Modo Livre não têm perspectiva: continuam mostrando o texto original */
+function perspLivre(r){return r&&r.modo==="livre"?(r.perspectiva==="eu"||r.perspectiva==="outra"?r.perspectiva:"antiga"):null}
+function perguntaRodada(r){
+ if(r.modo==="livre"){const t=limpa(r.livreTxt)||"Meu tema";const p=perspLivre(r);
+  if(p==="eu")return "O que pode estar por trás de: "+t+"?";
+  if(p==="outra")return "Por que uma pessoa viveria: "+t+"?";
+  return t}
+ const c=CENA(r.cenaId);return c?c.pergunta:""}
+function contextoRodada(r){return r&&r.modo==="livre"?limpa(r.contexto||""):""}
+function nomeModoRodada(r){return r.modo==="livre"?"Meu tema":MODO(r.modo).n}
 function arteRodada(r){return r.modo==="livre"?"livre":(r.cenaId||"livre")}
 function histDaCena(cenaId){return S.hist.filter(h=>h.cenaId===cenaId)}
 function ultimoDaCena(cenaId){const a=histDaCena(cenaId);return a.length?a[a.length-1]:null}
@@ -1284,27 +1334,43 @@ function renderInicio(){
   <div class="field"><label for="nome">Seu nome ou iniciais (opcional)</label><input type="text" id="nome" maxlength="20" autocomplete="off" placeholder="Ex.: M.S." value="${esc(S.nome)}"></div>
   <p class="note">Este é um exercício prático de treino de perspectiva e flexibilidade de pensamento. Não é um instrumento psicométrico validado nem um diagnóstico. Tudo o que você escrever fica apenas neste aparelho e nada é enviado para fora.</p>
  </div>
- ${emAndamento()?`<div class="card" style="border-top-color:var(--vd)"><div class="lab">Treino em andamento</div><h3>${esc(tituloRodada(S.rodada))}</h3><p class="note">${esc(MODO(S.rodada.modo).n)} · ${S.rodada.galhos.length} ${S.rodada.galhos.length===1?"galho criado":"galhos criados"}</p><div class="row-actions"><button type="button" class="btn verde sm" id="bContinuar">Continuar de onde parei</button><button type="button" class="btn link" id="bDescartar">Descartar este treino</button></div></div>`:""}
+ ${emAndamento()?`<div class="card" style="border-top-color:var(--vd)"><div class="lab">Treino em andamento</div><h3>${esc(tituloRodada(S.rodada))}</h3><p class="note">${esc(nomeModoRodada(S.rodada))} · ${S.rodada.galhos.length} ${S.rodada.galhos.length===1?"galho criado":"galhos criados"}</p><div class="row-actions"><button type="button" class="btn verde sm" id="bContinuar">Continuar de onde parei</button><button type="button" class="btn link" id="bDescartar">Descartar este treino</button></div></div>`:""}
  <div class="lab" style="margin-top:18px">Escolha o seu modo</div>
  ${MODOS.filter(m=>m.k!=="livre").map((m,i)=>{
    const cs=CENAS.filter(c=>c.modo===m.k);const ok=cs.filter(c=>ultimoDaCena(c.id)).length;
    return `<button type="button" class="modecard m${i+1}" data-modo="${m.k}"><div class="mh"><div><div class="mt">${esc(m.n)}</div><div class="md">${esc(m.d)}</div></div>${indicadorCx(m)}</div>
    <div class="mf"><span>${cs.length} cenas</span><span>${ok?`${ok} de ${cs.length} cenas concluídas`:"Começar por aqui"} →</span></div></button>`}).join("")}
- <button type="button" class="modecard livre" data-modo="livre"><div class="mh"><div><div class="mt">Modo Livre</div><div class="md">Digitar uma situação minha</div></div></div>
- <div class="mf"><span>Escreva qualquer cena e treine nela com a mesma árvore</span><span>→</span></div></button>
+ <button type="button" class="modecard livre" data-modo="livre"><div class="mh"><div><div class="mt">Meu tema</div><div class="md">Escreva um problema ou situação que você está vivendo e ramifique o que está passando</div></div></div>
+ <div class="mf"><span>O seu espaço para olhar o próprio tema por vários ângulos</span><span>→</span></div></button>
  <div class="center-actions" style="margin-top:14px"><button type="button" class="btn ghost sm" id="bProgresso">Meu progresso${S.hist.length?` (${S.hist.length} ${S.hist.length===1?"rodada":"rodadas"})`:""}</button></div>
  ${divisor()}
  <p class="foot">Pensamento em Árvore · My Mentor · exercício autoral de treino de perspectiva</p>`;
  $("#nome").oninput=e=>{S.nome=e.target.value.slice(0,20);salvar()};
  $("#nome").onchange=e=>{S.nome=limpa(e.target.value).slice(0,20);salvar()};
  app.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-modo");
-  const abrir=()=>{if(k==="livre")ir("livre",{modo:"livre"});else ir("cenas",{modo:k})};
-  if(emAndamento()){confirmarApp({titulo:"Você tem um treino em andamento",texto:"Se abrir outro modo agora, o treino em andamento (\""+tituloRodada(S.rodada)+"\") será descartado. Deseja continuar?",ok:"Descartar e abrir",cancelar:"Voltar",perigo:true,acao:()=>{S.rodada=null;abrir()}})}
-  else abrir();});
+  if(k==="livre")ir("livre",{modo:"livre"});else ir("cenas",{modo:k});});
  const bc=$("#bContinuar");if(bc)bc.onclick=()=>ir("treino");
  const bd=$("#bDescartar");if(bd)bd.onclick=()=>confirmarApp({titulo:"Descartar o treino em andamento?",texto:"As ideias escritas neste treino serão apagadas. As rodadas já concluídas continuam salvas no seu progresso.",ok:"Descartar",cancelar:"Manter meu treino",perigo:true,acao:()=>{S.rodada=null;salvar();render()}});
  $("#bProgresso").onclick=()=>ir("progresso");
 }
+
+/* ---------- abas de temas ---------- */
+const ABAS_TEMAS=[["iniciante","Iniciante"],["avancado","Avançado"],["expert","Expert"],["livre","Meu tema"]];
+function abasTemas(ativa){
+ return `<div class="abas-temas no-print" role="tablist" aria-label="Temas">${ABAS_TEMAS.map(([k,n])=>`<button type="button" role="tab" class="aba-tema ${ativa===k?"on":""}" data-aba="${k}" aria-selected="${ativa===k?"true":"false"}">${esc(n)}</button>`).join("")}</div>`
+}
+function ligarAbas(){
+ app.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>{
+  const k=b.getAttribute("data-aba");
+  if(k==="livre"){if(S.view!=="livre")ir("livre",{modo:"livre"})}
+  else if(!(S.view==="cenas"&&S.modo===k))ir("cenas",{modo:k});
+ });
+}
+function avisoAndamento(){
+ if(!emAndamento())return "";
+ return `<div class="andamento-mini no-print" id="avisoAndamento"><span>Você tem um treino em andamento: <b>${esc(tituloRodada(S.rodada))}</b></span><button type="button" class="btn verde sm" id="bVoltaAndamento">Continuar de onde parei</button></div>`
+}
+function ligarAvisoAndamento(){const b=$("#bVoltaAndamento");if(b)b.onclick=()=>ir("treino")}
 
 /* ---------- cenas de um modo ---------- */
 function renderCenas(){
@@ -1314,6 +1380,8 @@ function renderCenas(){
  ${cabecalho()}${avisoRestaurado()}
  ${barraTopo("Voltar aos modos",()=>ir("inicio"))}
  ${passos(1)}
+ ${abasTemas(m.k)}
+ ${avisoAndamento()}
  <div class="lab">${esc(m.n)}</div>
  <h1>${esc(m.d)}</h1>
  <p>Escolha uma cena. Leia a pergunta com calma, escreva a primeira ideia que vier e depois vá abrindo novos galhos.</p>
@@ -1322,6 +1390,7 @@ function renderCenas(){
    return `<button type="button" class="scenecard" data-cena="${c.id}"><div class="art">${arte(c.id)}</div><div class="sb"><div class="sn">Cena ${i+1}</div><div class="st">${esc(c.titulo)}</div><p class="sq">${esc(c.pergunta)}</p><div class="sf">${u?`<span class="pill ok">Concluída · ${u.pct}%</span>`:`<span class="pill todo">Ainda não treinada</span>`}${emAnd?`<span class="pill ex">Em andamento</span>`:""}</div></div></button>`}).join("")}
  </div>`;
  ligarTopo(()=>ir("inicio"));
+ ligarAbas();ligarAvisoAndamento();
  app.querySelectorAll("[data-cena]").forEach(b=>b.onclick=()=>{const id=b.getAttribute("data-cena");
   if(S.rodada&&S.rodada.cenaId===id&&rodadaTemConteudo(S.rodada)){ir("treino");return}
   const abrir=()=>{S.rodada=novaRodada(m.k,id,"");ir("treino")};
@@ -1329,33 +1398,57 @@ function renderCenas(){
   else abrir();});
 }
 
-/* ---------- modo livre ---------- */
+/* ---------- Meu tema (antigo modo livre; modo === "livre") ---------- */
+function novaRodadaLivre(titulo,contexto,persp){const r=novaRodada("livre",null,titulo);r.contexto=limpa(contexto||"");r.perspectiva=persp==="outra"?"outra":"eu";return r}
 function renderLivre(){
  const livres=S.hist.filter(h=>h.modo==="livre");
  const emAnd=S.rodada&&S.rodada.modo==="livre"&&rodadaTemConteudo(S.rodada);
+ if(S.livrePersp!=="outra")S.livrePersp="eu";
  app.innerHTML=`
  ${cabecalho()}${avisoRestaurado()}
  ${barraTopo("Voltar aos modos",()=>ir("inicio"))}
  ${passos(1)}
- <div class="cena-topo"><div class="art">${arte("livre")}</div><div><div class="lab">Modo Livre</div><h1>Digitar uma situação minha</h1><p>Escreva uma situação em forma de pergunta, de preferência falando de <em>uma pessoa</em>. Assim fica mais leve pensar em possibilidades.</p></div></div>
+ ${abasTemas("livre")}
+ ${avisoAndamento()}
+ <div class="cena-topo"><div class="art">${arte("livre")}</div><div><div class="lab">Meu tema</div><h1>O seu próprio tema</h1><p>Este é o seu espaço pessoal. Escreva um problema ou uma situação que você está vivendo, coloque como título e ramifique o que está passando, olhando por vários ângulos.</p></div></div>
  <div class="card">
-  <div class="field"><label for="livreTxt">Sua situação</label><textarea id="livreTxt" maxlength="220" placeholder="Ex.: Por que uma pessoa adiaria uma conversa importante?">${esc(S.livreTxt)}</textarea></div>
+  <div class="field"><label for="livreTitulo">Título do seu tema ou problema</label><input type="text" id="livreTitulo" maxlength="100" autocomplete="off" placeholder="Ex.: Conflito com meu chefe" value="${esc(S.livreTxt)}"><p class="note exemplos-tema">Outros exemplos: "Não consigo dizer não para a família", "Dúvida sobre mudar de emprego".</p></div>
+  <div class="field"><label for="livreCtx">Quer detalhar em uma frase? (opcional)</label><textarea id="livreCtx" maxlength="220" placeholder="Ex.: Toda vez que tento falar o que penso, travo e depois me sinto culpado.">${esc(S.livreCtx||"")}</textarea></div>
+  <div class="field"><span class="lb" id="lbPersp">Como você prefere olhar para isso?</span>
+   <div class="persp" role="radiogroup" aria-labelledby="lbPersp">
+    <button type="button" role="radio" class="persp-btn ${S.livrePersp==="eu"?"on":""}" data-persp="eu" aria-checked="${S.livrePersp==="eu"}"><b>Olhar para o que estou vivendo</b><small>Pergunta guia: "O que pode estar por trás de..."</small></button>
+    <button type="button" role="radio" class="persp-btn ${S.livrePersp==="outra"?"on":""}" data-persp="outra" aria-checked="${S.livrePersp==="outra"}"><b>Olhar como se fosse outra pessoa</b><small>Pergunta guia: "Por que uma pessoa viveria...", para tomar um pouco de distância</small></button>
+   </div>
+  </div>
   <p class="msg" id="msgLivre" role="status"></p>
-  <div class="row-actions"><button type="button" class="btn" id="bLivreIni">Começar a ramificar</button>${emAnd?`<button type="button" class="btn verde" id="bLivreCont">Continuar o treino livre em andamento</button>`:""}</div>
-  <p class="note" style="margin-top:8px">Dica: comece com "Por que uma pessoa..." e complete com a situação.</p>
+  <div class="row-actions"><button type="button" class="btn" id="bLivreIni">Começar a ramificar</button>${emAnd?`<button type="button" class="btn verde" id="bLivreCont">Continuar o meu tema em andamento</button>`:""}</div>
  </div>
- ${livres.length?`<div class="card"><div class="lab">Situações livres já treinadas</div>${livres.slice(-5).reverse().map(h=>`<div class="guest"><div><div class="nm" style="font-size:17px">${esc(limpa(h.livreTxt))}</div><div class="vb">${dateBR(h.t)} · ${h.pct}%</div></div><button type="button" class="btn ghost sm" data-ver="${esc(h.id)}">Ver resultado</button></div>`).join("")}</div>`:""}`;
+ ${livres.length?`<div class="card"><div class="lab">Temas meus já treinados</div>${livres.slice(-6).reverse().map(h=>`<div class="guest tema-salvo"><div class="ts-info"><div class="nm" style="font-size:17px">${esc(tituloRodada(h))}</div>${contextoRodada(h)?`<div class="note ts-ctx">${esc(contextoRodada(h))}</div>`:""}<div class="vb">${dateBR(h.t)} · ${h.pct}%</div></div><div class="ts-btns"><button type="button" class="btn ghost sm" data-ver="${esc(h.id)}">Ver resultado</button><button type="button" class="btn ghost sm" data-denovo="${esc(h.id)}">Ramificar de novo</button></div></div>`).join("")}</div>`:""}`;
  ligarTopo(()=>ir("inicio"));
- $("#livreTxt").oninput=e=>{S.livreTxt=e.target.value.slice(0,220);salvar()};
- $("#bLivreIni").onclick=()=>{const t=limpa($("#livreTxt").value);if(t.length<6){$("#msgLivre").textContent="Escreva a situação com algumas palavras para começar.";return}
-  S.livreTxt=t;const abrir=()=>{S.rodada=novaRodada("livre",null,t);ir("treino")};
-  if(emAndamento()){confirmarApp({titulo:"Você tem um treino em andamento",texto:"Se começar esta situação, o treino em andamento (\""+tituloRodada(S.rodada)+"\") será descartado.",ok:"Descartar e começar",cancelar:"Voltar",perigo:true,acao:abrir})}else abrir()};
+ ligarAbas();ligarAvisoAndamento();
+ $("#livreTitulo").oninput=e=>{S.livreTxt=e.target.value.slice(0,100);salvar()};
+ $("#livreCtx").oninput=e=>{S.livreCtx=e.target.value.slice(0,220);salvar()};
+ app.querySelectorAll("[data-persp]").forEach(b=>b.onclick=()=>{S.livrePersp=b.getAttribute("data-persp")==="outra"?"outra":"eu";salvar();
+  app.querySelectorAll("[data-persp]").forEach(x=>{const on=x.getAttribute("data-persp")===S.livrePersp;x.classList.toggle("on",on);x.setAttribute("aria-checked",on?"true":"false")})});
+ $("#bLivreIni").onclick=()=>{
+  const t=limpa($("#livreTitulo").value).slice(0,100);
+  if(t.length<3){$("#msgLivre").textContent="Escreva um título com pelo menos 3 letras para começar.";$("#livreTitulo").focus();return}
+  const cx=limpa($("#livreCtx").value).slice(0,220);
+  S.livreTxt=t;S.livreCtx=cx;
+  const abrir=()=>{S.rodada=novaRodadaLivre(t,cx,S.livrePersp);ir("treino")};
+  if(emAndamento()){confirmarApp({titulo:"Você tem um treino em andamento",texto:"Se começar este tema, o treino em andamento (\""+tituloRodada(S.rodada)+"\") será descartado.",ok:"Descartar e começar",cancelar:"Voltar",perigo:true,acao:abrir})}else abrir()};
  const blc=$("#bLivreCont");if(blc)blc.onclick=()=>ir("treino");
  app.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>ir("resultado",{resId:b.getAttribute("data-ver")}));
+ app.querySelectorAll("[data-denovo]").forEach(b=>b.onclick=()=>{const h=S.hist.find(x=>x.id===b.getAttribute("data-denovo"));if(h)ramificarDeNovo(h)});
+}
+function ramificarDeNovo(h){
+ const abrir=()=>{const r=novaRodada("livre",null,h.livreTxt);if(perspLivre(h)!=="antiga"){r.contexto=limpa(h.contexto||"");r.perspectiva=perspLivre(h)}S.rodada=r;ir("treino")};
+ if(emAndamento()){confirmarApp({titulo:"Você tem um treino em andamento",texto:"Se começar este tema de novo, o treino em andamento (\""+tituloRodada(S.rodada)+"\") será descartado.",ok:"Descartar e começar",cancelar:"Voltar",perigo:true,acao:abrir})}else abrir();
 }
 
 /* ===================== treino ===================== */
 function voltarDoTreino(){const r=S.rodada;if(!r){ir("inicio");return}if(r.modo==="livre")ir("livre");else ir("cenas",{modo:r.modo})}
+function ehEu(r){return !!r&&r.modo==="livre"&&r.perspectiva==="eu"}
 function lentesHtml(r){
  const txt=limpa(r.draftGalho);const sug=txt?sugerirLente(r.draftGalho):null;const vazio=!txt;
  return `<div class="lentes" id="lentes">${LENTES.map(l=>`<button type="button" class="lente ${sug===l.k?"sug":""}" data-lente="${l.k}" style="--lc:${l.c}" ${vazio?"disabled":""} aria-pressed="${sug===l.k}"><b>${esc(l.n)}</b><small>${esc(l.d)}</small>${sug===l.k?`<span class="sg">sugestão</span>`:""}</button>`).join("")}</div>
@@ -1363,7 +1456,7 @@ function lentesHtml(r){
 }
 function pistasHtml(r){
  return `<div class="pistas" id="pistas"><div class="lab">Pistas para abrir novos ângulos</div><p class="note" style="margin:4px 0 6px">Toque em um tipo de motivo e escolha uma pergunta. Ela não dá a resposta, só ajuda a olhar por outro lado.</p>
- ${LENTES.map(l=>`<details style="--lc:${l.c}"><summary><i></i>${esc(l.n)}</summary><ul>${PISTAS[l.k].map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`).join("")}</div>`;
+ ${LENTES.map(l=>`<details style="--lc:${l.c}"><summary><i></i>${esc(l.n)}</summary><ul>${pistasDe(r)[l.k].map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`).join("")}</div>`;
 }
 function galhoHtml(r,g,i){
  const l=LENTE(g.lente);const subs=(g.subs||[]);
@@ -1375,7 +1468,7 @@ function galhoHtml(r,g,i){
   ${editando?`<div class="subform"><input type="text" id="editGTxt" maxlength="200" value="${esc(r.editGalhoTxt)}"><button type="button" class="btn sm" id="bEditGOk">Salvar</button><button type="button" class="btn ghost sm" id="bEditGCancel">Cancelar</button></div>`:`<div class="gt">${esc(limpa(g.texto))}</div>`}
   ${trocando?`<div class="lentes" style="margin-top:8px">${LENTES.map(x=>`<button type="button" class="lente ${x.k===g.lente?"sug":""}" data-setlente="${esc(g.id)}|${x.k}" style="--lc:${x.c}"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></button>`).join("")}</div>`:""}
   ${subs.length?`<div class="subs">${subs.map(s=>`<div class="sub"><span>${esc(limpa(s.texto))}</span><button type="button" data-delsub="${esc(g.id)}|${esc(s.id)}">excluir</button></div>`).join("")}</div>`:""}
-  ${aberto?`<div class="subform"><input type="text" id="subTxt" maxlength="200" placeholder="E por quê? Aprofunde essa ideia..." value="${esc(r.draftSub[g.id]||"")}"><button type="button" class="btn sm" id="bSubOk">Adicionar</button><button type="button" class="btn ghost sm" id="bSubCancel">Fechar</button></div>`:`<button type="button" class="aprof" data-aprof="${esc(g.id)}">+ Aprofundar (e por quê?)</button>`}
+  ${aberto?`<div class="subform"><input type="text" id="subTxt" maxlength="200" placeholder="${ehEu(r)?"E por quê? Vá mais fundo no que está por trás disso...":"E por quê? Aprofunde essa ideia..."}" value="${esc(r.draftSub[g.id]||"")}"><button type="button" class="btn sm" id="bSubOk">Adicionar</button><button type="button" class="btn ghost sm" id="bSubCancel">Fechar</button></div>`:`<button type="button" class="aprof" data-aprof="${esc(g.id)}">+ Aprofundar (e por quê?)</button>`}
  </div>`;
 }
 function incentivoHtml(r){
@@ -1392,19 +1485,19 @@ function renderTreino(){
  const n=r.galhos.length;
  app.innerHTML=`
  ${cabecalho()}${avisoRestaurado()}
- ${barraTopo(r.modo==="livre"?"Modo Livre":"Voltar às cenas",voltarDoTreino)}
+ ${barraTopo(r.modo==="livre"?"Meu tema":"Voltar às cenas",voltarDoTreino)}
  ${passos(2)}
  <div class="card">
   <div class="cena-topo"><div class="art">${arte(arteRodada(r))}</div>
-   <div><div class="lab">${esc(m.n)}${r.modo!=="livre"&&CENA(r.cenaId)?" · Cena "+(CENAS.filter(c=>c.modo===r.modo).findIndex(c=>c.id===r.cenaId)+1):""}</div>
-   <div class="pergunta">${esc(perguntaRodada(r))}</div>
-   <p class="note">Pense em <em>uma pessoa</em> qualquer. Não existe resposta certa ou errada: cada possibilidade conta.</p></div></div>
+   <div><div class="lab">${esc(nomeModoRodada(r))}${r.modo!=="livre"&&CENA(r.cenaId)?" · Cena "+(CENAS.filter(c=>c.modo===r.modo).findIndex(c=>c.id===r.cenaId)+1):""}</div>
+   ${r.modo==="livre"&&perspLivre(r)!=="antiga"?`<div class="tema-titulo" id="temaTitulo">${esc(tituloRodada(r))}</div>${contextoRodada(r)?`<p class="tema-ctx" id="temaCtx">${esc(contextoRodada(r))}</p>`:""}<div class="pergunta pergunta-guia">${esc(perguntaRodada(r))}</div>`:`<div class="pergunta">${esc(perguntaRodada(r))}</div>`}
+   <p class="note">${ehEu(r)?"Olhe com calma para o que você está vivendo.":r.modo==="livre"&&perspLivre(r)==="outra"?"Olhe para o seu tema como se fosse outra pessoa vivendo isso. Fica mais leve tomar distância.":`Pense em <em>uma pessoa</em> qualquer.`} Não existe resposta certa ou errada: cada possibilidade conta.</p></div></div>
  </div>
 
  <div class="card">
   <div class="etapa"><div class="num">1</div><div style="flex:1"><h3>O tronco: a primeira ideia</h3><p class="note">Escreva a primeira resposta que vier à cabeça, mesmo que seja curta.</p></div></div>
   ${troncoPronto&&!r.editTronco?`<div class="tronco-box"><div><div class="lab">Tronco</div><div class="tt">${esc(limpa(r.tronco))}</div></div><button type="button" id="bEditTronco">editar</button></div>`
-   :`<div class="field"><textarea id="tronco" maxlength="200" placeholder="Ex.: porque é bom, porque dá prazer...">${esc(r.tronco)}</textarea></div><div class="row-actions"><button type="button" class="btn" id="bTroncoOk">Salvar e abrir os galhos</button>${troncoPronto?`<button type="button" class="btn ghost sm" id="bTroncoCancel">Cancelar</button>`:""}</div><p class="msg" id="msgTronco" role="status"></p>`}
+   :`<div class="field"><textarea id="tronco" maxlength="200" placeholder="${ehEu(r)?"Escreva o que vem primeiro à cabeça sobre isso...":"Ex.: porque é bom, porque dá prazer..."}">${esc(r.tronco)}</textarea></div><div class="row-actions"><button type="button" class="btn" id="bTroncoOk">Salvar e abrir os galhos</button>${troncoPronto?`<button type="button" class="btn ghost sm" id="bTroncoCancel">Cancelar</button>`:""}</div><p class="msg" id="msgTronco" role="status"></p>`}
  </div>
 
  ${troncoPronto?`
@@ -1415,7 +1508,7 @@ function renderTreino(){
   <div id="listaGalhos">${r.galhos.map((g,i)=>galhoHtml(r,g,i)).join("")}</div>
   <div class="composer">
    <label class="lb" for="draftGalho">Nova possibilidade</label>
-   <textarea id="draftGalho" maxlength="200" placeholder="Ex.: porque lembra a infância...">${esc(r.draftGalho)}</textarea>
+   <textarea id="draftGalho" maxlength="200" placeholder="${ehEu(r)?"Escreva outra possibilidade ou motivo por trás disso...":"Ex.: porque lembra a infância..."}">${esc(r.draftGalho)}</textarea>
    <div id="lentesBox">${lentesHtml(r)}</div>
   </div>
   <div class="row-actions"><button type="button" class="btn ghost sm" id="bPistas">${r.pistas?"Fechar as pistas":"Preciso de uma pista"}</button></div>
@@ -1426,7 +1519,7 @@ function renderTreino(){
   <div class="etapa"><div class="num v">3</div><div style="flex:1"><h3>Aprofundar: e por quê?</h3><p class="note">Em cada galho, toque em "+ Aprofundar (e por quê?)" para puxar um subgalho e ir mais fundo naquela ideia.</p></div></div>
  </div>
  <div class="sticky no-print"><button type="button" class="btn verde" id="bResultado">Ver meu mapa e resultado</button></div>
- <div class="center-actions no-print"><button type="button" class="small-link" id="bNovoTreino">Começar novo treino nesta cena</button></div>
+ <div class="center-actions no-print"><button type="button" class="small-link" id="bNovoTreino">${r.modo==="livre"?"Começar novo treino neste tema":"Começar novo treino nesta cena"}</button></div>
  `:`<div class="previa svgwrap">${arvoreSvg(r,{previa:true})}</div>`}
  <p class="msg no-print" id="msg" role="status"></p>`;
  ligarTopo(voltarDoTreino);
@@ -1478,7 +1571,7 @@ function ligarTreino(r){
   concluir(true);
  };
  const bn=$("#bNovoTreino");
- if(bn)bn.onclick=()=>confirmarApp({titulo:"Começar novo treino nesta cena?",texto:"As ideias desta rodada serão apagadas para você começar do zero. As rodadas já concluídas continuam salvas no seu progresso.",ok:"Recomeçar esta cena",cancelar:"Continuar no treino",perigo:true,acao:()=>{S.rodada=novaRodada(r.modo,r.cenaId,r.livreTxt);salvar();render();window.scrollTo(0,0)}});
+ if(bn)bn.onclick=()=>confirmarApp({titulo:r.modo==="livre"?"Começar novo treino neste tema?":"Começar novo treino nesta cena?",texto:"As ideias desta rodada serão apagadas para você começar do zero. As rodadas já concluídas continuam salvas no seu progresso.",ok:r.modo==="livre"?"Recomeçar este tema":"Recomeçar esta cena",cancelar:"Continuar no treino",perigo:true,acao:()=>{const nr=novaRodada(r.modo,r.cenaId,r.livreTxt);if(r.modo==="livre"){nr.contexto=r.contexto||"";nr.perspectiva=r.perspectiva||null}S.rodada=nr;salvar();render();window.scrollTo(0,0)}});
 }
 function ligarLentes(r){
  app.querySelectorAll("#lentes [data-lente]").forEach(b=>b.onclick=()=>{
@@ -1492,7 +1585,7 @@ function concluir(){
  const r=S.rodada;if(!r||!limpa(r.tronco))return;
  r.tronco=limpa(r.tronco);r.galhos.forEach(g=>{g.texto=limpa(g.texto);g.subs.forEach(s=>s.texto=limpa(s.texto))});
  const c=calcular(r);
- const h={id:uid(),t:Date.now(),modo:r.modo,cenaId:r.cenaId,livreTxt:r.livreTxt,tronco:r.tronco,galhos:JSON.parse(JSON.stringify(r.galhos)),pct:c.pct,amp:c.amp,varl:c.varl,prof:c.prof,nG:c.nG,nL:c.nL,nS:c.nS,faixa:c.faixa,sementes:[],nome:limpa(S.nome)};
+ const h={id:uid(),t:Date.now(),modo:r.modo,cenaId:r.cenaId,livreTxt:r.livreTxt,contexto:r.modo==="livre"?(r.contexto||""):"",perspectiva:r.modo==="livre"?(r.perspectiva||null):null,tronco:r.tronco,galhos:JSON.parse(JSON.stringify(r.galhos)),pct:c.pct,amp:c.amp,varl:c.varl,prof:c.prof,nG:c.nG,nL:c.nL,nS:c.nS,faixa:c.faixa,sementes:[],nome:limpa(S.nome)};
  S.hist.push(h);S.resId=h.id;S.rodada=null;S.view="resultado";salvar();render();window.scrollTo(0,0);
 }
 
@@ -1514,10 +1607,10 @@ function pilaresHtml(c){
   +p("Variedade de lentes",c.varl,35,`${c.nL} ${c.nL===1?"tipo de motivo usado":"tipos de motivo usados"}. A partir de 5 tipos diferentes, a variedade chega ao máximo.`,"#9E3B24")
   +p("Profundidade",c.prof,25,`${c.nS} ${c.nS===1?"subgalho aberto":"subgalhos abertos"} com "e por quê?". A partir de 3 subgalhos, a profundidade chega ao máximo.`,"#2D4A3E");
 }
-function lentesBarrasHtml(c){
+function lentesBarrasHtml(c,livre){
  const max=Math.max(1,...LENTES.map(l=>c.cont[l.k]));
  return `<div>${LENTES.map(l=>{const v=c.cont[l.k];return `<div class="lbrow ${v?"":"zero"}" style="--lc:${l.c}"><div class="ln"><i></i>${esc(l.n)}</div><div class="tr"><i style="width:${Math.round(v/max*100)}%"></i></div><div class="vl">${v}</div></div>`}).join("")}</div>
- ${c.pouco.length?`<p style="margin-top:12px"><b>Lentes ainda pouco exploradas nesta cena:</b></p><div class="chips-abertas">${c.pouco.map(k=>{const l=LENTE(k);return `<span style="--lc:${l.c}"><i></i>${esc(l.n)}</span>`}).join("")}</div><p class="note" style="margin-top:6px">Na próxima rodada, você pode experimentar uma dessas lentes para abrir caminhos novos.</p>`:`<p class="note" style="margin-top:10px">Você passou por todas as lentes nesta cena. Que repertório amplo!</p>`}`;
+ ${c.pouco.length?`<p style="margin-top:12px"><b>Lentes ainda pouco exploradas ${livre?"neste tema":"nesta cena"}:</b></p><div class="chips-abertas">${c.pouco.map(k=>{const l=LENTE(k);return `<span style="--lc:${l.c}"><i></i>${esc(l.n)}</span>`}).join("")}</div><p class="note" style="margin-top:6px">Na próxima rodada, você pode experimentar uma dessas lentes para abrir caminhos novos.</p>`:`<p class="note" style="margin-top:10px">Você passou por todas as lentes ${livre?"neste tema":"nesta cena"}. Que repertório amplo!</p>`}`;
 }
 function evolucaoSvg(hist,destaqueId){
  const hs=hist.slice(-12);
@@ -1567,23 +1660,24 @@ function renderResultado(){
    ${cabecalho()}${avisoRestaurado()}
    <div class="lab center">Pensamento em Árvore · Resultado · ${dateBR(h.t)}</div>
    <h1 class="center">${nome?esc(nome)+", ":""}sua árvore de possibilidades</h1>
-   <p class="center meta">${esc(MODO(h.modo).n)} · Rodada ${idx} · ${esc(tituloRodada(h))}</p>
+   <p class="center meta">${esc(nomeModoRodada(h))} · Rodada ${idx}${h.modo==="livre"&&perspLivre(h)!=="antiga"?"":" · "+esc(tituloRodada(h))}</p>
+   ${h.modo==="livre"&&perspLivre(h)!=="antiga"?`<div class="tema-destaque center"><div class="lab">Meu tema</div><div class="tema-titulo" id="resTemaTitulo">${esc(tituloRodada(h))}</div>${contextoRodada(h)?`<p class="tema-ctx">${esc(contextoRodada(h))}</p>`:""}</div>`:""}
    ${passos(3)}
-   <p>${nome?esc(nome)+", ":""}veja abaixo tudo o que você construiu nesta cena. Cada galho é um jeito diferente de olhar para a mesma situação, e cada subgalho é um passo a mais para entender o porquê.</p>
+   <p>${nome?esc(nome)+", ":""}veja abaixo tudo o que você construiu ${h.modo==="livre"?"neste tema":"nesta cena"}. Cada galho é um jeito diferente de olhar para a mesma situação, e cada subgalho é um passo a mais para entender o porquê.</p>
   </div>
-  <div class="blk" data-pdf="1">${divisor()}<div class="card"><div class="lab">Sua árvore</div><h2>${esc(perguntaRodada(h))}</h2>
+  <div class="blk" data-pdf="1">${divisor()}<div class="card"><div class="lab">Sua árvore</div>${h.modo==="livre"&&perspLivre(h)!=="antiga"?`<h2 class="tema-titulo-arv">${esc(tituloRodada(h))}</h2><p class="tema-guia">${esc(perguntaRodada(h))}</p>${contextoRodada(h)?`<p class="tema-ctx">${esc(contextoRodada(h))}</p>`:""}`:`<h2>${esc(perguntaRodada(h))}</h2>`}
    <div class="arvorebox svgwrap">${arvoreSvg(h,{previa:false})}</div>${legendaArvore(h)}</div></div>
   <div class="blk" data-pdf="1"><div class="card"><div class="lab">Seu mapa por escrito</div>${listaMapaHtml(h)}</div></div>
   <div class="blk" data-pdf="1">${divisor()}<div class="card"><div class="lab">Percentual de ramificação</div>
    <div class="pctbox"><div class="gwrap">${gaugeSvg(c.pct,c.faixa)}</div><div><span class="faixa">${esc(fx.n)}</span><p style="margin-top:8px">${esc(fx.t)}</p></div></div>
    <h4>Os três pilares</h4>${pilaresHtml(c)}
    <p class="note" style="margin-top:8px">O percentual soma amplitude (até 40), variedade de lentes (até 35) e profundidade (até 25). Ele serve para acompanhar o seu próprio treino, comparando você com as suas rodadas anteriores.</p></div></div>
-  <div class="blk" data-pdf="1"><div class="card"><div class="lab">Tipos de motivo</div><h2>As lentes que você usou</h2>${lentesBarrasHtml(c)}</div></div>
+  <div class="blk" data-pdf="1"><div class="card"><div class="lab">Tipos de motivo</div><h2>As lentes que você usou</h2>${lentesBarrasHtml(c,h.modo==="livre")}</div></div>
   <div class="blk" data-pdf="1">${divisor()}<div class="card"><div class="lab">Para ampliar o olhar</div><h2>Sementes extras</h2>
    ${sem?`<p>Aqui estão algumas possibilidades que podem ampliar ainda mais o seu olhar sobre esta cena. Leia com calma e marque as que fizerem sentido para você.</p>
     ${sem.map((s,i)=>{const l=LENTE(s[0]);const on=(h.sementes||[]).includes(i);return `<div class="semente" style="--lc:${l.c}"><div class="sx"><div class="sl">${esc(l.n)}</div><div>${esc(s[1])}</div></div><button type="button" class="no-print ${on?"on":""}" data-sem="${i}">${on?"✓ Gostei":"Gostei dessa ideia"}</button>${on?`<span class="pill ok" style="display:none">gostei</span>`:""}</div>`}).join("")}
     ${(h.sementes||[]).length?`<p class="note">Você marcou ${(h.sementes||[]).length} ${(h.sementes||[]).length===1?"semente":"sementes"} como interessante${(h.sementes||[]).length===1?"":"s"}.</p>`:""}`
-    :`<p>No Modo Livre não existem sementes prontas, porque a situação foi escrita por você. Para ampliar o olhar, releia as <b>lentes ainda pouco exploradas</b> acima e tente imaginar o que cada uma revelaria sobre esta situação.</p>`}
+    :`<p>Em Meu tema não existem sementes prontas, porque o tema foi escrito por você. Para ampliar o olhar, releia as <b>lentes ainda pouco exploradas</b> acima e tente imaginar o que cada uma revelaria sobre este tema.</p>`}
   </div></div>
   <div class="blk" data-pdf="1">${divisor()}<div class="card evol"><div class="lab">Minha evolução</div><h2>Sua evolução, rodada após rodada</h2>
    ${S.hist.length>1?`<p>Este gráfico mostra o seu percentual de ramificação ao longo das rodadas. O ponto destacado é esta rodada.</p>`:`<p>Esta é a sua primeira rodada registrada. A partir da próxima, você vai ver aqui a sua evolução.</p>`}
@@ -1592,7 +1686,7 @@ function renderResultado(){
   <div class="blk" data-pdf="1"><div class="card dark"><div class="lab">Um lembrete para você</div><h2>Pensar em árvore é treino</h2>
    <p>Ninguém nasce enxergando todos os ângulos de uma situação. A primeira resposta costuma ser a mais automática, e isso é natural.</p>
    <p>Cada vez que você pergunta "e por que mais?" ou "e se for por outro motivo?", você abre um galho novo. Com a prática, esses galhos passam a aparecer com mais facilidade, nas conversas, nas escolhas e nas relações.</p>
-   <p>Volte quando quiser e experimente outra cena, outro modo ou uma situação sua no Modo Livre.</p></div></div>
+   <p>Volte quando quiser e experimente outra cena, outro modo ou um tema seu em Meu tema.</p></div></div>
   <div class="blk" data-pdf="1"><div class="card cta"><p>Se quiser aprofundar esse treino com acompanhamento, existe um espaço disponível para conversar com calma.</p>
    <a class="btn sm" href="https://hugocostamymentor.github.io/agendamento/?v=2" target="_blank" rel="noopener">Agendar uma conversa</a>
    <p class="note" style="margin-top:8px">WhatsApp: +55 31 98423-9778</p></div>
@@ -1601,7 +1695,7 @@ function renderResultado(){
  </div>
  <div class="actions no-print center-actions">
   ${prox?`<button type="button" class="btn verde" id="bProx">Próxima cena</button>`:(h.modo!=="livre"?`<button type="button" class="btn verde" id="bProxModo">Ver as cenas deste modo</button>`:"")}
-  <button type="button" class="btn ghost" id="bDeNovo">Treinar de novo</button>
+  <button type="button" class="btn ghost" id="bDeNovo">${h.modo==="livre"?"Ramificar de novo":"Treinar de novo"}</button>
   <button type="button" class="btn ghost" id="bModos">Voltar aos modos</button>
   <button type="button" class="btn ghost" id="bProg">Meu progresso</button>
  </div>
@@ -1618,7 +1712,7 @@ function renderResultado(){
  $("#bPrint").onclick=()=>window.print();
  const bp=$("#bProx");if(bp)bp.onclick=()=>iniciarCena(h.modo,prox.id);
  const bpm=$("#bProxModo");if(bpm)bpm.onclick=()=>ir("cenas",{modo:h.modo});
- $("#bDeNovo").onclick=()=>{if(h.modo==="livre"){S.rodada=novaRodada("livre",null,h.livreTxt);ir("treino")}else iniciarCena(h.modo,h.cenaId)};
+ $("#bDeNovo").onclick=()=>{if(h.modo==="livre"){ramificarDeNovo(h)}else iniciarCena(h.modo,h.cenaId)};
  $("#bModos").onclick=()=>ir("inicio");
  $("#bProg").onclick=()=>ir("progresso");
 }
@@ -1648,7 +1742,7 @@ function renderProgresso(){
  ${hs.length?`<div class="card evol"><div class="lab">Evolução</div>${evolucaoSvg(hs,hs[hs.length-1].id)}
    <p class="note">${hs.length} ${hs.length===1?"rodada concluída":"rodadas concluídas"} · maior percentual: ${melhor}% · última rodada: ${hs[hs.length-1].pct}%</p></div>
   <div class="card"><div style="overflow-x:auto"><table class="hist"><thead><tr><th>#</th><th>Data</th><th>Modo e cena</th><th>Ramificação</th><th></th></tr></thead><tbody>
-   ${hs.map((h,i)=>`<tr><td>${i+1}</td><td>${dateBR(h.t)}</td><td><b>${esc(MODO(h.modo).n)}</b><br><span class="note">${esc(tituloRodada(h))}</span></td><td class="p">${h.pct}%</td><td><button type="button" data-ver="${esc(h.id)}">ver</button></td></tr>`).join("")}
+   ${hs.map((h,i)=>`<tr><td>${i+1}</td><td>${dateBR(h.t)}</td><td><b>${esc(nomeModoRodada(h))}</b><br><span class="note">${esc(tituloRodada(h))}</span></td><td class="p">${h.pct}%</td><td><button type="button" data-ver="${esc(h.id)}">ver</button></td></tr>`).join("")}
   </tbody></table></div></div>
   <div class="center-actions"><button type="button" class="btn danger sm" id="bApagarHist">Apagar histórico</button></div>`
   :`<div class="card"><p>Você ainda não concluiu nenhuma rodada. Escolha um modo e comece pela cena que mais chamar a sua atenção.</p><button type="button" class="btn" id="bIrModos">Escolher um modo</button></div>`}
@@ -1761,9 +1855,15 @@ function resumo(){
  L.push("");
  L.push("Fiz o treino Pensamento em Árvore"+(nome?" ("+nome+")":"")+". Segue o meu resumo:");
  L.push("");
- L.push("Modo: "+MODO(h.modo).n);
- L.push((h.modo==="livre"?"Situação: ":"Cena: ")+tituloRodada(h));
- if(h.modo!=="livre")L.push("Pergunta: "+perguntaRodada(h));
+ L.push("Modo: "+nomeModoRodada(h));
+ if(h.modo==="livre"&&perspLivre(h)!=="antiga"){
+  L.push("Meu tema: "+tituloRodada(h));
+  if(contextoRodada(h))L.push("Detalhe: "+contextoRodada(h));
+  L.push("Pergunta guia: "+perguntaRodada(h));
+ }else{
+  L.push((h.modo==="livre"?"Situação: ":"Cena: ")+tituloRodada(h));
+  if(h.modo!=="livre")L.push("Pergunta: "+perguntaRodada(h));
+ }
  L.push("Data: "+dateHoraBR(h.t)+" · Rodada "+(S.hist.indexOf(h)+1)+" de "+S.hist.length);
  L.push("");
  L.push("Tronco (primeira ideia): "+limpa(h.tronco));
@@ -1779,7 +1879,7 @@ function resumo(){
  L.push("• Profundidade: "+c.prof+" de 25 pts ("+c.nS+" "+(c.nS===1?"subgalho":"subgalhos")+")");
  L.push("");
  L.push("Lentes usadas: "+(c.lus.length?lista(c.lus.map(k=>LENTE(k).n)):"nenhuma ainda"));
- L.push("Lentes ainda pouco exploradas nesta cena: "+(c.pouco.length?lista(c.pouco.map(k=>LENTE(k).n)):"nenhuma"));
+ L.push("Lentes ainda pouco exploradas "+(h.modo==="livre"?"neste tema":"nesta cena")+": "+(c.pouco.length?lista(c.pouco.map(k=>LENTE(k).n)):"nenhuma"));
  const sem=sementesDe(h);
  if(sem&&(h.sementes||[]).length){L.push("");L.push("Sementes extras que marquei como interessantes:");h.sementes.slice().sort((a,b)=>a-b).forEach(i=>{if(sem[i])L.push("• "+sem[i][1])})}
  if(S.hist.length>1){L.push("");L.push("Minha evolução: "+S.hist.map((x,i)=>(i+1)+"ª rodada "+x.pct+"%").join(" · "))}
