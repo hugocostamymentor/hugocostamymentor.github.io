@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-14",
+  "atualizado": "2026-12-22",
   "promocao": {
     "id": "mentoria-premium-nov-2026",
     "ativo": true,
@@ -20,6 +20,17 @@
   },
   "secoes": {
     "testes": [
+      {
+        "id": "mapa-convidados-fim-de-ano",
+        "titulo": "Mapa de Convidados para o Fim de Ano",
+        "descricao": "Vai receber a família no Natal ou no fim de ano? Cadastre quem vai estar presente, responda perguntas rápidas sobre cada pessoa e receba um plano prático: o que cada convidado precisa de você, o que evitar e como cuidar dos possíveis atritos entre eles. Leva uns 10 minutos.",
+        "data": "2026-12-22",
+        "tipo": "teste",
+        "arquivo": "testes/mapa-convidados-fim-de-ano.html",
+        "tempo": "10 min",
+        "novo": true,
+        "publicado": "2026-12-22"
+      },
       {
         "id": "autoconhecimento",
         "titulo": "Olhar para o que eu sou",
