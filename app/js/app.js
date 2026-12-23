@@ -2,10 +2,10 @@
 (function () {
   var conteudo = null;
   var SECOES = {
-    testes:    { titulo: "Testes",    rotulo: "Autoconhecimento", vazio: "Novos testes serão publicados aqui." },
+    testes:    { titulo: "Ferramentas", rotulo: "Testes, mapas e treinos", vazio: "Novas ferramentas serão publicadas aqui." },
     guias:     { titulo: "Guias",     rotulo: "Leitura",          vazio: "Novos guias serão publicados aqui." },
     jogos:     { titulo: "Jogos",     rotulo: "Experiência",      vazio: "Novos jogos serão publicados aqui." },
-    financeiro: { titulo: "Financeiro", rotulo: "Ferramentas",    vazio: "As ferramentas financeiras serão publicadas aqui." },
+    financeiro: { titulo: "Financeiro", rotulo: "Dinheiro e rotina", vazio: "As ferramentas financeiras serão publicadas aqui." },
     videos:    { titulo: "Vídeos",    rotulo: "Aulas e conversas", vazio: "Os vídeos serão publicados aqui." },
     novidades: { titulo: "Novidades", rotulo: "Avisos",           vazio: "Nenhuma novidade por enquanto." }
   };
@@ -270,7 +270,7 @@
     var notif = MMNotificacoes.estado();
     var feito = cmConcluido();
     return promoBanner() + (feito ? '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' : cmHero()) +
-      '<p class="sec">Este é o seu espaço de acompanhamento: testes, guias, jogos, ferramentas financeiras e vídeos preparados por nós para o seu processo.</p>' +
+      '<p class="sec">Este é o seu espaço de acompanhamento: ferramentas práticas (testes, mapas e treinos), guias, jogos, recursos financeiros e vídeos preparados por nós para o seu processo.</p>' +
       (feito ? cmPonto() : "") +
       '<div class="filete"></div><p class="rotulo">Últimas novidades</p>' +
       (novas.length ? novas.map(function (i) { return card(i, "novidades"); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
@@ -618,7 +618,7 @@
     });
     return { temas: temas, pts: pts, marcou: marcou, sugestoes: escolhidos.slice(0, 3).map(function (c) { c.tema = deTema[c.ref] || null; return c; }) };
   }
-  var CM_ABA = { testes: "Testes", videos: "Vídeos", guias: "Guias", jogos: "Jogos", financeiro: "Financeiro" };
+  var CM_ABA = { testes: "Ferramentas", videos: "Vídeos", guias: "Guias", jogos: "Jogos", financeiro: "Financeiro" };
   var CM_TIPO = { testes: "Teste", videos: "Vídeo", guias: "Guia", jogos: "Jogo", financeiro: "Ferramenta" };
   var CM_BOTAO = { testes: "Abrir o teste", videos: "Ver o vídeo", guias: "Ver o guia", jogos: "Ver o jogo", financeiro: "Abrir a ferramenta" };
   function cmHref(c) { return (c.sec === "testes" || c.sec === "financeiro") ? "#/abrir/" + c.sec + "/" + encodeURIComponent(c.id) : "#/" + c.sec + "/" + encodeURIComponent(c.id); }
