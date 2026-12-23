@@ -21,6 +21,17 @@
   "secoes": {
     "testes": [
       {
+        "id": "pensamento-em-arvore",
+        "titulo": "Pensamento em Árvore",
+        "descricao": "Treine sair da primeira resposta automática e enxergar vários ângulos de uma mesma situação. Escolha entre os modos Iniciante, Avançado, Expert ou Livre, crie galhos e subgalhos e veja a sua árvore crescer com um resumo e um gráfico de evolução. Leva uns 10 minutos.",
+        "data": "2026-12-23",
+        "tipo": "teste",
+        "arquivo": "testes/pensamento-em-arvore.html",
+        "tempo": "10 min",
+        "novo": true,
+        "publicado": "2026-12-23"
+      },
+      {
         "id": "mapa-convidados-fim-de-ano",
         "titulo": "Mapa de Convidados para o Fim de Ano",
         "descricao": "Vai receber a família no Natal ou no fim de ano? Cadastre quem vai estar presente, responda perguntas rápidas sobre cada pessoa e receba um plano prático: o que cada convidado precisa de você, o que evitar e como cuidar dos possíveis atritos entre eles. Leva uns 10 minutos.",
