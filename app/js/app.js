@@ -46,7 +46,8 @@
   }
   function card(i, secao) {
     var href = destino(i), extra = "";
-    if (i.tipo === "teste" || i.tipo === "ferramenta") href = "#/abrir/" + encodeURIComponent(secao) + "/" + encodeURIComponent(i.id);
+    if (i.paginaInteira) href = destino(i); /* abre em página inteira: login do Google, compartilhamento e instalação sem as limitações de um iframe */
+    else if (i.tipo === "teste" || i.tipo === "ferramenta") href = "#/abrir/" + encodeURIComponent(secao) + "/" + encodeURIComponent(i.id);
     else if (i.tipo === "pdf") extra = ' data-pdf="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "jogo") extra = ' data-jogo="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "link") extra = ' target="_blank" rel="noopener"';
@@ -330,6 +331,10 @@
     var i = (conteudo.secoes[secao] || []).filter(function (x) { return x.id === id; })[0];
     if (!i) return telaSecao(secao);
     marcarVisto(nid(i));
+    if (i.paginaInteira) {
+      location.replace(destino(i));
+      return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p><a class="btn primario bloco" href="' + esc(destino(i)) + '">Abrir ' + esc(i.titulo) + '</a>';
+    }
     return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p>' +
       '<iframe class="frame-tela" src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '"></iframe>' +
       (i.tipo === "teste" ? '<p class="nota">' + NOTA_TESTES + "</p>" : "") +
