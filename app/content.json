@@ -21,6 +21,18 @@
   "secoes": {
     "testes": [
       {
+        "id": "planos-em-ramos",
+        "titulo": "Planos em Ramos",
+        "descricao": "Divida seus planos em tarefas menores, marque cada uma quando terminar e organize o que você quer fazer hoje.",
+        "data": "2026-12-30",
+        "tipo": "ferramenta",
+        "arquivo": "../planos-ramos-8hvy/?app=1",
+        "paginaInteira": true,
+        "semWa": true,
+        "novo": true,
+        "publicado": "2026-12-30"
+      },
+      {
         "id": "tempo-da-tarefa",
         "titulo": "Tempo da Tarefa",
         "descricao": "Cronometre as tarefas do seu dia a dia e anote como você se sentiu ao fazer cada uma. Uma vez por semana, você pode me enviar um relatório em PDF.",
