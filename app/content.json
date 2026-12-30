@@ -21,6 +21,18 @@
   "secoes": {
     "testes": [
       {
+        "id": "tempo-da-tarefa",
+        "titulo": "Tempo da Tarefa",
+        "descricao": "Cronometre as tarefas do seu dia a dia e anote como você se sentiu ao fazer cada uma. Uma vez por semana, você pode me enviar um relatório em PDF.",
+        "data": "2026-12-30",
+        "tipo": "ferramenta",
+        "arquivo": "../tempo-tarefa-48cm/?app=1",
+        "paginaInteira": true,
+        "semWa": true,
+        "novo": true,
+        "publicado": "2026-12-30"
+      },
+      {
         "id": "pensamento-em-arvore",
         "titulo": "Pensamento em Árvore",
         "descricao": "Treine sair da primeira resposta automática e enxergar vários ângulos de uma mesma situação. Escolha entre os modos Iniciante, Avançado, Expert ou Livre, crie galhos e subgalhos e veja a sua árvore crescer com um resumo e um gráfico de evolução. Leva uns 10 minutos.",
