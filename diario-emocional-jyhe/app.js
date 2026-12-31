@@ -385,7 +385,7 @@ function htmlGuiaInstalar(dentro){
  h+='<div class="card"><p class="lab">Passo a passo</p><p><b>Android (Chrome):</b> '+(dentro?'toque em “Abrir o Diário no navegador”, depois no menu ⋮ do Chrome e em “Instalar app”.':'toque no menu ⋮ do Chrome e em “Instalar app” ou “Adicionar à tela inicial”.')+'</p><p><b>iPhone (Safari):</b> '+(dentro?'abra o Diário no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.':'toque em Compartilhar e em “Adicionar à Tela de Início”.')+'</p>'+(window._bip&&!dentro?'<button type="button" class="btn" id="gi-agora" style="margin-top:8px">Instalar agora</button>':'')+'</div>';
  if(dentro)h+='<p class="small" style="margin:0 0 14px"><b>Dica:</b> se o Diário abrir numa janela pequena dentro do aplicativo, toque em “Abrir no Chrome” ou “Abrir no Safari” (geralmente nos três pontinhos ou no ícone da bússola, no canto da tela).</p>';
  if(dentro||ehIOS)h+='<div class="card alerta"><p class="lab">Atenção, iPhone</p><p>No iPhone, o Diário instalado guarda os registros separados dos que você fez até aqui. <b>Antes de instalar, toque em “Baixar backup”.</b> Depois, no Diário instalado, vá em Ajustes, toque em “Importar backup” e escolha “Juntar com os atuais”.'+(DRIVE_ON?' Se você usa o backup no Google Drive, também pode restaurar por lá, em Ajustes.':'')+'</p><button type="button" class="btn ghost" id="gi-bkp">Baixar backup</button></div>';
- if(dentro)h+='<div class="acts"><a class="btn ox" id="gi-abrir" href="'+LINK_INST+'" target="_blank" rel="noopener">Abrir o Diário no navegador</a><button type="button" class="btn ghost" id="gi-copiar">Copiar link</button></div>';
+ if(dentro)h+='<div class="acts"><a class="btn ox" id="gi-abrir" href="'+esc((self.MMAcesso?self.MMAcesso.link(LINK_INST):LINK_INST))+'" target="_blank" rel="noopener">Abrir o Diário no navegador</a><button type="button" class="btn ghost" id="gi-copiar">Copiar link</button></div>';
  h+='<button type="button" class="btn ghost" id="gi-fechar" style="margin-top:10px">Fechar</button>';
  return h}
 function abrirGuiaInstalar(dentro){
@@ -393,17 +393,17 @@ function abrirGuiaInstalar(dentro){
  const s=$("#sheet"),f=$("#gi-fechar",s);if(f)f.onclick=()=>{_guiaAberto=false;fecharSheet()};
  const ag=$("#gi-agora",s);if(ag)ag.onclick=async()=>{try{window._bip.prompt();await window._bip.userChoice}catch(e){}window._bip=null;fecharSheet();_guiaAberto=false};
  const bk=$("#gi-bkp",s);if(bk)bk.onclick=baixarBackup;
- const ab=$("#gi-abrir",s);if(ab)ab.onclick=e=>{e.preventDefault();let w=null;try{w=window.open(LINK_INST,"_blank")}catch(x){}
-  if(w){try{w.opener=null}catch(x){}}else{const a=document.createElement("a");a.href=LINK_INST;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+ const ab=$("#gi-abrir",s);if(ab)ab.onclick=e=>{e.preventDefault();let w=null;try{w=window.open(self.MMAcesso?self.MMAcesso.link(LINK_INST):LINK_INST,"_blank")}catch(x){}
+  if(w){try{w.opener=null}catch(x){}}else{const a=document.createElement("a");a.href=self.MMAcesso?self.MMAcesso.link(LINK_INST):LINK_INST;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
   toast("Se não abrir, toque em Copiar link e cole no navegador.")};
- const cp=$("#gi-copiar",s);if(cp)cp.onclick=async()=>{toast(await copiarTexto(LINK_INST)?"Link copiado. Cole no Chrome ou no Safari.":"Não consegui copiar. Segure o botão de abrir e copie o link.")}}
+ const cp=$("#gi-copiar",s);if(cp)cp.onclick=async()=>{toast(await copiarTexto(self.MMAcesso?self.MMAcesso.link(LINK_INST):LINK_INST)?"Link copiado. Cole no Chrome ou no Safari.":"Não consegui copiar. Segure o botão de abrir e copie o link.")}}
 function htmlAvisoInstalar(){if(!emIframe||_instOculto)return "";
  return '<div class="card gaviso inst-aviso" id="inst-aviso"><div class="inst-t"><p class="lab" style="margin:0">Instalar</p><button type="button" class="inst-x" id="inst-x" aria-label="Dispensar aviso">×</button></div><p class="small" style="margin:4px 0 10px">Quer o Diário como aplicativo na tela inicial do celular?</p><button type="button" class="btn sm" id="inst-abrir">Instalar no celular</button></div>'}
 function htmlCardInstalar(){return '<div class="card" id="inst-card"><p class="lab">Instalar na tela inicial</p><p>Dentro do My Mentor o Diário não pode ser instalado direto. Abra no navegador do celular e instale de lá.</p><div class="acts"><button type="button" class="btn" id="i-celular">Instalar no celular</button></div></div>'}
 function bindInstalar(m){const a=$("#inst-abrir",m);if(a)a.onclick=()=>abrirGuiaInstalar(true);const ic=$("#i-celular",m);if(ic)ic.onclick=()=>abrirGuiaInstalar(true);
  const x=$("#inst-x",m);if(x)x.onclick=()=>{_instOculto=true;iputs({inst:{aviso:true}}).catch(()=>{});const c=$("#inst-aviso");if(c)c.remove()}}
 function abrirInstalarDaURL(){if(_instURL)return;_instURL=true;let q=false;try{q=new URLSearchParams(location.search).get("instalar")==="1"}catch(e){}
- if(!q||emIframe)return;try{history.replaceState(null,"",location.pathname)}catch(e){}
+ if(!q||emIframe)return;try{if(!(self.MMAcesso&&self.MMAcesso.preservarURL()))history.replaceState(null,"",location.pathname)}catch(e){}
  if(emApp())return;abrirGuiaInstalar(false)}
 
 const tokenValido=()=>!!(GT&&GT.t&&GT.exp>Date.now()+60000);
@@ -606,4 +606,4 @@ async function driveIniciar(){if(!DRIVE_ON)return;
  render();if(GS.conectado&&tokenValido())agendar(3000);else if(GS.conectado)tentarSilencioso()}
 
 
-boot();
+self.MMAcesso && self.MMAcesso.iniciar(boot);
