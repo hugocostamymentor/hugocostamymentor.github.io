@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<title>My Mentor — Painel de acesso</title>
+<title>My Mentor | Painel de acesso</title>
 <meta name="theme-color" content="#17140F">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <style>
@@ -46,6 +46,12 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
 .lixo:hover{border-color:#C8A46A}.lixo svg{width:16px;height:16px}
 .lixo:disabled{opacity:.4}
 .btns{display:flex;gap:8px;align-items:center}
+.btn.reativar{background:var(--champ);border-color:var(--champ);color:var(--obs);padding:7px 12px;font-size:.8rem}
+.linha > div:first-child{min-width:0;overflow-wrap:anywhere}
+.linha > .btns{flex:none;flex-wrap:nowrap}
+@media (max-width:600px){.topo-lista{flex-wrap:wrap;gap:12px;margin-bottom:12px}.topo-lista h2{margin:0}}
+.link:disabled{opacity:.5;cursor:default}
+#aviso-lista{color:var(--champ);font-size:.9rem;margin:10px 0 0}
 .link{background:none;border:0;color:var(--bronze);font:500 .68rem var(--mono);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:0}
 @media (max-width:480px){.acoes{grid-template-columns:1fr}.linha{flex-wrap:wrap}}
 </style>
@@ -94,6 +100,8 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
     </div>
 
     <div class="topo-lista"><h2>Códigos e aparelhos</h2><span class="btns"><button class="link oculto" id="limpar" type="button">Limpar expirados/bloqueados</button><button class="link" id="atualizar" type="button">Atualizar</button></span></div>
+    <p class="sec" id="aviso-historico">Para suspender o acesso temporariamente, bloqueie o código. Você poderá reativá-lo depois, desde que ele não seja excluído. A lixeira e "Limpar expirados/bloqueados" excluem os códigos do histórico de forma permanente. Depois da exclusão, não é possível reativar o código pelo painel; quem estiver bloqueado continuará bloqueado.</p>
+    <p id="aviso-lista" role="status"></p>
     <p class="erro" id="erro-lista"></p>
     <div id="lista"></div>
   </section>
@@ -169,7 +177,7 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
 
   function carregar() {
     $("erro-lista").textContent = "";
-    api("GET", "/admin/codes").then(function (j) {
+    return api("GET", "/admin/codes").then(function (j) {
       removiveis = [];
       $("limpar").classList.add("oculto");
       if (!j.codigos.length) { $("lista").innerHTML = '<p class="sec">Nenhum código gerado ainda.</p>'; return; }
@@ -182,27 +190,63 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
         var meta = esc(c.codigo) + " · criado " + data(c.criadoEm) +
           (c.usado ? " · ativado " + data(c.usadoEm) + " · aparelho " + esc(String(c.deviceId).slice(0, 8)) : " · expira " + data(c.expira));
         var botao = c.revogado ? "" : '<button class="btn perigo" data-codigo="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">Bloquear</button>';
-        if (c.revogado || cls === "") { removiveis.push(c.codigo); botao = '<button class="lixo" type="button" title="Excluir do histórico" aria-label="Excluir ' + esc(c.nome) + ' do histórico" data-excluir="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">' + LIXO + '</button>'; }
-        return '<div class="linha"><div><b>' + esc(c.nome) + '</b> <span class="st ' + cls + '">' + st + '</span><div class="meta">' + meta + '</div></div>' + botao + '</div>';
+        var expirado = !c.usado && c.expira <= j.agora;
+        var detalhe = "";
+        if (c.revogado) {
+          if (c.usado) detalhe = "Ao reativar, o acesso volta no mesmo aparelho.";
+          else if (expirado) { st = "Bloqueado e expirado"; detalhe = "O prazo para usar este código terminou. Ao reativar, ele terá mais 24 horas para ser usado."; }
+          else detalhe = "Ao reativar, o código poderá ser usado até o prazo original.";
+        }
+        if (c.revogado || cls === "") {
+          removiveis.push(c.codigo);
+          var reativar = c.revogado ? '<button class="btn reativar" type="button" data-reativar="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '" data-usado="' + (c.usado ? "1" : "0") + '" data-expira="' + esc(c.expira) + '">Reativar</button>' : "";
+          botao = '<span class="btns">' + reativar + '<button class="lixo" type="button" title="Excluir do histórico" aria-label="Excluir ' + esc(c.nome) + ' do histórico" data-excluir="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">' + LIXO + '</button></span>';
+        }
+        return '<div class="linha"><div><b>' + esc(c.nome) + '</b> <span class="st ' + cls + '">' + st + '</span><div class="meta">' + meta + '</div>' + (detalhe ? '<div class="sec">' + detalhe + '</div>' : '') + '</div>' + botao + '</div>';
       }).join("");
       $("limpar").classList.toggle("oculto", !removiveis.length);
     }).catch(function (err) { $("erro-lista").textContent = err.message; });
   }
   function excluir(codigos, b) {
     if (b) b.disabled = true;
+    $("aviso-lista").textContent = "";
     return api("POST", "/admin/delete", { codes: codigos }).then(carregar).catch(function (err) { $("erro-lista").textContent = err.message; if (b) b.disabled = false; });
   }
   $("limpar").onclick = function () {
     if (!removiveis.length) return;
-    if (!confirm("Excluir " + removiveis.length + " item(ns) expirado(s)/bloqueado(s) do histórico? Quem está bloqueado continua bloqueado.")) return;
+    if (!confirm("Excluir permanentemente " + removiveis.length + " item(ns) expirado(s)/bloqueado(s) do histórico? Todos os códigos expirados e bloqueados da lista serão removidos, inclusive os que você pretende reativar. Depois disso, não será possível reativá-los pelo painel. Quem está bloqueado continua bloqueado.")) return;
     excluir(removiveis.slice(), $("limpar"));
   };
   $("lista").onclick = function (e) {
     var x = e.target.closest("button[data-excluir]");
-    if (x) { if (confirm("Excluir " + x.dataset.nome + " do histórico? (Não reativa o acesso.)")) excluir([x.dataset.excluir], x); return; }
+    if (x) { if (confirm("Excluir permanentemente o código de " + x.dataset.nome + " do histórico? Depois disso, não será possível reativá-lo pelo painel. A exclusão não reativa o acesso.")) excluir([x.dataset.excluir], x); return; }
+    var r = e.target.closest("button[data-reativar]");
+    if (r) {
+      var pedido = { code: r.dataset.reativar };
+      var msg;
+      if (r.dataset.usado === "1") msg = "Reativar o acesso de " + r.dataset.nome + "? O app voltará a abrir no mesmo aparelho, sem precisar de outro código.";
+      else if (Number(r.dataset.expira) <= Date.now()) {
+        pedido.novaValidadeHoras = 24;
+        msg = "O código de " + r.dataset.nome + " expirou antes de ser usado. Reativar o mesmo código com uma nova validade de 24 horas?";
+      } else msg = "Reativar o código de " + r.dataset.nome + "? Ele poderá ser usado até " + data(Number(r.dataset.expira)) + ".";
+      if (!confirm(msg)) return;
+      r.disabled = true;
+      $("erro-lista").textContent = "";
+      $("aviso-lista").textContent = "";
+      api("POST", "/admin/reactivate", pedido).then(function (res) {
+        $("aviso-lista").textContent = res.usado ? "Acesso de " + res.nome + " reativado." :
+          "Código de " + res.nome + " reativado. Ele pode ser usado até " + data(res.expira) + ".";
+        carregar();
+      }).catch(function (err) {
+        // Atualiza a lista para mostrar o estado atual, por exemplo se o código expirou enquanto o painel estava aberto.
+        Promise.resolve(carregar()).then(function () { $("erro-lista").textContent = err.message; r.disabled = false; });
+      });
+      return;
+    }
     var b = e.target.closest("button[data-codigo]"); if (!b) return;
-    if (!confirm("Bloquear o acesso de " + b.dataset.nome + "? O app deixará de abrir no aparelho dele(a).")) return;
+    if (!confirm("Bloquear o acesso de " + b.dataset.nome + "? O app deixará de abrir no aparelho dele(a). Você poderá reativar este código depois.")) return;
     b.disabled = true;
+    $("aviso-lista").textContent = "";
     api("POST", "/admin/revoke", { code: b.dataset.codigo }).then(carregar).catch(function (err) { $("erro-lista").textContent = err.message; b.disabled = false; });
   };
 
