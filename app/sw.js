@@ -1,6 +1,56 @@
+var MM_MANIFESTO = "manifest.json";
+var MM_PREFIXO = "mymentor-";
+
+/* Manifesto para salvar o acesso junto com o aplicativo na tela inicial. */
+self.addEventListener("message", function (e) {
+  if (e.data && e.data.tipo === "mm-acesso" && e.ports && e.ports[0]) e.ports[0].postMessage({ mmAcesso: 1 });
+});
+function manifestoAcesso(m, t) {
+  var scope = self.registration.scope;
+  var original = new URL(MM_MANIFESTO, scope);
+  var start = new URL(m.start_url || scope, original);
+  var id = new URL(scope);
+  m.id = id.href;
+  var u = new URL(start.origin === self.location.origin ? start.href : scope);
+  u.search = ""; u.hash = "";
+  u.searchParams.set("mm_t", t);
+  u.searchParams.set("mm_inicio", "1");
+  m.start_url = u.href;
+  m.scope = new URL(m.scope || scope, original).href;
+  if (Array.isArray(m.icons)) m.icons.forEach(function (i) { i.src = new URL(i.src, original).href; });
+  if (Array.isArray(m.shortcuts)) m.shortcuts.forEach(function (i) {
+    i.url = new URL(i.url, original).href;
+    if (Array.isArray(i.icons)) i.icons.forEach(function (x) { x.src = new URL(x.src, original).href; });
+  });
+  return m;
+}
+self.addEventListener("fetch", function (e) {
+  var req = e.request, u = new URL(req.url);
+  var original = new URL(MM_MANIFESTO, self.registration.scope);
+  if (req.method !== "GET" || u.origin !== original.origin || u.pathname !== original.pathname || !u.searchParams.has("mm_manifesto")) return;
+  e.stopImmediatePropagation();
+  e.respondWith((async function () {
+    var t = u.searchParams.get("mm_manifesto") || "";
+    var c = await caches.open(VERSAO);
+    var r = await c.match(original.href);
+    if (!r) {
+      for (var nome of await caches.keys()) {
+        if (nome.indexOf(MM_PREFIXO) === 0) {
+          r = await (await caches.open(nome)).match(original.href);
+          if (r) break;
+        }
+      }
+    }
+    if (!r) r = await fetch(original.href);
+    if (!r.ok) return r;
+    var m = await r.json();
+    if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t) && t.length <= 2000) m = manifestoAcesso(m, t);
+    return new Response(JSON.stringify(m), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store" } });
+  })());
+});
 /* Service worker do My Mentor — cache offline.
    Ao publicar mudanças no app (HTML/CSS/JS), aumente VERSAO para forçar atualização. */
-var VERSAO = "mymentor-v44";
+var VERSAO = "mymentor-v45";
 var NUCLEO = [
   "vendor/pdfjs/pdf.worker.min.mjs",
   "vendor/pdfjs/README.txt",
@@ -208,7 +258,7 @@ var NUCLEO = [
   "vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb"
 ].concat([
   "./", "index.html", "manifest.json", "content.json", "firebase-config.js", "config.js",
-  "css/app.css", "js/app.js", "js/auth.js", "js/notificacoes.js", "js/instalar.js",
+  "css/app.css", "js/app.js", "js/auth.js", "acesso-clientes.js", "js/notificacoes.js", "js/instalar.js",
   "assets/img/logo_principal_fundo-escuro.png", "assets/img/logo_sem-tagline_fundo-escuro.png",
   "assets/fonts/Fraunces.ttf", "assets/fonts/Manrope.ttf", "assets/fonts/IBMPlexMono-Medium.ttf",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
