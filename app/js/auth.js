@@ -8,7 +8,7 @@
   var cfg = self.MM_FIREBASE_CONFIG || {};
   var URL_W = String(self.MM_WORKER_URL || "").replace(/\/+$/, "");
   var configurado = /^https?:\/\//.test(URL_W) && URL_W.indexOf("COLE-AQUI") < 0;
-  var K_TOKEN = "mm_token", K_DEV = "mm_device_id", K_OK = "mm_ultimo_ok", K_NOME = "mm_nome";
+  var K_TOKEN = "mm_token", K_BLOQUEADO = "mm_token_bloqueado", K_DEV = "mm_device_id", K_OK = "mm_ultimo_ok", K_NOME = "mm_nome";
   var GRACA_MS = 7 * 24 * 3600 * 1000;
   var fb = null, ouvinte = null;
 
@@ -54,7 +54,22 @@
     observar: function (cb) {
       ouvinte = cb;
       var token = ls(K_TOKEN);
-      if (!token) return cb(null);
+      if (!token) {
+        var bloqueado = ls(K_BLOQUEADO);
+        cb(null);
+        if (bloqueado) post("/check", { token: bloqueado }).then(function (r) {
+          if (ls(K_TOKEN) || ls(K_BLOQUEADO) !== bloqueado) return;
+          if (r && r.valido) {
+            ls(K_TOKEN, bloqueado); ls(K_BLOQUEADO, null);
+            ls(K_OK, String(Date.now())); if (r.nome) ls(K_NOME, r.nome);
+            MMAuth.motivo = ""; cb(usuario());
+          } else if (r && r.valido === false) {
+            if (!r.bloqueado) { ls(K_BLOQUEADO, null); }
+            MMAuth.motivo = r.motivo || ""; cb(null);
+          }
+        }).catch(function () {});
+        return;
+      }
       var ultimo = parseInt(ls(K_OK) || "0", 10);
       var emGraca = Date.now() - ultimo < GRACA_MS;
       if (!configurado) return cb(emGraca ? usuario() : null);
@@ -62,7 +77,11 @@
       if (emGraca) cb(usuario());
       post("/check", { token: token }).then(function (r) {
         if (r && r.valido) { ls(K_OK, String(Date.now())); if (r.nome) ls(K_NOME, r.nome); if (!emGraca) cb(usuario()); }
-        else if (r && r.valido === false) { ls(K_TOKEN, null); ls(K_OK, null); MMAuth.motivo = r.motivo || ""; cb(null); }
+        else if (r && r.valido === false) {
+          /* Guarda a chave separadamente, sem liberar o modo offline, para reconhecer uma reativação. */
+          if (ls(K_TOKEN) === token) ls(K_BLOQUEADO, r.bloqueado ? token : null);
+          ls(K_TOKEN, null); ls(K_OK, null); MMAuth.motivo = r.motivo || ""; cb(null);
+        }
         else if (!emGraca) cb(null);
       }).catch(function () { if (!emGraca) { MMAuth.motivo = "Sem conexão para confirmar seu acesso."; cb(null); } });
     },
@@ -72,13 +91,13 @@
         throw new Error("Sem conexão. Tente novamente.");
       }).then(function (r) {
         if (!r.ok || !r.token) throw new Error(r.erro || "Não foi possível validar o código.");
-        ls(K_TOKEN, r.token); ls(K_OK, String(Date.now())); ls(K_NOME, r.nome || "");
+        ls(K_TOKEN, r.token); ls(K_BLOQUEADO, null); ls(K_OK, String(Date.now())); ls(K_NOME, r.nome || "");
         avisar(usuario());
         return usuario();
       });
     },
     sair: function () {
-      ls(K_TOKEN, null); ls(K_OK, null);
+      ls(K_TOKEN, null); ls(K_BLOQUEADO, null); ls(K_OK, null);
       avisar(null);
       return Promise.resolve();
     }
