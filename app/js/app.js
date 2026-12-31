@@ -820,7 +820,7 @@
       MMAuth.entrar(codigo).catch(function (err) { $("login-erro").textContent = err.message; })
         .then(function () { $("btn-codigo").disabled = false; });
     };
-    $("sair").onclick = function () { if (confirm("Sair deste aparelho? Para entrar de novo será preciso um novo código.")) MMAuth.sair(); };
+    $("sair").onclick = function () { if (confirm("Sair deste aparelho? Para entrar de novo, use o mesmo código que eu te enviei.")) MMAuth.sair(); };
     window.addEventListener("hashchange", rotear);
     if (forcarLogin) { mostrarLogin(); return; }
     MMAuth.observar(function (u) { if (u) mostrarApp(); else { if (MMAuth.motivo) $("login-erro").textContent = MMAuth.motivo; mostrarLogin(); } });
