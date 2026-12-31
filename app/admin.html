@@ -54,6 +54,14 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
 #aviso-lista{color:var(--champ);font-size:.9rem;margin:10px 0 0}
 .link{background:none;border:0;color:var(--bronze);font:500 .68rem var(--mono);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:0}
 @media (max-width:480px){.acoes{grid-template-columns:1fr}.linha{flex-wrap:wrap}}
+.st{white-space:normal;display:inline-block;letter-spacing:.08em}
+#aviso-codigo{margin:14px 0 4px}
+.ativacoes{margin-top:10px;font-size:.9rem;color:var(--osso)}
+.limite{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.limite label{margin:0 3px 0 0;letter-spacing:.06em}
+.limite input{width:68px;padding:7px 6px;text-align:center;font-size:1rem}
+.limite .btn{padding:6px 11px;min-width:38px;min-height:38px;font-size:.85rem}
+@media (max-width:480px){.linha > div:first-child{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -75,16 +83,20 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
     <div class="caixa">
       <p class="rotulo">Novo código</p>
       <h2>Liberar acesso para um cliente</h2>
+      <p class="sec">Gere um único código permanente por cliente. Ele serve para todos os aplicativos e para a área de Clientes do site. Ao bloquear o código, o acesso é bloqueado em todos os aparelhos dessa pessoa.</p>
       <form id="form-codigo">
         <label for="nome">Nome do cliente</label>
         <input id="nome" type="text" maxlength="80" required placeholder="Ex.: Maria Souza">
-        <label for="validade">Validade do código (para ser usado)</label>
+        <label for="validade">Validade para o primeiro uso</label>
         <select id="validade">
           <option value="24" selected>24 horas</option>
           <option value="48">48 horas</option>
           <option value="72">3 dias</option>
           <option value="168">7 dias</option>
         </select>
+        <p class="sec" id="aviso-codigo">Este prazo vale somente até o primeiro uso. Depois disso, o código continua ativo até você bloqueá-lo.</p>
+        <label for="novo-limite">Limite de ativações</label>
+        <input id="novo-limite" type="number" min="1" max="100" step="1" value="8" required inputmode="numeric">
         <p class="erro" id="erro-codigo" role="alert"></p>
         <button class="btn primario bloco" type="submit">Gerar código</button>
       </form>
@@ -99,8 +111,8 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
       </div>
     </div>
 
-    <div class="topo-lista"><h2>Códigos e aparelhos</h2><span class="btns"><button class="link oculto" id="limpar" type="button">Limpar expirados/bloqueados</button><button class="link" id="atualizar" type="button">Atualizar</button></span></div>
-    <p class="sec" id="aviso-historico">Para suspender o acesso temporariamente, bloqueie o código. Você poderá reativá-lo depois, desde que ele não seja excluído. A lixeira e "Limpar expirados/bloqueados" excluem os códigos do histórico de forma permanente. Depois da exclusão, não é possível reativar o código pelo painel; quem estiver bloqueado continuará bloqueado.</p>
+    <div class="topo-lista"><h2>Códigos dos clientes</h2><span class="btns"><button class="link oculto" id="limpar" type="button">Limpar expirados/bloqueados</button><button class="link" id="atualizar" type="button">Atualizar</button></span></div>
+    <p class="sec" id="aviso-historico">Cada navegador ou aplicativo que pede o código conta como uma ativação. Digitar o código de novo no mesmo lugar não conta outra vez. Reduzir o limite não desativa os aparelhos já liberados. Para suspender o acesso temporariamente, bloqueie o código. Você poderá reativá-lo depois, desde que ele não seja excluído. A lixeira e "Limpar expirados/bloqueados" excluem os códigos do histórico de forma permanente. Depois da exclusão, não é possível reativar o código pelo painel; quem estiver bloqueado continuará bloqueado.</p>
     <p id="aviso-lista" role="status"></p>
     <p class="erro" id="erro-lista"></p>
     <div id="lista"></div>
@@ -153,14 +165,16 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
     e.preventDefault(); $("erro-codigo").textContent = "";
     var nome = $("nome").value.trim();
     if (!nome) { $("erro-codigo").textContent = "Informe o nome do cliente."; return; }
-    api("POST", "/admin/codes", { nome: nome, validadeHoras: Number($("validade").value) }).then(function (j) {
+    var limite = Number($("novo-limite").value);
+    if (!Number.isInteger(limite) || limite < 1 || limite > 100) { $("erro-codigo").textContent = "O limite deve ser um número inteiro de 1 a 100."; return; }
+    api("POST", "/admin/codes", { nome: nome, validadeHoras: Number($("validade").value), limite: limite }).then(function (j) {
       $("res-nome").textContent = j.nome;
       $("res-codigo").textContent = j.codigo;
-      $("res-validade").textContent = "Válido para ativação até " + data(j.expira) + ". Uso único: funciona em um só aparelho.";
+      $("res-validade").textContent = "Validade para o primeiro uso: até " + data(j.expira) + ". Depois do primeiro uso, o código é permanente até ser bloqueado. Limite: " + (j.limite || 8) + " ativações.";
       var primeiro = j.nome.split(" ")[0];
       var msg = "Olá, " + primeiro + "! Seu acesso ao app My Mentor foi liberado.\n\n" +
         "1. Abra: " + LINK_APP + "\n2. Digite o código: " + j.codigo + "\n\n" +
-        "O código é pessoal, vale para um único aparelho e expira em " + data(j.expira) + ".";
+        "Este código é pessoal. Faça o primeiro uso até " + data(j.expira) + ". Depois disso, use o mesmo código em qualquer aplicativo ou em mymentorpsi.com.br, quantas vezes precisar. Não compartilhe com outras pessoas.";
       $("whats").href = "https://wa.me/?text=" + encodeURIComponent(msg);
       $("resultado").classList.remove("oculto");
       $("nome").value = "";
@@ -185,24 +199,36 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
         var st, cls;
         if (c.revogado) { st = "Bloqueado"; cls = "bloq"; }
         else if (c.usado) { st = "Ativo"; cls = "ativo"; }
-        else if (c.expira < j.agora) { st = "Expirado"; cls = ""; }
-        else { st = "Aguardando uso"; cls = "pend"; }
+        else if (c.expira <= j.agora) { st = "Expirado sem uso"; cls = ""; }
+        else { st = "Aguardando primeiro uso"; cls = "pend"; }
         var meta = esc(c.codigo) + " · criado " + data(c.criadoEm) +
-          (c.usado ? " · ativado " + data(c.usadoEm) + " · aparelho " + esc(String(c.deviceId).slice(0, 8)) : " · expira " + data(c.expira));
+          (c.usado ? " · primeiro uso " + data(c.usadoEm) : " · validade para o primeiro uso " + data(c.expira));
+        var usadas = typeof c.aparelhos === "number" ? c.aparelhos : (c.usado ? 1 : 0);
+        var limite = typeof c.limite === "number" ? c.limite : 8;
+        var ultimo = c.ultimoUso || (c.usado ? c.usadoEm : null);
+        var idLimite = "limite-" + esc(c.codigo);
+        var controles = '<div class="ativacoes">' + esc(usadas) + ' de ' + esc(limite) + ' ativações' +
+          (usadas >= limite ? ' · limite atingido' : '') +
+          (ultimo ? '<div class="meta">Último uso do código: ' + data(ultimo) + '</div>' : '') + '</div>' +
+          '<div class="limite" data-grupo-limite="' + esc(c.codigo) + '"><label for="' + idLimite + '">Limite</label>' +
+          '<button class="btn" type="button" data-limite-passo="-1" data-nome="' + esc(c.nome) + '" aria-label="Diminuir limite de ' + esc(c.nome) + '" data-atual="' + esc(limite) + '" ' + (limite <= 1 ? 'disabled' : '') + '>-</button>' +
+          '<input id="' + idLimite + '" type="number" min="1" max="100" step="1" inputmode="numeric" value="' + esc(limite) + '">' +
+          '<button class="btn" type="button" data-limite-passo="1" data-nome="' + esc(c.nome) + '" aria-label="Aumentar limite de ' + esc(c.nome) + '" data-atual="' + esc(limite) + '" ' + (limite >= 100 ? 'disabled' : '') + '>+</button>' +
+          '<button class="btn" type="button" data-limite-salvar="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">Salvar limite</button></div>';
         var botao = c.revogado ? "" : '<button class="btn perigo" data-codigo="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">Bloquear</button>';
         var expirado = !c.usado && c.expira <= j.agora;
         var detalhe = "";
         if (c.revogado) {
-          if (c.usado) detalhe = "Ao reativar, o acesso volta no mesmo aparelho.";
-          else if (expirado) { st = "Bloqueado e expirado"; detalhe = "O prazo para usar este código terminou. Ao reativar, ele terá mais 24 horas para ser usado."; }
-          else detalhe = "Ao reativar, o código poderá ser usado até o prazo original.";
+          if (c.usado) detalhe = "Ao reativar, o acesso volta em todos os aparelhos, com o mesmo código.";
+          else if (expirado) { st = "Bloqueado"; detalhe = "O prazo para o primeiro uso terminou. Ao reativar, a pessoa terá mais 24 horas para o primeiro uso."; }
+          else detalhe = "Ao reativar, o código poderá ser usado pela primeira vez até o prazo original.";
         }
-        if (c.revogado || cls === "") {
+        if (c.revogado || (!c.usado && expirado)) {
           removiveis.push(c.codigo);
           var reativar = c.revogado ? '<button class="btn reativar" type="button" data-reativar="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '" data-usado="' + (c.usado ? "1" : "0") + '" data-expira="' + esc(c.expira) + '">Reativar</button>' : "";
           botao = '<span class="btns">' + reativar + '<button class="lixo" type="button" title="Excluir do histórico" aria-label="Excluir ' + esc(c.nome) + ' do histórico" data-excluir="' + esc(c.codigo) + '" data-nome="' + esc(c.nome) + '">' + LIXO + '</button></span>';
         }
-        return '<div class="linha"><div><b>' + esc(c.nome) + '</b> <span class="st ' + cls + '">' + st + '</span><div class="meta">' + meta + '</div>' + (detalhe ? '<div class="sec">' + detalhe + '</div>' : '') + '</div>' + botao + '</div>';
+        return '<div class="linha"><div><b>' + esc(c.nome) + '</b> <span class="st ' + cls + '">' + st + '</span><div class="meta">' + meta + '</div>' + controles + (detalhe ? '<div class="sec">' + detalhe + '</div>' : '') + '</div>' + botao + '</div>';
       }).join("");
       $("limpar").classList.toggle("oculto", !removiveis.length);
     }).catch(function (err) { $("erro-lista").textContent = err.message; });
@@ -218,24 +244,40 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
     excluir(removiveis.slice(), $("limpar"));
   };
   $("lista").onclick = function (e) {
+    var l = e.target.closest("button[data-limite-passo],button[data-limite-salvar]");
+    if (l) {
+      var grupo = l.closest("[data-grupo-limite]");
+      var n = l.dataset.limitePasso ? Number(l.dataset.atual) + Number(l.dataset.limitePasso) : Number(grupo.querySelector("input").value);
+      $("erro-lista").textContent = ""; $("aviso-lista").textContent = "";
+      if (!Number.isInteger(n) || n < 1 || n > 100) { $("erro-lista").textContent = "O limite deve ser um número inteiro de 1 a 100."; return; }
+      grupo.querySelectorAll("button,input").forEach(function (x) { x.disabled = true; });
+      var nome = l.dataset.nome;
+      api("POST", "/admin/limit", { code: grupo.dataset.grupoLimite, limite: n }).then(function () {
+        $("aviso-lista").textContent = "Limite de " + nome + " alterado para " + n + (n === 1 ? " ativação." : " ativações.");
+        return carregar();
+      }).catch(function (err) {
+        return Promise.resolve(carregar()).then(function () { $("erro-lista").textContent = err.message; });
+      });
+      return;
+    }
     var x = e.target.closest("button[data-excluir]");
     if (x) { if (confirm("Excluir permanentemente o código de " + x.dataset.nome + " do histórico? Depois disso, não será possível reativá-lo pelo painel. A exclusão não reativa o acesso.")) excluir([x.dataset.excluir], x); return; }
     var r = e.target.closest("button[data-reativar]");
     if (r) {
       var pedido = { code: r.dataset.reativar };
       var msg;
-      if (r.dataset.usado === "1") msg = "Reativar o acesso de " + r.dataset.nome + "? O app voltará a abrir no mesmo aparelho, sem precisar de outro código.";
+      if (r.dataset.usado === "1") msg = "Reativar o acesso de " + r.dataset.nome + "? O acesso voltará em todos os aparelhos e aplicativos, com o mesmo código.";
       else if (Number(r.dataset.expira) <= Date.now()) {
         pedido.novaValidadeHoras = 24;
-        msg = "O código de " + r.dataset.nome + " expirou antes de ser usado. Reativar o mesmo código com uma nova validade de 24 horas?";
-      } else msg = "Reativar o código de " + r.dataset.nome + "? Ele poderá ser usado até " + data(Number(r.dataset.expira)) + ".";
+        msg = "O código de " + r.dataset.nome + " expirou antes do primeiro uso. Reativar o mesmo código com 24 horas para o primeiro uso?";
+      } else msg = "Reativar o código de " + r.dataset.nome + "? Ele poderá ser usado pela primeira vez até " + data(Number(r.dataset.expira)) + ".";
       if (!confirm(msg)) return;
       r.disabled = true;
       $("erro-lista").textContent = "";
       $("aviso-lista").textContent = "";
       api("POST", "/admin/reactivate", pedido).then(function (res) {
         $("aviso-lista").textContent = res.usado ? "Acesso de " + res.nome + " reativado." :
-          "Código de " + res.nome + " reativado. Ele pode ser usado até " + data(res.expira) + ".";
+          "Código de " + res.nome + " reativado. Validade para o primeiro uso: até " + data(res.expira) + ".";
         carregar();
       }).catch(function (err) {
         // Atualiza a lista para mostrar o estado atual, por exemplo se o código expirou enquanto o painel estava aberto.
@@ -244,7 +286,7 @@ input:focus,select:focus{outline:none;border-color:var(--champ)}
       return;
     }
     var b = e.target.closest("button[data-codigo]"); if (!b) return;
-    if (!confirm("Bloquear o acesso de " + b.dataset.nome + "? O app deixará de abrir no aparelho dele(a). Você poderá reativar este código depois.")) return;
+    if (!confirm("Bloquear o acesso de " + b.dataset.nome + "? O acesso será bloqueado em todos os aparelhos e aplicativos dessa pessoa, inclusive no site. Você poderá reativar este código depois.")) return;
     b.disabled = true;
     $("aviso-lista").textContent = "";
     api("POST", "/admin/revoke", { code: b.dataset.codigo }).then(carregar).catch(function (err) { $("erro-lista").textContent = err.message; b.disabled = false; });
