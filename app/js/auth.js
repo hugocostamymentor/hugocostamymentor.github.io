@@ -10,7 +10,7 @@
   var configurado = /^https?:\/\//.test(URL_W) && URL_W.indexOf("COLE-AQUI") < 0;
   var K_TOKEN = "mm_token", K_BLOQUEADO = "mm_token_bloqueado", K_DEV = "mm_device_id", K_OK = "mm_ultimo_ok", K_NOME = "mm_nome";
   var GRACA_MS = 7 * 24 * 3600 * 1000;
-  var fb = null, ouvinte = null;
+  var fb = null, ouvinte = null, recebidoInicial = false;
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function deviceId() {
@@ -52,6 +52,10 @@
     motivo: "",
     /* cb(usuario|null) */
     observar: function (cb) {
+      if (self.MMAcesso && self.MMAcesso.pronto && !recebidoInicial) {
+        self.MMAcesso.pronto.then(function () { recebidoInicial = true; MMAuth.observar(cb); });
+        return;
+      }
       ouvinte = cb;
       var token = ls(K_TOKEN);
       if (!token) {
