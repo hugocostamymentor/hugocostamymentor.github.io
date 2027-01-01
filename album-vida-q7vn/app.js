@@ -1165,7 +1165,7 @@ async function mostrarQuadro(){
  else if(q.t==="numeros"){h='<div class="st-bloco"><p class="lab">'+esc(P.sub)+'</p><h2>O que você viveu</h2><div class="st-nums"><div><b>'+R.n+'</b><span>'+(R.n===1?"momento":"momentos")+'</span></div><div><b>'+R.dias+'</b><span>'+(R.dias===1?"dia registrado":"dias registrados")+'</span></div><div><b>'+R.fotos.length+'</b><span>'+(R.fotos.length===1?"foto":"fotos")+'</span></div></div>';
   if(R.meses.length&&RET.tipo!=="mes")h+='<p class="st-li"><b>Meses com mais registros:</b><br>'+R.meses.slice(0,3).map(x=>cap(MESES[x.m])+" de "+x.a+" ("+x.n+")").join("<br>")+'</p>';
   h+='</div>'}
- else if(q.t==="colagem"){const n=q.fotos.length;h='<div class="st-bloco col"><p class="lab">Suas fotos</p><div class="colg c'+n+'">';for(const f of q.fotos)h+=await imgTag(f);h+='</div></div>'}
+ else if(q.t==="colagem"){const n=q.fotos.length;const mol=visual().moldura;h='<div class="st-bloco col"><p class="lab">Suas fotos</p><div class="colg c'+n+' mol-'+mol+'">';for(const f of q.fotos){const im=await imgTag(f);h+=mol==="polaroid"?'<span class="pol"><span class="pol-in">'+im+'</span></span>':im}h+='</div></div>'}
  else if(q.t==="frase"){h='<div class="st-bloco frase"><p class="lab">'+esc(q.rot)+'</p>'+(q.f.emoji?'<div class="st-em">'+q.f.emoji+'</div>':'')+'<blockquote>“'+esc(q.f.t.length>320?q.f.t.slice(0,317)+"…":q.f.t)+'”</blockquote><p class="st-dt">'+esc(cap(dataLonga(q.f.data)))+'</p></div>'}
  else if(q.t==="lista"){h='<div class="st-bloco lista"><div class="st-em">'+q.emoji+'</div><h2>'+esc(q.rot)+'</h2>'+q.itens.map(x=>'<p class="st-item">“'+esc(x.t.length>180?x.t.slice(0,177)+"…":x.t)+'”<span>'+brD(x.data)+'</span></p>').join("")+'</div>'}
  else if(q.t==="metas_ok"||q.t==="metas_depois"){const ok=q.t==="metas_ok",r=R.rm;let fotos=[];
@@ -1218,8 +1218,8 @@ async function desenharFig(x,id,X,Y,S,rot){const im=await carregarFig(id);if(!im
 function retangulo(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)}
 async function desenharColagem(x,fotos,X,Y,W,H,figs){const mol=visual().moldura;const L=layoutColagem(fotos.length,X,Y,W,H,mol==="polaroid"?26:18);
  for(let i=0;i<L.length;i++){let [a,b,w,h]=L[i];const im=await bitmapFoto(fotos[i]);
-  if(mol==="polaroid"){const pad=Math.max(10,Math.min(w,h)*0.045),pb=pad*3.2;x.save();x.translate(a+w/2,b+h/2);x.rotate((i%2?-1.2:1.2)*Math.PI/180);x.shadowColor="rgba(23,20,15,.22)";x.shadowBlur=16;x.shadowOffsetY=6;x.fillStyle="#FFFDF8";x.fillRect(-w/2,-h/2,w,h);x.shadowColor="transparent";
-   cobrir(x,im,-w/2+pad,-h/2+pad,w-2*pad,h-pad-pb);x.restore()}
+  if(mol==="polaroid"){const cw=Math.min(w,h*72/86),ch=cw*86/72;const lado=cw*5/72,base=cw*19/72;x.save();x.translate(a+w/2,b+h/2);x.rotate((i%2?-1.2:1.2)*Math.PI/180);x.shadowColor="rgba(23,20,15,.22)";x.shadowBlur=16;x.shadowOffsetY=6;x.fillStyle="#F7F4EC";x.fillRect(-cw/2,-ch/2,cw,ch);x.shadowColor="transparent";
+   cobrir(x,im,-cw/2+lado,-ch/2+lado,cw-2*lado,cw-2*lado);x.restore()}
   else if(mol==="arredondada"){x.save();retangulo(x,a,b,w,h,28);x.clip();x.fillStyle="#E2D8C7";x.fillRect(a,b,w,h);cobrir(x,im,a,b,w,h);x.restore();x.strokeStyle="rgba(168,134,85,.55)";x.lineWidth=3;retangulo(x,a,b,w,h,28);x.stroke()}
   else{x.fillStyle="#E2D8C7";x.fillRect(a,b,w,h);cobrir(x,im,a,b,w,h);x.strokeStyle="rgba(168,134,85,.55)";x.lineWidth=3;x.strokeRect(a,b,w,h)}
   if(im&&im.close)im.close()}
