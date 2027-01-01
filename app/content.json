@@ -29,7 +29,8 @@
         "arquivo": "testes/perfil-familiar.html",
         "tempo": "20 min",
         "novo": true,
-        "publicado": "2027-01-01"
+        "publicado": "2027-01-01",
+        "adicionado": "2027-01-01"
       },
       {
         "id": "planos-em-ramos",
@@ -41,7 +42,8 @@
         "paginaInteira": true,
         "semWa": true,
         "novo": true,
-        "publicado": "2026-12-30"
+        "publicado": "2026-12-30",
+        "adicionado": "2026-12-30"
       },
       {
         "id": "tempo-da-tarefa",
@@ -53,7 +55,8 @@
         "paginaInteira": true,
         "semWa": true,
         "novo": true,
-        "publicado": "2026-12-30"
+        "publicado": "2026-12-30",
+        "adicionado": "2026-12-30"
       },
       {
         "id": "pensamento-em-arvore",
@@ -64,7 +67,8 @@
         "arquivo": "testes/pensamento-em-arvore.html",
         "tempo": "10 min",
         "novo": true,
-        "publicado": "2026-12-23"
+        "publicado": "2026-12-23",
+        "adicionado": "2026-12-23"
       },
       {
         "id": "mapa-convidados-fim-de-ano",
@@ -75,7 +79,8 @@
         "arquivo": "testes/mapa-convidados-fim-de-ano.html",
         "tempo": "10 min",
         "novo": true,
-        "publicado": "2026-12-22"
+        "publicado": "2026-12-22",
+        "adicionado": "2026-12-22"
       },
       {
         "id": "autoconhecimento",
@@ -86,7 +91,8 @@
         "arquivo": "testes/autoconhecimento.html",
         "tempo": "20 min",
         "novo": true,
-        "publicado": "2026-11-30"
+        "publicado": "2026-11-30",
+        "adicionado": "2026-11-30"
       },
       {
         "id": "posicionamento",
@@ -97,7 +103,8 @@
         "arquivo": "testes/posicionamento.html",
         "tempo": "9 min",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "teoria-amor",
@@ -108,7 +115,8 @@
         "arquivo": "testes/teoria-amor.html",
         "tempo": "10 min",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "relacao",
@@ -119,7 +127,8 @@
         "arquivo": "testes/relacao.html",
         "tempo": "8 min",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "medo",
@@ -130,7 +139,8 @@
         "arquivo": "testes/medo.html",
         "tempo": "8 min",
         "novo": true,
-        "publicado": "2026-11-10"
+        "publicado": "2026-11-10",
+        "adicionado": "2026-11-10"
       },
       {
         "id": "romantismo",
@@ -141,7 +151,8 @@
         "arquivo": "testes/romantismo.html",
         "tempo": "10 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "parametros",
@@ -151,7 +162,8 @@
         "tipo": "teste",
         "arquivo": "testes/parametros.html",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "ansiedade",
@@ -162,7 +174,8 @@
         "arquivo": "testes/ansiedade.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "apego",
@@ -173,7 +186,8 @@
         "arquivo": "testes/apego.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "autoestima",
@@ -184,7 +198,8 @@
         "arquivo": "testes/autoestima.html",
         "tempo": "6 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "autossabotagem",
@@ -195,7 +210,8 @@
         "arquivo": "testes/autossabotagem.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "burnout",
@@ -206,7 +222,8 @@
         "arquivo": "testes/burnout.html",
         "tempo": "8 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "ciume",
@@ -217,7 +234,8 @@
         "arquivo": "testes/ciume.html",
         "tempo": "6 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "comunicacao-conflito",
@@ -228,7 +246,8 @@
         "arquivo": "testes/comunicacao-conflito.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "crencas-limitantes",
@@ -239,7 +258,8 @@
         "arquivo": "testes/crencas-limitantes.html",
         "tempo": "6 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "esquemas",
@@ -250,7 +270,8 @@
         "arquivo": "testes/esquemas.html",
         "tempo": "8 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "linguagens-cuidado",
@@ -261,7 +282,8 @@
         "arquivo": "testes/linguagens-cuidado.html",
         "tempo": "6 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "missao-proposito",
@@ -272,7 +294,8 @@
         "arquivo": "testes/missao-proposito.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "regulacao-emocional",
@@ -283,7 +306,8 @@
         "arquivo": "testes/regulacao-emocional.html",
         "tempo": "7 min",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       }
     ],
     "guias": [
@@ -295,7 +319,8 @@
         "tipo": "pdf",
         "arquivo": "guias/EducacaoFinanceira_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-12-14"
+        "publicado": "2026-12-14",
+        "adicionado": "2026-12-14"
       },
       {
         "id": "dificil-sair-relacionamento-ruim",
@@ -305,7 +330,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Por que é tão difícil sair de um relacionamento ruim.pdf",
         "novo": true,
-        "publicado": "2026-11-23"
+        "publicado": "2026-11-23",
+        "adicionado": "2026-11-23"
       },
       {
         "id": "live-evolucao-pessoal-romantismo",
@@ -315,7 +341,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Evolucao_Pessoal_Romantismo_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-evolucao-forma-facil-dolorosa",
@@ -325,7 +352,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Evolucao_Forma_Facil_Dolorosa_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-formas-evolucao-bolhas",
@@ -335,7 +363,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Formas_Evolucao_Bolhas_Sociais_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-dissonancia-cognitiva",
@@ -345,7 +374,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Dissonancia_Cognitiva_Manipulacao_Romantismo_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-moralidade-lealdade",
@@ -355,7 +385,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Moralidade_e_Lealdade_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-relacionamento-saudavel",
@@ -365,7 +396,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Relacionamento_Saudavel_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-conquistar-encantar",
@@ -375,7 +407,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Conquistar_e_Encantar_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "live-neuroplasticidade-linguagens-sexuais",
@@ -385,7 +418,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Neuroplasticidade_e_Linguagens_Sexuais_CNS_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-16"
+        "publicado": "2026-11-16",
+        "adicionado": "2026-11-16"
       },
       {
         "id": "sete-pilares-guia",
@@ -395,7 +429,8 @@
         "tipo": "pdf",
         "arquivo": "guias/SetePilares_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "conversar-guia",
@@ -405,7 +440,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Conversar_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "medo-guia",
@@ -415,7 +451,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Medo_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "autorresponsabilidade-guia",
@@ -425,7 +462,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Autorresponsabilidade_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-12"
+        "publicado": "2026-11-12",
+        "adicionado": "2026-11-12"
       },
       {
         "id": "mudar-padrao-guia",
@@ -435,7 +473,8 @@
         "tipo": "pdf",
         "arquivo": "guias/MudarPadrao_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-11"
+        "publicado": "2026-11-11",
+        "adicionado": "2026-11-11"
       },
       {
         "id": "forca-emocional-guia",
@@ -445,7 +484,8 @@
         "tipo": "pdf",
         "arquivo": "guias/ForcaEmocional_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-09"
       },
       {
         "id": "gatilhos-crencas-guia",
@@ -455,7 +495,8 @@
         "tipo": "pdf",
         "arquivo": "guias/GatilhosCrencas_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-09"
       },
       {
         "id": "quem-voce-e-guia",
@@ -465,7 +506,8 @@
         "tipo": "pdf",
         "arquivo": "guias/QuemVoceE_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-09"
       },
       {
         "id": "disciplina-motivacao-guia",
@@ -475,7 +517,8 @@
         "tipo": "pdf",
         "arquivo": "guias/DisciplinaMotivacao_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-09"
       },
       {
         "id": "posicionamento-guia",
@@ -485,7 +528,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Posicionamento_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-05"
+        "publicado": "2026-11-05",
+        "adicionado": "2026-11-05"
       },
       {
         "id": "romantismo-guia",
@@ -495,7 +539,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Romantismo_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "parametros-guia",
@@ -505,7 +550,8 @@
         "tipo": "pdf",
         "arquivo": "guias/Parametros_Guia_MyMentor.pdf",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       }
     ],
     "jogos": [
@@ -517,7 +563,8 @@
         "tipo": "jogo",
         "arquivo": "jogos/caminho_a_dois.html",
         "novo": true,
-        "publicado": "2026-11-18"
+        "publicado": "2026-11-18",
+        "adicionado": "2026-11-18"
       },
       {
         "id": "ramificacao-da-vida-jogo",
@@ -527,7 +574,8 @@
         "tipo": "jogo",
         "arquivo": "jogos/ramificacao_da_vida.html",
         "novo": true,
-        "publicado": "2026-11-17"
+        "publicado": "2026-11-17",
+        "adicionado": "2026-11-17"
       },
       {
         "id": "entre-nos-jogo",
@@ -537,7 +585,8 @@
         "tipo": "jogo",
         "arquivo": "jogos/jogo_relacionamentos.html",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-09"
       },
       {
         "id": "sete-pilares-casal-jogo",
@@ -547,7 +596,8 @@
         "tipo": "jogo",
         "arquivo": "jogos/jogo_casal.html",
         "novo": true,
-        "publicado": "2026-11-09"
+        "publicado": "2026-11-09",
+        "adicionado": "2026-11-10"
       }
     ],
     "audios": [],
@@ -561,7 +611,8 @@
         "url": "https://youtu.be/qEl2NoMdEFU",
         "capa": "assets/thumbs/qEl2NoMdEFU.jpg",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "yt-V0T4WCDQNic",
@@ -572,7 +623,8 @@
         "url": "https://youtu.be/V0T4WCDQNic",
         "capa": "assets/thumbs/V0T4WCDQNic.jpg",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       },
       {
         "id": "yt-As622_zJZ94",
@@ -583,7 +635,8 @@
         "url": "https://youtu.be/As622_zJZ94",
         "capa": "assets/thumbs/As622_zJZ94.jpg",
         "novo": true,
-        "publicado": "2026-11-02"
+        "publicado": "2026-11-02",
+        "adicionado": "2026-11-02"
       }
     ],
     "novidades": [
@@ -767,7 +820,8 @@
         "tipo": "ferramenta",
         "arquivo": "financeiro/levantamento.html",
         "novo": true,
-        "publicado": "2026-12-14"
+        "publicado": "2026-12-14",
+        "adicionado": "2026-12-14"
       },
       {
         "id": "investimentos-seguros",
@@ -777,7 +831,8 @@
         "tipo": "ferramenta",
         "arquivo": "financeiro/investimentos.html",
         "novo": true,
-        "publicado": "2026-12-14"
+        "publicado": "2026-12-14",
+        "adicionado": "2026-12-14"
       },
       {
         "id": "carteira-financeira",
@@ -788,7 +843,8 @@
         "arquivo": "../r/7866f0dd/",
         "semWa": true,
         "novo": true,
-        "publicado": "2026-12-14"
+        "publicado": "2026-12-14",
+        "adicionado": "2026-12-14"
       }
     ]
   },
