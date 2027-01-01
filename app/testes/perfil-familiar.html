@@ -162,6 +162,15 @@ blockquote div{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.5
 .open-none input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--ox)}
 textarea[data-open]:disabled{background:var(--paper);color:#655E53;cursor:pointer;pointer-events:none}
 .open-box.off{cursor:pointer}
+
+.genderpick{border:0;padding:0;margin:0 0 20px}
+.genderpick legend{font-weight:600;margin-bottom:7px;padding:0}
+.genderopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.genderopt{display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);cursor:pointer;font-weight:500}
+.genderopt input{width:18px;height:18px;margin:0;accent-color:var(--ox);flex:none}
+.genderopt.on{background:#F6ECE6;border-color:var(--ox)}
+.genderopt:has(input:focus-visible){outline:3px solid var(--ox);outline-offset:2px}
+.genderopts .genderopt:last-child{grid-column:1 / -1}
 </style>
 </head>
 <body>
@@ -178,7 +187,7 @@ function D(id,name,short,intro,items,bands){
 D("emo","Intensidade das reações ao estresse","Estresse",
 "Pense nos momentos em que algo sai do esperado ou em que as tarefas se acumulam.",
 [
-"Quando um imprevisto muda os planos do dia, [e] fica visivelmente {irritado|irritada}, {preocupado|preocupada} ou {abatido|abatida}.",
+"Quando um imprevisto muda os planos do dia, [e] fica visivelmente {irritado|irritada|com irritação}, {preocupado|preocupada|com preocupação} ou {abatido|abatida|com abatimento}.",
 "Um contratempo pequeno, como uma mensagem sem resposta, costuma ocupar a atenção [dele] por várias horas.",
 "Mesmo depois de resolver um problema, [e] continua falando dele ou demonstra tensão por algum tempo.",
 "Sob pressão, [e] reage na hora e só mais tarde revê o que disse ou fez.",
@@ -191,15 +200,15 @@ D("emo","Intensidade das reações ao estresse","Estresse",
 "Ter tempo para resolver os problemas no próprio ritmo, sem pressão para demonstrar o que sente.",
 "A calma [dele] diante de um problema pode ser lida por você como desinteresse, especialmente quando esse mesmo problema mexe muito com você.",
 "Diga com clareza se você quer apenas desabafar ou se precisa de ajuda para resolver algo. Pergunte como foi o dia [dele], sem exigir detalhes.",
-"Evite insistir para que [e] demonstre emoção na hora ou concluir que [e] não se importa por estar {calmo|calma}.",
+"Evite insistir para que [e] demonstre emoção na hora ou concluir que [e] não se importa por estar {calmo|calma|em calma}.",
 "Em um momento tranquilo, escolha uma situação recente e pergunte como [e] lidou com ela. Ouça a resposta até o fim."],
 ["Reações que variam conforme a situação",
 "Suas respostas mostram que [e] alterna momentos de calma com outros em que o estresse aparece mais. É provável que o cansaço, o acúmulo de tarefas e o tipo de problema influenciem a forma como [e] reage em cada dia.",
 "Poder contar com a família nos dias mais pesados e manter o próprio jeito de lidar com as dificuldades.",
-"Um assunto delicado pode virar discussão se for trazido em um dia em que [e] já está {sobrecarregado|sobrecarregada}.",
+"Um assunto delicado pode virar discussão se for trazido em um dia em que [e] já está {sobrecarregado|sobrecarregada|com sobrecarga}.",
 "Antes de puxar uma conversa importante, pergunte se aquele momento está bom. Se notar tensão, combinem um horário para retomá-la.",
 "Evite supor que qualquer imprevisto tira a tranquilidade [dele], ou que nada chega a afetar o humor [dele].",
-"Observe durante a semana em quais horários [e] parece mais {tranquilo|tranquila} e reserve um deles para uma conversa."],
+"Observe durante a semana em quais horários [e] parece mais {tranquilo|tranquila|em paz} e reserve um deles para uma conversa."],
 ["Emoções intensas diante de imprevistos",
 "Pelo seu relato, quando algo dá errado, [e] costuma demonstrar tensão com intensidade e pode levar um tempo para voltar ao ritmo normal. Em dias difíceis, essa tensão pode acabar influenciando as conversas de vocês. Essa intensidade também pode indicar o quanto [e] se envolve com aquilo que considera importante.",
 "Ter tempo para se acalmar e sentir que a preocupação [dele] foi levada a sério.",
@@ -235,7 +244,7 @@ D("ctrl","Necessidade de controle e ordem","Controle e ordem",
 "Evite mudar planos importantes sem avisar ou, no outro extremo, decidir tudo por conta própria.",
 "Em uma tarefa compartilhada, pergunte como [e] prefere dividir o trabalho e proponha que cada um escolha o próprio método."],
 ["Preferência por planejamento e organização",
-"Pelo que você relata, [e] dá muita importância a saber o que vai acontecer e a manter as coisas organizadas. Planejar parece ser uma forma de se sentir {seguro|segura} e, em algumas situações, de cuidar da família. Para quem está ao lado, porém, esse cuidado pode às vezes parecer cobrança.",
+"Pelo que você relata, [e] dá muita importância a saber o que vai acontecer e a manter as coisas organizadas. Planejar parece ser uma forma de se sentir {seguro|segura|em segurança} e, em algumas situações, de cuidar da família. Para quem está ao lado, porém, esse cuidado pode às vezes parecer cobrança.",
 "Ter previsibilidade, receber avisos sobre mudanças e poder confiar que os combinados serão cumpridos.",
 "Mudanças de última hora, objetos fora do lugar e tarefas feitas de maneira diferente podem gerar tensão.",
 "Apresente os detalhes principais com antecedência. Ao propor outro jeito de fazer algo, explique o motivo e mostre como o plano vai se manter.",
@@ -269,7 +278,7 @@ D("crit","Sensibilidade a críticas e rejeição","Críticas e rejeição",
 "Evite generalizações como “você sempre faz isso” ou “você nunca me escuta”.",
 "Antes de dar uma sugestão, reconheça algo concreto que [e] fez bem e apresente a sugestão como um pedido seu."],
 ["Grande atenção ao tom das palavras",
-"O que você observa sugere que [e] fica bastante {atento|atenta} à maneira como as pessoas se dirigem [a]. Uma crítica ou uma resposta breve pode ser sentida como afastamento. Isso pode mostrar o quanto [e] valoriza o lugar que ocupa na relação com você.",
+"O que você observa sugere que [e] {fica bastante atento|fica bastante atenta|presta bastante atenção} à maneira como as pessoas se dirigem [a]. Uma crítica ou uma resposta breve pode ser sentida como afastamento. Isso pode mostrar o quanto [e] valoriza o lugar que ocupa na relação com você.",
 "Sentir que continua fazendo parte da família e que uma discordância não diminui o afeto entre vocês.",
 "Correções em público, ironia e silêncios sem explicação tendem a despertar mágoa ou justificativas.",
 "Comece pela relação entre vocês e só depois fale do problema. Use a primeira pessoa: “Eu fico desconfortável quando isso acontece e gostaria de combinar outra forma.”",
@@ -289,14 +298,14 @@ D("afe","Demonstração de afeto por palavras e gestos","Demonstração de afeto
 ],
 [
 ["Afeto demonstrado com discrição",
-"Pelo que você observa, [e] é {reservado|reservada} nas demonstrações explícitas de carinho. Isso não permite concluir que [e] sente menos afeto. Pode ser que [e] expresse cuidado de outras maneiras, como ajudando em tarefas, mantendo presença ou respeitando o seu espaço.",
-"Poder demonstrar cuidado do próprio jeito, sem se sentir {obrigado|obrigada} a usar palavras ou gestos com os quais não se sente à vontade.",
+"Pelo que você observa, [e] {é reservado|é reservada|demonstra reserva} nas demonstrações explícitas de carinho. Isso não permite concluir que [e] sente menos afeto. Pode ser que [e] expresse cuidado de outras maneiras, como ajudando em tarefas, mantendo presença ou respeitando o seu espaço.",
+"Poder demonstrar cuidado do próprio jeito, sem se sentir {obrigado|obrigada|na obrigação} a usar palavras ou gestos com os quais não se sente à vontade.",
 "A diferença entre as formas de demonstrar carinho pode fazer com que você sinta falta de carinho, sobretudo se você costuma esperar palavras e abraços.",
 "Use gestos simples e compatíveis com o costume de vocês. Se quiser mais demonstrações, faça um pedido carinhoso, sem transformar a conversa em cobrança.",
 "Evite fazer comparações com outros familiares ou usar frases como “você nunca demonstra que gosta de mim”.",
 "Observe nesta semana uma atitude prática de cuidado [dele] e agradeça por ela de forma específica."],
 ["Afeto demonstrado em momentos escolhidos",
-"Suas respostas mostram que [e] demonstra carinho em algumas ocasiões e, em outras, é mais {discreto|discreta}. A intimidade de um momento a dois, a data ou a disposição do dia podem influenciar essas manifestações.",
+"Suas respostas mostram que [e] demonstra carinho em algumas ocasiões e, em outras, {é mais discreto|é mais discreta|demonstra mais discrição}. A intimidade de um momento a dois, a data ou a disposição do dia podem influenciar essas manifestações.",
 "Trocas de carinho espontâneas, respeitando o ritmo e a forma de expressão [dele].",
 "Pode surgir frustração quando você espera carinho e [e] responde oferecendo ajuda prática, ou o contrário.",
 "Diga de maneira simples quais gestos fazem bem a você e pergunte quais atitudes mostram [a] que [e] é importante.",
@@ -341,7 +350,7 @@ D("com","Comunicação direta","Comunicação direta",
 "Respostas claras, sem precisar adivinhar intenções, e liberdade para expressar opiniões diferentes.",
 "Pode haver atrito quando a objetividade [dele] encontra um momento em que você espera mais delicadeza, ou quando você responde de forma evasiva.",
 "Vá ao ponto principal logo no início e depois explique os detalhes. Se o tom incomodar, diga isso também de forma direta e respeitosa.",
-"Evite dar voltas para não desagradar ou esperar que [e] perceba {sozinho|sozinha} um descontentamento seu.",
+"Evite dar voltas para não desagradar ou esperar que [e] perceba {sozinho|sozinha|por conta própria} um descontentamento seu.",
 "Escolha um pedido pequeno e faça esse pedido em uma ou duas frases, dizendo exatamente do que você precisa."]
 ]);
 
@@ -405,7 +414,7 @@ D("abe","Abertura a mudanças e novas ideias","Abertura a mudanças",
 "Evite apresentar uma decisão já tomada quando o assunto também diz respeito [a].",
 "Pergunte se há algo na rotina que [e] gostaria de mudar e escolha junto [com] um ajuste pequeno para experimentar."],
 ["Curiosidade e disposição para mudanças",
-"Pelo seu relato, [e] costuma receber novidades com curiosidade e está {disposto|disposta} a rever hábitos e opiniões. Essa abertura pode tornar a convivência mais leve em momentos de mudança e criar oportunidades para vocês aprenderem coisas juntos.",
+"Pelo seu relato, [e] costuma receber novidades com curiosidade e está {disposto|disposta|com disposição} a rever hábitos e opiniões. Essa abertura pode tornar a convivência mais leve em momentos de mudança e criar oportunidades para vocês aprenderem coisas juntos.",
 "Ter espaço para experimentar ideias, conversar sobre assuntos variados e rever decisões.",
 "O entusiasmo [dele] por mudanças pode causar atrito se você precisar de mais tempo ou de mais estabilidade.",
 "Traga ideias e também explique quando uma mudança afeta a sua rotina. Combinem como vocês vão avaliar se a experiência funcionou.",
@@ -450,7 +459,7 @@ D("dev","Senso de dever, regras e tradição","Dever e tradição",
 D("aut","Necessidade de autonomia e espaço","Autonomia e espaço",
 "Observe como [e] distribui o tempo entre a convivência com a família e os momentos reservados para si.",
 [
-"Depois de passar muito tempo com outras pessoas, [e] procura ficar algum tempo {sozinho|sozinha}.",
+"Depois de passar muito tempo com outras pessoas, [e] procura ficar algum tempo {sozinho|sozinha|a sós}.",
 "[E] toma decisões pessoais sem contar todos os detalhes à família.",
 "[E] demonstra desconforto quando perguntam repetidamente onde esteve ou com quem estava.",
 "Quando tem um problema, [e] tenta resolvê-lo por conta própria antes de pedir ajuda.",
@@ -459,7 +468,7 @@ D("aut","Necessidade de autonomia e espaço","Autonomia e espaço",
 ],
 [
 ["Preferência por proximidade e convivência",
-"Pelo que você observa, [e] gosta de estar perto da família e de compartilhar o que acontece na própria vida. A convivência frequente parece contribuir para que [e] se sinta {ligado|ligada} às pessoas queridas. Isso pode ser muito bom para vocês, desde que ambos tenham espaço para respirar.",
+"Pelo que você observa, [e] gosta de estar perto da família e de compartilhar o que acontece na própria vida. A convivência frequente parece contribuir para que [e] se sinta {ligado às|ligada às|em conexão com as} pessoas queridas. Isso pode ser muito bom para vocês, desde que ambos tenham espaço para respirar.",
 "Manter contato regular, participar das decisões compartilhadas e sentir que faz parte da sua vida.",
 "Quando você diminui o contato sem explicar, [e] pode sentir falta da sua presença e insistir em se aproximar.",
 "Compartilhe [com] as coisas importantes. Quando precisar de tempo para você, explique que não se trata de rejeição e combine quando voltarão a se falar.",
@@ -572,7 +581,7 @@ const CONTEXT = {
   scene:"Você propõe uma mudança em um combinado da família, como o horário de uma atividade ou a divisão de uma tarefa.",
   ask:"Quando você estabelece um limite ou faz uma orientação, [e] conversa com você sobre o que achou, mesmo que discorde.",
   tip:"Adapte a conversa à idade [dele]. Pergunte como [e] vê a situação antes de apresentar a sua orientação, e mantenha claros os limites que forem necessários.",
-  reflect:"Observe se a maneira como você pede ou orienta está adequada à fase atual dessa pessoa e ao espaço de que ela precisa para aprender ou decidir."
+  reflect:"Observe se a maneira como você pede ou orienta está adequada à fase atual dessa pessoa e ao espaço de que [e] precisa para aprender ou decidir."
  },
  afinidade:{
   intro:"Nas relações com familiares por casamento ou união, os costumes de cada família podem ser diferentes. Isso nem sempre aparece de forma explícita.",
@@ -583,7 +592,7 @@ const CONTEXT = {
  },
  avos:{
   intro:"Entre avós e netos, costuma haver lembranças e costumes que ajudam a manter o vínculo, além de diferenças entre gerações.",
-  scene:"Você começa a contar sobre um costume novo, diferente daqueles com que [e] está {acostumado|acostumada}.",
+  scene:"Você começa a contar sobre um costume novo, diferente daqueles com que [e] {está acostumado|está acostumada|tem familiaridade}.",
   ask:"[E] demonstra interesse pelo que você vive hoje, mesmo quando a sua rotina é muito diferente da rotina [dele].",
   tip:"Convide essa pessoa para contar como era um costume antigo da família e, depois, compartilhe algo do seu presente, se houver abertura.",
   reflect:"Observe quanto da sua paciência e da sua escuta muda quando vocês falam de assuntos em que as gerações pensam de formas diferentes."
@@ -612,11 +621,11 @@ const SITS = [
   ["Demonstra irritação, eleva a voz ou reclama com quem está perto.","Quando algo dá errado, a primeira reação [dele] pode ser de irritação. Esperar a tensão baixar tende a facilitar a conversa que vem depois."],
   ["Pergunta ou tenta descobrir quem causou o problema.","Diante de um erro, [e] costuma querer entender de quem foi a responsabilidade. Separar a explicação do ocorrido da busca por culpados pode diminuir o atrito."]
  ]},
- {id:"s2",t:"Em qual destas situações [e] parece se sentir mais querido?".replace("mais querido?","mais {querido|querida}?"),opts:[
+ {id:"s2",t:"Em qual destas situações [e] parece {se sentir mais querido|se sentir mais querida|sentir mais afeto}?",opts:[
   ["Quando recebe palavras de carinho, elogios ou agradecimentos.","Pelo que você percebe, palavras de carinho e agradecimento são importantes para [e]."],
   ["Quando alguém passa um tempo [com], prestando atenção.","Passar tempo junto e prestar atenção parece ser uma das formas pelas quais [e] mais percebe carinho."],
   ["Quando recebe ajuda prática ou percebe cuidado nas pequenas tarefas.","A ajuda prática e os cuidados da rotina parecem mostrar [a] que [e] é importante para você."],
-  ["Quando é lembrado com presentes, mensagens ou gestos.".replace("é lembrado","é {lembrado|lembrada}"),"[E] parece dar valor a lembranças, presentes e pequenos gestos que mostram que você pensou [em]."],
+  ["Quando {é lembrado|é lembrada|recebe lembranças} com presentes, mensagens ou gestos.","[E] parece dar valor a lembranças, presentes e pequenos gestos que mostram que você pensou [em]."],
   ["Quando respeitam suas escolhas e seu espaço.","Respeitar as escolhas e o espaço [dele] parece ser uma forma importante de demonstrar consideração."]
  ]},
  {id:"s3",t:"Durante uma discussão mais intensa, qual é a reação mais frequente [dele]?",opts:[
@@ -627,7 +636,7 @@ const SITS = [
   ["Cede ou concorda para encerrar a discussão.","Em alguns conflitos, [e] cede para encerrar a discussão. Vale verificar mais tarde, com calma, se [e] realmente concordou com o que foi decidido."]
  ]},
  {id:"s4",t:"",opts:[
-  ["Fica {curioso|curiosa} e quer saber mais detalhes.","Na situação apresentada sobre a relação de vocês, você imagina que [e] demonstraria curiosidade. Aproveite essa abertura para contar mais e ouvir também o ponto de vista [dele]."],
+  ["Fica {curioso|curiosa|com curiosidade} e quer saber mais detalhes.","Na situação apresentada sobre a relação de vocês, você imagina que [e] demonstraria curiosidade. Aproveite essa abertura para contar mais e ouvir também o ponto de vista [dele]."],
   ["Dá conselhos ou sugere como fazer.","Nessa mesma situação, você imagina que [e] ofereceria conselhos. Se não quiser sugestões, pode agradecer e explicar que gostaria apenas de compartilhar o assunto."],
   ["Demonstra resistência ou questiona a ideia.","Nessa mesma situação, você imagina alguma resistência inicial. Apresentar os motivos com antecedência e ouvir as dúvidas [dele] pode facilitar o entendimento."],
   ["Prefere observar primeiro e comenta depois.","Nessa mesma situação, você imagina que [e] preferiria observar antes de comentar. Dê algum tempo e pergunte depois o que [e] achou."],
@@ -655,6 +664,7 @@ const cap = v => v ? v.charAt(0).toUpperCase()+v.slice(1) : v;
 const dateBR = () => new Date().toLocaleDateString('pt-BR');
 
 function sex(){return S.g || (RELS[S.rel] ? RELS[S.rel].g : 'n');}
+function gen(m,f,n){const x=sex();return x==='m'?m:x==='f'?f:n;}
 function ctx(){return CONTEXT[RELS[S.rel] ? RELS[S.rel].group : 'outros'];}
 function T(str){
  const g=sex(), i=g==='m'?0:g==='f'?1:2;
@@ -665,7 +675,7 @@ function T(str){
   a:['a ele','a ela','a essa pessoa'],
   em:['nele','nela','nessa pessoa']
  };
- return String(str??'').replace(/\{([^{}|]+)\|([^{}|]+)(?:\|([^{}|]+))?\}/g,(m,a,b,c)=>i===0?a:i===1?b:(c??b))
+ return String(str??'').replace(/\{([^{}|]+)\|([^{}|]+)(?:\|([^{}|]+))?\}/g,(m,a,b,c)=>gen(a,b,c??b))
  .replace(/\[(e|E|dele|Dele|com|Com|a|em)\]/g,(m,k)=>{
    const low=k.toLowerCase(); const v=p[low][i]; return k[0]===k[0].toUpperCase()?cap(v):v;
  });
@@ -736,6 +746,14 @@ function nav(last){
  return '<div id="error" class="error" role="alert" hidden></div><nav class="nav" aria-label="Navegação do questionário"><button type="button" class="btn ghost" id="back">Voltar</button><button type="button" class="btn" id="next">'+(last?'Ver meu resultado':'Continuar')+'</button></nav>';
 }
 
+function syncPronoun(){
+ const cur=S.g || '';
+ document.querySelectorAll('input[name=pronoun]').forEach(inp=>{
+  inp.checked = !!cur && inp.value===cur;
+  const lab=inp.closest('label');
+  if(lab)lab.classList.toggle('on', inp.checked);
+ });
+}
 function render(){
  const app=$('#app');
  document.body.classList.toggle('result-mode',page===TOTAL);
@@ -750,11 +768,11 @@ function render(){
   '<div class="field"><label for="rel">Qual é a sua relação com essa pessoa?</label><select id="rel" required><option value="">Selecione</option>'+
   Object.entries(RELS).map(([k,r])=>'<option value="'+k+'" '+(S.rel===k?'selected':'')+'>'+esc(r.label)+'</option>').join('')+'</select></div>'+
   '<div class="field"><label for="nick">Como você chama essa pessoa?</label><input id="nick" type="text" maxlength="40" autocomplete="off" required value="'+esc(S.nick)+'" placeholder="Por exemplo: minha mãe, meu irmão, Vó"><small>Pode usar um apelido. Não é necessário escrever o nome verdadeiro.</small></div>'+
-  '<div class="field"><label for="pronoun">Como prefere que as perguntas se refiram a essa pessoa?</label><select id="pronoun"><option value="f">Ela</option><option value="m">Ele</option><option value="n">Essa pessoa</option></select></div>'+
+  '<fieldset class="field genderpick"><legend>Como o texto deve se referir a essa pessoa?</legend><div class="genderopts"><label class="genderopt"><input type="radio" name="pronoun" value="m"><span>Ele</span></label><label class="genderopt"><input type="radio" name="pronoun" value="f"><span>Ela</span></label><label class="genderopt"><input type="radio" name="pronoun" value="n"><span>Prefiro um texto neutro</span></label></div><small>A escolha já vem marcada quando a relação indica isso, e você pode mudar.</small></fieldset>'+
   '<p class="note">Suas respostas ficam apenas nesta tela. Nada é salvo nem enviado automaticamente. Se fechar ou atualizar a página, as respostas serão apagadas. Baixe o PDF ou copie o resumo antes de sair.</p>'+
   '<div id="error" class="error" role="alert" hidden></div><button class="btn full" type="submit">Começar</button></form>'+
   '<p class="disclaimer">Ferramenta autoral de reflexão. Não é um instrumento psicométrico validado e não faz diagnóstico. O resultado mostra a sua percepção sobre essa pessoa.</p>';
-  $('#pronoun').value=sex();
+  syncPronoun();
   return;
  }
  if(page===TOTAL){renderResult();return;}
@@ -983,7 +1001,7 @@ function buildReport(){
  else if(quoteOpen('o1')){
   portrait.push(P('Você descreveu situações que ajudam a colocar esse retrato em contexto:'));
   portrait.push(Q('o1'));
-  portrait.push(P('Ao reler esse exemplo, observe quais comportamentos se repetem e o que pode ter sido específico daquele momento. A mesma pessoa pode agir de um jeito em casa, de outro em encontros com toda a família e de outro quando está cansada.'));
+  portrait.push(P('Ao reler esse exemplo, observe quais comportamentos se repetem e o que pode ter sido específico daquele momento. A mesma pessoa pode agir de um jeito em casa, de outro em encontros com toda a família e de outro quando está {cansado|cansada|com cansaço}.'));
  }
 
  const combos=[];
@@ -1028,12 +1046,10 @@ function buildReport(){
  add('Como essa pessoa parece funcionar',portrait);
 
  const list=(field,arr=selected)=>({k:'ul',items:arr.map(r=>({label:r.d.name,t:T(r.b[field])}))});
- add('O que provavelmente ela precisa'.replace('ela precisa',sex()==='m'?'ele precisa':sex()==='f'?'ela precisa':'essa pessoa precisa'),[
+ add(gen('O que provavelmente ele precisa','O que provavelmente ela precisa','O que provavelmente essa pessoa precisa'),[
   P('Reuni aqui os aspectos mais marcantes das suas respostas. Use estas observações para verificar, nas próximas conversas, se elas fazem sentido para vocês.'),
   list('need')
  ]);
- // Keep the requested section title.
- sections[sections.length-1].title='O que provavelmente ela precisa';
 
  const friction=semConflito?[P(NADA_OP.o2.msg)]:[list('friction')];
  if(temTexto('o2')){
@@ -1050,7 +1066,7 @@ function buildReport(){
   talk.push(Q('o3'));
   talk.push(P('Eu sugiro retomar essa experiência e lembrar o que havia de diferente nela: o momento, o tom de voz, o lugar ou a disposição de cada um. Isso pode servir de referência para a próxima conversa.'));
  }
- add('Como conversar com ela',talk);
+ add(gen('Como conversar com ele','Como conversar com ela','Como conversar com essa pessoa'),talk);
  if(semConflito)add('O que evitar',[P('Como você indicou que não há nada que gere conflito entre vocês, não há desentendimentos para administrar neste momento. Continuem cuidando dessa convivência com o respeito e o carinho que já existem.')]);
  else add('O que evitar',[list('avoid')]);
 
@@ -1427,9 +1443,9 @@ document.addEventListener('change',e=>{
  if(el.dataset.none){setNada(el.dataset.none,el.checked,el.checked);}
  else if(el.id==='rel'){
    S.rel=el.value;
-   if(!S.gManual)S.g=RELS[S.rel]?RELS[S.rel].g:'n';
-   $('#pronoun').value=sex();
- }else if(el.id==='pronoun'){S.g=el.value;S.gManual=true;}
+   if(!S.gManual)S.g=RELS[S.rel]?RELS[S.rel].g:'';
+   syncPronoun();
+ }else if(el.name==='pronoun'){S.g=el.value;S.gManual=true;syncPronoun();}
  else if(el.dataset.key){
    const v=el.value==='na'?'na':Number(el.value);
    if(el.dataset.key==='extra')S.extra=v;else S.ans[el.dataset.key]=v;
@@ -1444,9 +1460,10 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  if(e.target.id!=='startForm')return;
  e.preventDefault();
- S.code=$('#code').value.trim().slice(0,20);S.nick=$('#nick').value.trim();S.rel=$('#rel').value;S.g=$('#pronoun').value;
+ S.code=$('#code').value.trim().slice(0,20);S.nick=$('#nick').value.trim();S.rel=$('#rel').value;S.g=(document.querySelector('input[name=pronoun]:checked')||{}).value||'';
  if(!S.rel){error('Selecione qual é a sua relação com essa pessoa.');$('#rel').focus();return;}
  if(!S.nick){error('Escreva como você chama essa pessoa. Pode ser um apelido.');$('#nick').focus();return;}
+ if(!S.g){error('Escolha como o texto deve se referir a essa pessoa: Ele, Ela ou Prefiro um texto neutro.');const pr=document.querySelector('input[name=pronoun]');if(pr)pr.focus();return;}
  go(1);
 });
 document.addEventListener('click',e=>{
