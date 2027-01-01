@@ -548,9 +548,13 @@ body.sem-rolagem{overflow:hidden}
 .mom-f .ft{position:relative}
 .mol-simples .ft,.ft.mol-simples{border-radius:2px!important}
 .mol-arredondada .ft{border-radius:16px}
-.mom-f.mol-polaroid{gap:12px;padding:6px 4px 4px}
-.mom-f.mol-polaroid .ft{background:#FFFDF8;padding:6px 6px 20px;border-radius:2px;box-shadow:0 3px 10px rgba(23,20,15,.18);overflow:visible}
-.mom-f.mol-polaroid .ft img{border-radius:1px}
+.mom-f.mol-polaroid{gap:14px;padding:8px 6px 12px}
+/* Polaroid no formato Instax Square: cartão 72 x 86, foto quadrada 62 x 62.
+   Laterais e topo ~7% da largura do cartão; base ~26% (cerca de 3,8 vezes as laterais).
+   A altura vem da foto quadrada mais as margens, sem depender de aspect-ratio no botão:
+   no Safari o padding do botão somava fora da proporção e a moldura cobria o texto de baixo. */
+.mom-f.mol-polaroid .ft,.mom-f.f1.mol-polaroid .ft{display:block;width:100%;height:auto;aspect-ratio:auto;align-self:start;background:#F7F4EC;padding:6.944% 6.944% 26.389%;border-radius:2px;box-shadow:0 3px 10px rgba(23,20,15,.18);overflow:hidden}
+.mom-f.mol-polaroid .ft img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:0}
 .mom-f.mol-polaroid .ft:nth-child(odd){transform:rotate(-1.4deg)}
 .mom-f.mol-polaroid .ft:nth-child(even){transform:rotate(1.4deg)}
 .mom-f.mol-simples .ft{border-radius:2px}
@@ -596,7 +600,7 @@ html[data-tema="noite"] .btn.claro,html[data-tema="noiteazul"] .btn.claro{backgr
 .mold-demo{width:100%;height:70px;display:flex;align-items:center;justify-content:center}
 .mold-demo i{display:block;width:64px;height:52px;background:linear-gradient(135deg,#C9A978,#7A5F38)}
 .mold-demo.mol-arredondada i{border-radius:12px}
-.mold-demo.mol-polaroid i{background:linear-gradient(#C9A978,#7A5F38) content-box;background-color:#FFFDF8;padding:4px 4px 14px;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(-2deg)}
+.mold-demo.mol-polaroid i{width:46px;height:auto;aspect-ratio:1/1;box-sizing:content-box;background:linear-gradient(#C9A978,#7A5F38) content-box;background-color:#F7F4EC;padding:3px 3px 12px;border-radius:1px;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(-2deg)}
 .fonte-ops{display:grid;gap:8px}
 .fonte-op{align-items:flex-start;text-align:left}
 .fonte-demo{font-size:20px;color:var(--ink)}
@@ -683,3 +687,14 @@ html[data-tema="noite"] .mt-ic,[data-tema="noiteazul"] .mt-ic{background:#2A261F
 html[data-tema="noite"] .mt-st.depois,[data-tema="noiteazul"] .mt-st.depois{background:#3A332A;color:#E9DDC8}
 html[data-tema="noite"] .mom-metas span,[data-tema="noiteazul"] .mom-metas span{background:#2A261F}
 .tabs button{white-space:normal;line-height:1.1;font-size:10px}
+
+/* polaroid nas colagens da retrospectiva (stories) */
+.colg.mol-polaroid{gap:12px}
+.colg.mol-polaroid .pol{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;container-type:size}
+.colg.mol-polaroid .pol-in{display:block;width:min(100cqw, calc(100cqh * 72 / 86));aspect-ratio:72/86;max-width:100%;max-height:100%;container-type:inline-size;background:#F7F4EC;border-radius:2px;box-shadow:0 3px 10px rgba(23,20,15,.28);padding:6.944cqw 6.944cqw 26.389cqw;box-sizing:border-box}
+.colg.mol-polaroid .pol-in img{width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;border:0;border-radius:0;display:block;min-height:0}
+.colg.mol-polaroid .pol:nth-child(odd) .pol-in{transform:rotate(-1.4deg)}
+.colg.mol-polaroid .pol:nth-child(even) .pol-in{transform:rotate(1.4deg)}
+.colg.c3.mol-polaroid > :first-child{grid-column:1/3}
+.colg.c5.mol-polaroid > :nth-child(-n+2){grid-column:span 3}
+.colg.c5.mol-polaroid > :nth-child(n+3){grid-column:span 2}
