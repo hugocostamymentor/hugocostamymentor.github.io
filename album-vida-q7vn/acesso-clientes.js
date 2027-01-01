@@ -692,10 +692,20 @@
       else if (!estado) mostrar("verificar");
     }
     if (navigator.serviceWorker) {
-      if (!A.principal) navigator.serviceWorker.register(new URL("sw.js", BASE).href, { scope: BASE.pathname }).catch(function () {});
-    else if (modoInstalar) navigator.serviceWorker.register(new URL("sw.js", BASE).href, { scope: BASE.pathname, updateViaCache: "none" }).catch(function () {});
+      if (!A.principal) navigator.serviceWorker.register(new URL("sw.js", BASE).href, { scope: BASE.pathname, updateViaCache: "none" }).then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }).catch(function () {});
+    else if (modoInstalar) navigator.serviceWorker.register(new URL("sw.js", BASE).href, { scope: BASE.pathname, updateViaCache: "none" }).then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }).catch(function () {});
       consultarSW();
-      navigator.serviceWorker.addEventListener("controllerchange", function () { swNovo = false; consultarSW(); });
+      var tinhaControlador = !!navigator.serviceWorker.controller;
+      var recarregandoAtualizacao = false;
+      navigator.serviceWorker.addEventListener("message", function (e) {
+        if (e.data && e.data.tipo === "mm-atualizado" && tinhaControlador && !recarregandoAtualizacao) { recarregandoAtualizacao = true; location.reload(); }
+      });
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        swNovo = false; consultarSW();
+        if (!tinhaControlador || recarregandoAtualizacao) { tinhaControlador = true; return; }
+        recarregandoAtualizacao = true;
+        location.reload();
+      });
     }
     var obs = new MutationObserver(function () {
       if (host && !host.hidden) inertizar(true);
