@@ -50,7 +50,7 @@ self.addEventListener("fetch", function (e) {
 });
 /* Service worker do My Mentor — cache offline.
    Ao publicar mudanças no app (HTML/CSS/JS), aumente VERSAO para forçar atualização. */
-var VERSAO = "mymentor-v47";
+var VERSAO = "mymentor-v48";
 var NUCLEO = [
   "vendor/pdfjs/pdf.worker.min.mjs",
   "vendor/pdfjs/README.txt",
@@ -258,7 +258,7 @@ var NUCLEO = [
   "vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb"
 ].concat([
   "./", "index.html", "manifest.json", "content.json", "firebase-config.js", "config.js",
-  "css/app.css", "js/app.js", "js/auth.js", "acesso-clientes.js", "js/notificacoes.js", "js/instalar.js",
+  "css/app.css", "js/app.js", "assets/img/hugo-costa.webp", "js/auth.js", "acesso-clientes.js", "js/notificacoes.js", "js/instalar.js",
   "assets/img/logo_principal_fundo-escuro.png", "assets/img/logo_sem-tagline_fundo-escuro.png",
   "assets/fonts/Fraunces.ttf", "assets/fonts/Manrope.ttf", "assets/fonts/IBMPlexMono-Medium.ttf",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
