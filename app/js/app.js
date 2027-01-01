@@ -33,7 +33,7 @@
   }
   function ehNovo(i, agora) {
     if (!i.novo) return false;
-    var p = /^\d{4}-\d{2}-\d{2}$/.test(i.publicado || "") ? i.publicado : HOJE_PADRAO;
+    var p = /^\d{4}-\d{2}-\d{2}$/.test(i.adicionado || "") ? i.adicionado : (/^\d{4}-\d{2}-\d{2}$/.test(i.publicado || "") ? i.publicado : HOJE_PADRAO);
     var fim = new Date(p + "T00:00:00").getTime() + DIAS_NOVO * 864e5;
     if ((agora || Date.now()) >= fim) return false;
     return vistos().indexOf(nid(i)) < 0;
@@ -254,11 +254,41 @@
     document.addEventListener("play", f, true);
   }
   window.MMNovo = { ehNovo: ehNovo, marcarVisto: marcarVisto, nid: nid };
+
+  /* Novidades automáticas: os itens mais recentes de todas as seções, pela data "adicionado".
+     Não depende de clique. O selo "Novo" pode sumir ao abrir, mas o item continua na lista. */
+  var NOVIDADES_HOME = 3;
+  var SECOES_NOVIDADES = ["testes", "guias", "jogos", "audios", "videos", "financeiro"];
+  function dataAdicionado(i, secao) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(i.adicionado || "")) return i.adicionado;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(i.publicado || "")) return i.publicado;
+    if (secao !== "videos" && /^\d{4}-\d{2}-\d{2}$/.test(i.data || "")) return i.data;
+    return "";
+  }
+  function itensNovidades() {
+    var out = [];
+    SECOES_NOVIDADES.forEach(function (secao) {
+      (conteudo.secoes[secao] || []).forEach(function (i, idx) {
+        out.push({ item: i, secao: secao, quando: dataAdicionado(i, secao), idx: idx });
+      });
+    });
+    out.sort(function (a, b) {
+      var c = (b.quando || "").localeCompare(a.quando || "");
+      if (c) return c;
+      return a.idx - b.idx;
+    });
+    return out;
+  }
   function vazio(secao) {
     return '<div class="vazio"><p class="rotulo">' + esc(SECOES[secao].rotulo) + "</p><h2>Em breve</h2><p class=\"sec\">" + esc(SECOES[secao].vazio) + "</p></div>";
   }
   function lista(secao) {
-    var itens = secao === "novidades" ? ordenar(conteudo.secoes[secao]) : ordenarAlfa(conteudo.secoes[secao]);
+    if (secao === "novidades") {
+      var recentes = itensNovidades();
+      if (!recentes.length) return vazio(secao);
+      return recentes.map(function (x) { return card(x.item, x.secao); }).join("");
+    }
+    var itens = ordenarAlfa(conteudo.secoes[secao]);
     if (!itens.length) return vazio(secao);
     return itens.map(function (i) {
       if (secao === "audios" || i.tipo === "audio") return audio(i);
@@ -268,14 +298,14 @@
   }
 
   function telaInicio() {
-    var novas = ordenar(conteudo.secoes.novidades).slice(0, 3);
+    var novas = itensNovidades().slice(0, NOVIDADES_HOME);
     var notif = MMNotificacoes.estado();
     var feito = cmConcluido();
     return promoBanner() + (feito ? '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' : cmHero()) +
       '<p class="sec">Este é o seu espaço de acompanhamento: ferramentas práticas (testes, mapas e treinos), guias, jogos, recursos financeiros e vídeos preparados por nós para o seu processo.</p>' +
       (feito ? cmPonto() : "") +
       '<div class="filete"></div><p class="rotulo">Últimas novidades</p>' +
-      (novas.length ? novas.map(function (i) { return card(i, "novidades"); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
+      (novas.length ? novas.map(function (x) { return card(x.item, x.secao); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
       '<p style="margin-top:8px"><a class="link" href="#/novidades">Ver todas</a></p>' +
       '<div class="filete"></div><p class="rotulo">Fale conosco</p>' +
       (conteudo.precos ? blocoContato(conteudo.precos.contato).replace('class="contato"', 'class="contato" style="margin-top:8px"') + '<p style="margin-top:4px"><a class="link" href="#/precos">Ver preços e planos</a></p>' : "") +
