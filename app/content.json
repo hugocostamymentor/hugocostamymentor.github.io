@@ -21,6 +21,17 @@
   "secoes": {
     "testes": [
       {
+        "id": "perfil-familiar",
+        "titulo": "Perfil do familiar",
+        "descricao": "Preparei perguntas para você observar como funciona alguém da sua família e entender melhor essa relação. No final, você recebe um perfil baseado na sua percepção e sugestões práticas para melhorar o convívio. Leva uns 15 a 20 minutos.",
+        "data": "2027-01-01",
+        "tipo": "teste",
+        "arquivo": "testes/perfil-familiar.html",
+        "tempo": "20 min",
+        "novo": true,
+        "publicado": "2027-01-01"
+      },
+      {
         "id": "planos-em-ramos",
         "titulo": "Planos em Ramos",
         "descricao": "Divida seus planos em tarefas menores, marque cada uma quando terminar e organize o que você quer fazer hoje.",
