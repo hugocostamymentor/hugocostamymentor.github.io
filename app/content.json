@@ -33,6 +33,19 @@
         "adicionado": "2027-01-01"
       },
       {
+        "id": "album-da-vida",
+        "titulo": "Álbum da Vida",
+        "descricao": "Guarde os momentos que você quer lembrar, com fotos e figurinhas, acompanhe suas metas do mês e do ano e reveja tudo na retrospectiva, em histórias ou em álbum PDF.",
+        "data": "2027-01-01",
+        "tipo": "ferramenta",
+        "arquivo": "../album-vida-q7vn/?app=1",
+        "paginaInteira": true,
+        "semWa": true,
+        "novo": true,
+        "publicado": "2027-01-01",
+        "adicionado": "2027-01-01"
+      },
+      {
         "id": "planos-em-ramos",
         "titulo": "Planos em Ramos",
         "descricao": "Divida seus planos em tarefas menores, marque cada uma quando terminar e organize o que você quer fazer hoje.",
