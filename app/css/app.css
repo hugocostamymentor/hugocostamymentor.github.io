@@ -222,3 +222,18 @@ html.modo-frame main>.nota{margin-top:8px;padding-top:6px}
  .bv-retrato{width:80px;height:80px}
  .bv-texto h1{font-size:1.25rem}
 }
+
+/* Instalação dos aplicativos separados */
+.inst-acoes{display:flex;gap:8px;margin-top:14px}
+.inst-acoes .btn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 12px;text-align:center;line-height:1.2}
+.inst-acoes .inst-abrir{flex:1 1 0;min-width:0}
+.inst-acoes .inst-app{flex:1.5 1 0;min-width:0;color:#fff}
+a.card-instalavel,.card-instalavel{display:flex;flex-direction:column}
+.inst-rodape{margin-top:10px}
+.inst-manual{display:inline-flex;align-items:center;min-height:32px;color:var(--champanhe)}
+.inst-dica,.card .inst-dica{font-size:.8rem;color:#BDB4A6;line-height:1.4;margin:6px 0 0}
+.inst-barra{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;flex:0 0 auto;margin:0 0 8px;padding:6px 8px;border:1px solid rgba(168,134,85,.4)}
+.inst-voltar{margin-right:auto}
+.inst-barra .inst-app{padding:9px 12px;font-size:.88rem;color:#fff;text-align:center;line-height:1.2}
+html.modo-frame main>.inst-dica{flex:0 0 auto;margin:0 0 6px}
+@media(max-width:360px){.inst-acoes .btn{padding:10px 6px;font-size:.85rem}}
