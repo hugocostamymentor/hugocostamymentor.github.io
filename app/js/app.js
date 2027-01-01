@@ -44,6 +44,74 @@
     return '<div class="meta"><span class="rotulo">' + esc(TIPOS[i.tipo] || i.tipo || "") + " · " + esc(data(i.data)) + (i.tempo ? " · " + esc(i.tempo) : "") + "</span>" +
       (ehNovo(i) ? '<span class="novo">Novo</span>' : "") + "</div>";
   }
+  /* Aplicativos separados: o link de instalação leva o token que o cliente já usa,
+     do mesmo jeito que a área de Clientes do site. */
+  var APPS_INSTALACAO = {
+    "/album-vida-q7vn/": { nome: "Álbum da Vida", manual: "/manuais/Manual_Album_da_Vida.pdf" },
+    "/diario-emocional-jyhe/": { nome: "Diário Emocional", manual: "/manuais/Manual_Diario_Emocional.pdf" },
+    "/r/7866f0dd/": { nome: "Carteira", manual: "/manuais/Manual_Carteira_My_Mentor.pdf" },
+    "/tempo-tarefa-48cm/": { nome: "Tempo da Tarefa", manual: "/tempo-tarefa-48cm/Manual_Tempo_da_Tarefa.pdf" },
+    "/planos-ramos-8hvy/": { nome: "Planos em Ramos", manual: "/manuais/Manual_Planos_em_Ramos.pdf" }
+  };
+  function appInstalavel(i) {
+    if (!i || i.tipo === "teste" || /^testes\//.test(String(i.arquivo || ""))) return null;
+    try {
+      var d = destino(i);
+      if (!d || d === "#") return null;
+      var u = new URL(d, "https://hugocostamymentor.github.io/app/");
+      if (u.origin !== location.origin && u.origin !== "https://hugocostamymentor.github.io") return null;
+      var caminho = u.pathname.replace(/index\.html$/, "");
+      var a = Object.prototype.hasOwnProperty.call(APPS_INSTALACAO, caminho) ? APPS_INSTALACAO[caminho] : null;
+      if (!a && i.instalavel === true) a = { nome: i.titulo || "aplicativo", manual: i.manual || "" };
+      if (!a) return null;
+      var manual = i.manual || a.manual || "";
+      return { caminho: caminho, nome: i.titulo || a.nome, manual: manual };
+    } catch (e) { return null; }
+  }
+  function tokenInstalacao() {
+    try {
+      var t = localStorage.getItem("mm_token");
+      return t && t.length <= 2000 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t) ? t : "";
+    } catch (e) { return ""; }
+  }
+  function urlInstalacao(caminho, t) {
+    return "https://hugocostamymentor.github.io" + caminho + "?instalar=1&cliente=1#mm_t=" + encodeURIComponent(t);
+  }
+  var IOS_INSTALACAO = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function linkInstalar(a) {
+    var t = tokenInstalacao();
+    if (!t) return '<button type="button" class="btn primario inst-app" disabled>Instalar no celular</button>';
+    return '<a class="btn primario inst-app" data-instalar="' + esc(a.caminho) + '" href="' + esc(urlInstalacao(a.caminho, t)) +
+      '" target="_blank" rel="noopener noreferrer" aria-label="Instalar ' + esc(a.nome) + ' no celular">Instalar no celular</a>';
+  }
+  function linkManual(a) {
+    if (!a.manual) return "";
+    var h = a.manual.charAt(0) === "/" ? "https://hugocostamymentor.github.io" + a.manual : a.manual;
+    return '<a class="link inst-manual" href="' + esc(h) + '" target="_blank" rel="noopener noreferrer" aria-label="Ler o manual de ' + esc(a.nome) + '">Ler o manual</a>';
+  }
+  function dicaInstalar() {
+    return IOS_INSTALACAO ? '<p class="inst-dica">No iPhone, abra no Safari e toque em Compartilhar &gt; Adicionar à Tela de Início.</p>' : "";
+  }
+  function extrasInstalar(a, abrir) {
+    return '<div class="inst-acoes">' + abrir + linkInstalar(a) + '</div>' +
+      (a.manual ? '<div class="inst-rodape">' + linkManual(a) + '</div>' : "") + dicaInstalar();
+  }
+  function barraInstalar(a, voltar) {
+    return '<div class="inst-barra"><a class="link inst-voltar" href="' + esc(voltar) + '">← Voltar</a>' +
+      linkManual(a) + linkInstalar(a) + '</div>' + dicaInstalar();
+  }
+  /* Atualiza o link no momento do toque, caso o acesso tenha mudado. */
+  function atualizarInstalacao(e) {
+    var el = e.target && e.target.closest && e.target.closest("a[data-instalar]");
+    if (!el) return;
+    var t = tokenInstalacao();
+    if (!t) { e.preventDefault(); el.removeAttribute("href"); return; }
+    el.href = urlInstalacao(el.getAttribute("data-instalar"), t);
+  }
+  document.addEventListener("click", atualizarInstalacao, true);
+  document.addEventListener("auxclick", atualizarInstalacao, true);
+  document.addEventListener("contextmenu", atualizarInstalacao, true);
+
   function card(i, secao) {
     var href = destino(i), extra = "";
     if (i.paginaInteira) href = destino(i); /* abre em página inteira: login do Google, compartilhamento e instalação sem as limitações de um iframe */
@@ -51,6 +119,11 @@
     else if (i.tipo === "pdf") extra = ' data-pdf="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "jogo") extra = ' data-jogo="true" data-titulo="' + esc(i.titulo) + '"';
     else if (i.tipo === "link") extra = ' target="_blank" rel="noopener"';
+    var appSep = appInstalavel(i);
+    if (appSep) {
+      return '<article class="card card-instalavel" data-nid="' + esc(nid(i)) + '">' + meta(i) + "<h3>" + esc(i.titulo) + "</h3><p>" + esc(i.descricao) + "</p>" +
+        extrasInstalar(appSep, '<a class="btn inst-abrir" href="' + esc(href) + '"' + extra + ' aria-label="Abrir ' + esc(i.titulo) + '">Abrir</a>') + '</article>';
+    }
     return '<a class="card" data-nid="' + esc(nid(i)) + '" href="' + esc(href) + '"' + extra + ">" + meta(i) + "<h3>" + esc(i.titulo) + "</h3><p>" + esc(i.descricao) + "</p></a>";
   }
 
@@ -368,9 +441,17 @@
     var i = (conteudo.secoes[secao] || []).filter(function (x) { return x.id === id; })[0];
     if (!i) return telaSecao(secao);
     marcarVisto(nid(i));
+    var appSep = appInstalavel(i);
     if (i.paginaInteira) {
       location.replace(destino(i));
-      return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p><a class="btn primario bloco" href="' + esc(destino(i)) + '">Abrir ' + esc(i.titulo) + '</a>';
+      return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p>' +
+        (appSep ? extrasInstalar(appSep, '<a class="btn" href="' + esc(destino(i)) + '">Abrir ' + esc(i.titulo) + '</a>') :
+        '<a class="btn primario bloco" href="' + esc(destino(i)) + '">Abrir ' + esc(i.titulo) + '</a>');
+    }
+    if (appSep) {
+      return barraInstalar(appSep, "#/" + secao) +
+        '<iframe class="frame-tela" src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '"></iframe>' +
+        (i.tipo === "ferramenta" ? '<p class="nota">' + NOTA_FINANCEIRO + "</p>" : "");
     }
     return '<p><a class="link" href="#/' + esc(secao) + '">← Voltar</a></p>' +
       '<iframe class="frame-tela" src="' + esc(destino(i)) + '" title="' + esc(i.titulo) + '"></iframe>' +
@@ -385,10 +466,11 @@
     return '<p class="rotulo">Registro pessoal</p><h1>Diário</h1>' +
       '<div class="card"><h3>Diário emocional</h3>' +
       '<p>Aqui preparei um espaço para você registrar o que sente ao longo dos dias, acompanhar suas emoções e perceber o que se repete. Os registros ficam salvos só no seu aparelho.</p>' +
-      '<a class="btn primario bloco" href="#/diario/abrir" style="margin-top:6px">Abrir o Diário</a></div>';
+      extrasInstalar(appInstalavel({ titulo: "Diário Emocional", arquivo: DIARIO_URL, tipo: "ferramenta" }),
+        '<a class="btn inst-abrir" href="#/diario/abrir">Abrir o Diário</a>') + '</div>';
   }
   function telaDiarioAbrir() {
-    return '<p><a class="link" href="#/diario">← Voltar</a></p>' +
+    return barraInstalar(appInstalavel({ titulo: "Diário Emocional", arquivo: DIARIO_URL, tipo: "ferramenta" }), "#/diario") +
       '<iframe class="frame-tela diario-frame" src="' + DIARIO_URL + '" title="Diário emocional" allow="fullscreen"></iframe>' +
       '<p style="margin-top:10px"><a class="link" href="' + DIARIO_URL + '" target="_blank" rel="noopener">Abrir em nova aba</a></p>';
   }
@@ -691,7 +773,9 @@
     return '<div class="cm-ponto" id="cm-ponto"><p class="rotulo">Seu ponto de partida</p>' +
       (nomes.length ? '<p class="sec">O que mais apareceu no que você me contou: ' + nomes.join(" e ") + '.</p>' : '<p class="sec">Separei um caminho para você começar.</p>') +
       '<ul class="cm-mini">' + a.sugestoes.map(function (c) {
-        return '<li><a href="' + esc(cmHref(c)) + '"><span class="rotulo">' + esc(CM_TIPO[c.sec]) + '</span>' + esc(c.item.titulo) + '</a></li>';
+        var appSep = appInstalavel(c.item);
+        return '<li><a href="' + esc(cmHref(c)) + '"><span class="rotulo">' + esc(CM_TIPO[c.sec]) + '</span>' + esc(c.item.titulo) + '</a>' +
+          (appSep ? extrasInstalar(appSep, '<a class="btn inst-abrir" href="' + esc(cmHref(c)) + '">Abrir</a>') : "") + '</li>';
       }).join("") + '</ul>' +
       '<div class="cm-acoes"><a class="link" href="#/comece/resultado">Ver meu resultado</a><button class="link" type="button" data-cm-refazer>Refazer</button></div></div>';
   }
@@ -724,7 +808,9 @@
       a.sugestoes.map(function (c, k) {
         return '<div class="cm-sug"><p class="rotulo">' + (k + 1) + ' · ' + esc(CM_TIPO[c.sec]) + ' · aba ' + esc(CM_ABA[c.sec]) + '</p>' +
           '<h3>' + esc(c.item.titulo) + '</h3><p>' + esc(cmFrase(c, k)) + '</p>' +
-          '<a class="btn' + (k === 0 ? " primario" : "") + ' bloco" data-cm-sug="' + esc(c.ref) + '" href="' + esc(cmHref(c)) + '">' + esc(CM_BOTAO[c.sec]) + '</a></div>';
+          (appInstalavel(c.item) ?
+            extrasInstalar(appInstalavel(c.item), '<a class="btn inst-abrir" data-cm-sug="' + esc(c.ref) + '" href="' + esc(cmHref(c)) + '">Abrir</a>') :
+            '<a class="btn' + (k === 0 ? " primario" : "") + ' bloco" data-cm-sug="' + esc(c.ref) + '" href="' + esc(cmHref(c)) + '">' + esc(CM_BOTAO[c.sec]) + '</a>') + '</div>';
       }).join("") +
       '<div class="cm-nav"><a class="btn" href="#/inicio">Ir para o início</a><button class="btn" type="button" data-cm-refazer>Refazer</button></div>' +
       '<p class="sec" style="font-size:.88rem;margin-top:16px">Você encontra este resultado sempre que quiser no início do app, em “Seu ponto de partida”.</p>' +
