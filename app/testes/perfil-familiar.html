@@ -157,6 +157,11 @@ blockquote div{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.5
  .mini{border:0;padding:0;text-transform:none;letter-spacing:0}
  a{color:inherit}
 }
+.field>label.open-none{display:flex;align-items:center;gap:11px;margin:12px 0 0;padding:11px 12px;min-height:46px;border:1px solid var(--line);border-radius:3px;background:var(--paper);font-weight:400;font-size:15px;line-height:1.4;cursor:pointer}
+.field>label.open-none.on{background:#F6ECE6;border-color:var(--ox)}
+.open-none input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--ox)}
+textarea[data-open]:disabled{background:var(--paper);color:#655E53;cursor:pointer;pointer-events:none}
+.open-box.off{cursor:pointer}
 </style>
 </head>
 <body>
@@ -641,7 +646,7 @@ const OPENS = [
 
 'use strict';
 const $ = s => document.querySelector(s);
-const fresh = () => ({code:'',nick:'',rel:'',g:'',gManual:false,ans:{},sit:{},extra:undefined,open:{}});
+const fresh = () => ({code:'',nick:'',rel:'',g:'',gManual:false,ans:{},sit:{},extra:undefined,open:{},none:{}});
 let S = fresh(), page = 0, report = null, pdfBusy = false;
 const SCALE = ['Nunca','Raramente','Às vezes','Muitas vezes','Sempre'];
 const TOTAL = 1 + DIMS.length + 2;
@@ -776,9 +781,10 @@ function render(){
   h+=scaleHTML('extra',ctx().ask,S.extra,65);
   h+=nav(false);
  }else{
-  h+='<div class="sectionhead"><h1>Agora, com as suas palavras</h1><p>Estas quatro perguntas são opcionais. O que você escrever aqui será incluído no resultado e no resumo que você pode copiar para me enviar.</p></div>';
+  h+='<div class="sectionhead"><h1>Agora, com as suas palavras</h1><p>Estas quatro perguntas são opcionais. Você pode escrever com as suas palavras ou marcar que não há nada a acrescentar. Suas respostas serão incluídas no resultado e no resumo que você pode copiar para me enviar.</p></div>';
   OPENS.forEach(o=>{
-   h+='<div class="card field"><label class="openlabel" for="'+o.id+'">'+H(o.t)+'</label><textarea id="'+o.id+'" data-open="'+o.id+'" maxlength="800" rows="4" autocomplete="off" placeholder="'+esc(o.ph)+'">'+esc(S.open[o.id]||'')+'</textarea><small>Opcional · até 800 caracteres</small></div>';
+   const nada=!!S.none[o.id],opt=NADA_OP[o.id]||{check:'Não tenho nada a acrescentar aqui'};
+   h+='<div class="card field"><label class="openlabel" for="'+o.id+'">'+H(o.t)+'</label><div class="open-box'+(nada?' off':'')+'" data-openbox="'+o.id+'"><textarea id="'+o.id+'" data-open="'+o.id+'" maxlength="800" rows="4" autocomplete="off" placeholder="'+esc(nada?'Você marcou que não há nada a acrescentar. Toque aqui se quiser escrever.':o.ph)+'"'+(nada?' disabled':'')+'>'+esc(nada?'':(S.open[o.id]||''))+'</textarea></div><small>Opcional · até 800 caracteres</small><label class="open-none'+(nada?' on':'')+'"><input type="checkbox" data-none="'+o.id+'"'+(nada?' checked':'')+'><span>'+esc(opt.check)+'</span></label></div>';
   });
   h+=nav(true);
  }
@@ -878,11 +884,74 @@ function evidence(r){
  }
  return 'Uma das suas respostas nesta parte foi “'+SCALE[v.raw]+'” para a afirmação: “'+T(v.t)+'”';
 }
+const NADA_OP={
+ o1:{check:"Não tenho nenhuma situação para acrescentar aqui",msg:"Está tudo bem não descrever uma situação específica agora. As outras respostas já ajudam a compor este retrato."},
+ o2:{check:"Não há nada que gere conflito entre nós",msg:"Que bom saber que, neste momento, não há nenhum ponto claro de conflito entre vocês. Aproveitem essa convivência tranquila."},
+ o3:{check:"Não tenho nada a acrescentar aqui",msg:"Está tudo bem não acrescentar nada aqui. No dia a dia, você pode continuar percebendo os pequenos gestos que fazem bem ao convívio de vocês."},
+ o4:{check:"Não gostaria de mudar nada nessa relação",msg:"Que bom saber que você não sente necessidade de mudar nada nessa relação neste momento. Vale continuar aproveitando o que já funciona entre vocês."}
+};
+function textoNada(v){
+ let t=String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ if(!t||t.length>100)return false;
+ t=t.replace(/\bn\b/g,'nao').replace(/\bnn\b/g,'nao').replace(/\bnaum\b/g,'nao')
+    .replace(/\bta\b/g,'esta').replace(/\bpra\b/g,'para').replace(/\bpro\b/g,'para o');
+ t=t.replace(/[^a-z0-9/,;.!?]+/g,' ');
+ const parts=t.split(/[,;.!?/]+|\b(?:e|mas)\b/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).filter(x=>!['gracas a deus','felizmente','na verdade','bom','olha'].includes(x));
+ if(!parts.length){
+   return false;
+ }
+ if(t.split(/\s+/).length>14)return false;
+ const tema='(?:conflitos?|brigas?|discussoes|discussao|desentendimentos?|atritos?|problemas?|tensoes|tensao|mudancas?|mudanca|situacoes|situacao|reclamacoes|reclamacao|coisa|coisas)';
+ const pre='(?:(?:gracas a deus|felizmente|na verdade|olha|bom|acho que|eu acho que|acredito que|atualmente|no momento|por enquanto|neste momento|hoje|realmente|sinceramente|eu|nos|a gente|ate agora|ate o momento) +)*';
+ const pos='(?: +(?:entre nos(?: dois)?|entre a gente|nessa pessoa|nesta pessoa|nela|nele|dessa pessoa|com ela|com ele|com essa pessoa|nessa relacao|nesta relacao|na nossa relacao|na relacao|em nossa relacao|no momento|por enquanto|atualmente|agora|hoje|neste momento|gracas a deus|felizmente|mesmo|de especial|em especial|especifico|especifica|em particular|ate o momento|ate agora|aqui|nesse ponto|neste ponto|tambem|nao|tranquilo|obrigado|obrigada))*$';
+ const core=[
+  'nada','nada nada','nadinha','nunca','nenhum','nenhuma','nenhuns','nenhumas','nenhum '+tema,'nenhuma '+tema,
+  'nada (?:de|em) (?:especial|especifico|importante|relevante|particular)',
+  'nada (?:especial|especifico|importante|relevante|particular)',
+  'nada (?:a|para) (?:acrescentar|adicionar|falar|dizer|contar|declarar|mudar|reclamar|melhorar)',
+  'nada me incomoda','nada incomoda','nao (?:tem|ha) nada (?:que )?(?:cause|causa|gere|gera) (?:conflitos?|brigas?|discussoes|desentendimentos?)','nada gera (?:conflito|briga|atrito)','nada faz (?:a gente|nos) brigar',
+  'nao','nao tenho nada','nao temos nada','nao tenho','nao temos',
+  'nao (?:tem|ha|existe|existem|teve|tiveram|houve|tenho|temos|vejo|lembro|me lembro)(?: (?:nada|nenhum|nenhuma|algum|alguma))?(?: '+tema+')?',
+  'nao (?:tem|ha|existe|existem) (?:nada )?(?:que )?(?:me incomode|me incomoda)',
+  'nao (?:tem|ha) nada (?:que gere|que causa|que cause) (?:conflitos?|brigas?|atritos?)',
+  'nao (?:tem|ha|tenho|existe) nada (?:a|para) (?:acrescentar|adicionar|falar|dizer|contar|declarar|mudar|reclamar|melhorar)',
+  'nao sei(?: de)? nada','nao sei(?: de)? nenhum(?:a)?(?: '+tema+')?',
+  'nao (?:quero|queria|gostaria de|preciso|precisa|necessito) (?:mudar|acrescentar|adicionar|melhorar|reclamar)(?: de)?(?: nada|nenhuma coisa|'+tema+')?',
+  'nao (?:mudaria|mudar|mudo) nada','nao (?:me lembro|lembro)(?: de)? (?:nada|nenhuma situacao|nenhum conflito|nenhuma briga)',
+  'nao (?:brigo|brigamos|discuto|discutimos|tenho conflitos|temos conflitos|temos problemas|tenho problemas)',
+  'nunca (?:brigamos|discutimos|tivemos|temos)(?: '+tema+')?',
+  'nao (?:me )?(?:incomoda|incomodo)(?: nada| com nada)?','nao me incomoda','nao me incomodo com nada',
+  'sem','sem nenhum '+tema,'sem nenhuma '+tema,'sem '+tema,'sem nada',
+  'tudo (?:esta )?(?:bem|tranquilo|otimo|certo|ok|em paz|normal)',
+  'esta (?:tudo )?(?:bem|tranquilo|otimo|ok|em paz)',
+  'esta tudo (?:bem|tranquilo|otimo|ok|em paz)','bem','tranquilo','ok','okay','n a',
+  'nao tenho o que (?:acrescentar|mudar|reclamar|dizer|falar|contar)',
+  'nada a (?:acrescentar|declarar)',
+  'nao ocorre nada','nunca acontece nada','nao acontece nada'
+ ];
+ const rx=new RegExp('^'+pre+'(?:'+core.join('|')+')'+pos);
+ return parts.every(x=>!['sem','bem'].includes(x)&&rx.test(x));
+}
+function respostaNada(id){return !!(S.none&&S.none[id])||textoNada(S.open[id]);}
+function temTexto(id){return !!quoteOpen(id)&&!respostaNada(id);}
+
 function quoteOpen(id){return (S.open[id]||'').trim();}
 
 function buildReport(){
  const R=compute(), rank=ranked(R);
  const by=Object.fromEntries(R.map(r=>[r.d.id,r]));
+ const semConflito=respostaNada('o2');
+ if(semConflito&&by.paz&&by.paz.b){
+  by.paz.b={
+   trait:'Convivência sem conflitos apontados',
+   desc:'Você indicou que não há nada que gere conflito entre vocês neste momento. Por isso, leia a pontuação desta dimensão apenas como o resultado das respostas marcadas, sem entender que existe algum desentendimento a resolver.',
+   need:'Continuar aproveitando a convivência tranquila e os momentos de proximidade.',
+   friction:NADA_OP.o2.msg,
+   talk:'Aproveite as conversas de vocês para compartilhar pequenas novidades e momentos agradáveis.',
+   avoid:'Você pode continuar conversando do jeito que já tem sido bom para os dois.',
+   step:'Reserve um momento para aproveitar a companhia [dele] ou compartilhar algo agradável do seu dia.'
+  };
+ }
  const is=(id,b)=>by[id]&&by[id].band===b;
  const selected=rank.slice(0,5);
  const sections=[];
@@ -910,7 +979,8 @@ function buildReport(){
   }
  }
  portrait.push({k:'p',t:'Você respondeu pensando em “'+S.nick+'”. '+T(opening)+'Eu sugiro ler o que vem a seguir como hipóteses para observar no dia a dia, e não como uma definição permanente.'});
- if(quoteOpen('o1')){
+ if(respostaNada('o1'))portrait.push(P(NADA_OP.o1.msg));
+ else if(quoteOpen('o1')){
   portrait.push(P('Você descreveu situações que ajudam a colocar esse retrato em contexto:'));
   portrait.push(Q('o1'));
   portrait.push(P('Ao reler esse exemplo, observe quais comportamentos se repetem e o que pode ter sido específico daquele momento. A mesma pessoa pode agir de um jeito em casa, de outro em encontros com toda a família e de outro quando está cansada.'));
@@ -923,7 +993,7 @@ function buildReport(){
  if(is('com',0)&&is('crit',2))combos.push('Como [e] tende a se comunicar de forma indireta e a sentir bastante o efeito das críticas, pode haver descontentamentos que só aparecem depois. Conversas em particular, com perguntas tranquilas, podem facilitar que [e] fale.');
  if(is('dev',2)&&is('ctrl',2))combos.push('O compromisso com deveres e a preferência por organização podem fazer com que os combinados sejam levados muito a sério. Avisar quando algo mudar deve ajudar a evitar cobranças.');
  if(is('rec',2)&&is('afe',2))combos.push('O carinho explícito e o reconhecimento parecem ter importância na forma como [e] se relaciona. Agradecer e demonstrar afeto em momentos comuns pode fortalecer a proximidade entre vocês.');
- if(is('com',2)&&is('paz',2))combos.push('[E] parece falar diretamente e também ter disposição para se reconciliar. Essa combinação pode permitir que vocês resolvam diferenças conversando, desde que ambos consigam ouvir.');
+ if(is('com',2)&&is('paz',2))combos.push(semConflito?'[E] parece falar diretamente. Essa clareza pode acompanhar a convivência tranquila que você percebe entre vocês.':'[E] parece falar diretamente e também ter disposição para se reconciliar. Essa combinação pode permitir que vocês resolvam diferenças conversando, desde que ambos consigam ouvir.');
  if(is('emo',0)&&is('abe',2))combos.push('A tranquilidade diante do estresse, somada à abertura para mudanças, pode ajudar vocês a experimentar outras formas de lidar com os problemas.');
  if(combos.length){
   portrait.push(HH('Como alguns aspectos se combinam'));
@@ -932,7 +1002,10 @@ function buildReport(){
  portrait.push(HH('O que as situações acrescentam'));
  SITS.slice(0,4).forEach(s=>{
   const v=S.sit[s.id];
-  if(typeof v==='number')portrait.push(P(s.opts[v][1]));
+  if(typeof v==='number'){
+   if(semConflito&&s.id==='s3')portrait.push(P('Na situação apresentada sobre uma conversa mais tensa, você indicou como [e] poderia reagir. Isso não muda o que você escreveu: neste momento, não há nenhum ponto claro de conflito entre vocês.'));
+   else portrait.push(P(s.opts[v][1]));
+  }
  });
  if(typeof S.extra==='number'){
   portrait.push(P('Sobre a relação de vocês, você respondeu “'+SCALE[S.extra]+'” à afirmação: “'+T(ctx().ask)+'” '+ctx().tip));
@@ -962,8 +1035,8 @@ function buildReport(){
  // Keep the requested section title.
  sections[sections.length-1].title='O que provavelmente ela precisa';
 
- const friction=[list('friction')];
- if(quoteOpen('o2')){
+ const friction=semConflito?[P(NADA_OP.o2.msg)]:[list('friction')];
+ if(temTexto('o2')){
   friction.unshift(P('Você contou o que costuma acontecer quando surgem desentendimentos:'));
   friction.splice(1,0,Q('o2'));
   friction.splice(2,0,P('Vale observar em que ponto essa situação começa a mudar de tom. Identificar o início pode ajudar você a escolher outro momento ou outra maneira de trazer o assunto.'));
@@ -971,13 +1044,15 @@ function buildReport(){
  add('O que tende a gerar atrito',friction);
 
  const talk=[list('talk')];
- if(quoteOpen('o3')){
+ if(respostaNada('o3'))talk.push(P(NADA_OP.o3.msg));
+ else if(quoteOpen('o3')){
   talk.push(HH('Aproveite o que já deu certo'));
   talk.push(Q('o3'));
   talk.push(P('Eu sugiro retomar essa experiência e lembrar o que havia de diferente nela: o momento, o tom de voz, o lugar ou a disposição de cada um. Isso pode servir de referência para a próxima conversa.'));
  }
  add('Como conversar com ela',talk);
- add('O que evitar',[list('avoid')]);
+ if(semConflito)add('O que evitar',[P('Como você indicou que não há nada que gere conflito entre vocês, não há desentendimentos para administrar neste momento. Continuem cuidando dessa convivência com o respeito e o carinho que já existem.')]);
+ else add('O que evitar',[list('avoid')]);
 
  const stepDims=rank.slice(0,3);
  const steps=stepDims.map((r,i)=>{
@@ -986,25 +1061,32 @@ function buildReport(){
  });
  steps.push({label:'No fim da semana',t:'Anote para você o que tentou fazer, como essa pessoa reagiu e se a situação ficou mais tranquila. Se algo não funcionou, pense no que poderia ser diferente antes de tentar novamente.'});
  const stepBlocks=[];
- if(quoteOpen('o4')){
+ if(respostaNada('o4')){
+  stepBlocks.push(P(NADA_OP.o4.msg));
+ }else if(quoteOpen('o4')){
   stepBlocks.push(P('A mudança que você gostaria de ver nesta relação foi descrita assim:'));
   stepBlocks.push(Q('o4'));
   stepBlocks.push(P('Comece por uma parte pequena desse desejo, algo que dependa de uma atitude sua e possa ser experimentado nos próximos dias.'));
  }
- stepBlocks.push({k:'steps',items:steps});
- if(quoteOpen('o3'))stepBlocks.push(P('Entre esses passos, inclua também uma atitude que você já reconheceu como positiva:'));
- if(quoteOpen('o3'))stepBlocks.push(Q('o3','O que já funcionou e pode ser repetido'));
+ if(respostaNada('o4')&&semConflito){
+  stepBlocks.push(P('Se quiser, reserve um momento da semana para aproveitar a companhia [dele] e compartilhar algo de que vocês dois gostam.'));
+ }else stepBlocks.push({k:'steps',items:steps});
+ if(temTexto('o3'))stepBlocks.push(P('Entre esses passos, inclua também uma atitude que você já reconheceu como positiva:'));
+ if(temTexto('o3'))stepBlocks.push(Q('o3','O que já funcionou e pode ser repetido'));
  add('Pequenos passos para a próxima semana',stepBlocks);
 
- const refl=[P('Compreender um familiar não significa assumir a responsabilidade pelo comportamento dessa pessoa. Ainda assim, observar a sua própria participação pode abrir espaço para mudar o modo como vocês conversam.'),P(ctx().reflect)];
- if(quoteOpen('o2')){
+ const refl=semConflito?[P('Compreender um familiar também envolve perceber como você participa da relação. Nesse convívio tranquilo, cada um pode continuar sendo quem é e respeitando o espaço do outro.')]:[P('Compreender um familiar não significa assumir a responsabilidade pelo comportamento dessa pessoa. Ainda assim, observar a sua própria participação pode abrir espaço para mudar o modo como vocês conversam.'),P(ctx().reflect)];
+ if(semConflito){
+  refl.push(P('Você contou que não há nada que gere conflito entre vocês neste momento. Que bom. O que você percebe que contribui para essa convivência tranquila?'));
+ }else if(quoteOpen('o2')){
   refl.push(P('Pensando nos desentendimentos que você descreveu, o que você costuma sentir logo antes de responder? E o que acontece quando você consegue esperar um pouco ou dizer de outro jeito?'));
  }else{
   refl.push(P('Quando uma conversa entre vocês fica difícil, o que você costuma sentir e como reage? Há alguma diferença entre o que você gostaria de dizer e o que acaba dizendo?'));
  }
- if(quoteOpen('o4'))refl.push(P('Para chegar à mudança que você mencionou, qual atitude sua pode contribuir, e qual limite você também precisa preservar?'));
+ if(respostaNada('o4'))refl.push(P('Você não apontou mudanças que gostaria de fazer neste momento. Quais momentos de vocês você gostaria de continuar cultivando?'));
+ else if(quoteOpen('o4'))refl.push(P('Para chegar à mudança que você mencionou, qual atitude sua pode contribuir, e qual limite você também precisa preservar?'));
  else refl.push(P('O que você pode fazer para melhorar esse convívio sem deixar de lado as suas próprias necessidades e os seus limites?'));
- refl.push(P('Você não precisa resolver tudo de uma vez. Pequenas mudanças, feitas com respeito aos limites dos dois, já podem mostrar outros caminhos.'));
+ refl.push(P(semConflito&&respostaNada('o4')?'Continuem aproveitando o convívio de vocês, com respeito aos limites dos dois.':'Você não precisa resolver tudo de uma vez. Pequenas mudanças, feitas com respeito aos limites dos dois, já podem mostrar outros caminhos.'));
  add('Uma reflexão sobre a sua parte na relação',refl);
  add('Contato',[{k:'cta'}]);
  sections[sections.length-1].title='Se quiser conversar sobre isso';
@@ -1073,7 +1155,7 @@ function summary(){
  SITS.slice(0,4).forEach(s=>t+='- '+T(sitText(s))+' '+sitAnswer(s)+'\n');
  t+='- '+T(ctx().ask)+' '+(typeof S.extra==='number'?SCALE[S.extra]:'Não sei ou não observei')+'\n';
  t+='\nMINHAS RESPOSTAS ABERTAS\n';
- OPENS.forEach(o=>t+=o.label+': '+(quoteOpen(o.id)||'Não respondido')+'\n');
+ OPENS.forEach(o=>t+=o.label+': '+(respostaNada(o.id)?'Marcou que não há':(quoteOpen(o.id)||'Não respondido'))+'\n');
  t+='\nPONTOS PARA O CONVÍVIO\n';
  report.selected.slice(0,3).forEach(r=>{
   t+='- '+r.d.name+'\n  Como conversar: '+T(r.b.talk)+'\n  O que evitar: '+T(r.b.avoid)+'\n';
@@ -1317,11 +1399,33 @@ document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='code'){S.code=el.value.slice(0,20);}
  else if(el.id==='nick')S.nick=el.value;
- else if(el.dataset.open)S.open[el.dataset.open]=el.value;
+ else if(el.dataset.open){
+   const id=el.dataset.open;S.open[id]=el.value;
+   if(el.value)setNada(id,false);
+ }
+});
+function setNada(id,on,clear=false){
+ S.none[id]=!!on;
+ const ta=document.getElementById(id),cb=document.querySelector('[data-none="'+id+'"]');
+ if(on&&clear){S.open[id]='';if(ta)ta.value='';}
+ if(ta){
+   ta.disabled=!!on;
+   const o=OPENS.find(x=>x.id===id);
+   ta.placeholder=on?'Você marcou que não há nada a acrescentar. Toque aqui se quiser escrever.':o.ph;
+   const box=ta.closest('.open-box');if(box)box.classList.toggle('off',!!on);
+ }
+ if(cb){cb.checked=!!on;const l=cb.closest('label');if(l)l.classList.toggle('on',!!on);}
+}
+document.addEventListener('click',e=>{
+ const box=e.target.closest('.open-box.off');
+ if(!box)return;
+ const id=box.dataset.openbox;setNada(id,false);
+ const ta=document.getElementById(id);if(ta)ta.focus();
 });
 document.addEventListener('change',e=>{
  const el=e.target;
- if(el.id==='rel'){
+ if(el.dataset.none){setNada(el.dataset.none,el.checked,el.checked);}
+ else if(el.id==='rel'){
    S.rel=el.value;
    if(!S.gManual)S.g=RELS[S.rel]?RELS[S.rel].g:'n';
    $('#pronoun').value=sex();
