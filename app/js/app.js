@@ -297,12 +297,19 @@
     }).join("");
   }
 
+  function boasVindasFoto() {
+    return '<section class="boas-vindas-foto" aria-label="Boas-vindas">' +
+      '<div class="bv-retrato"><img src="assets/img/hugo-costa.webp" alt="Foto de Hugo Costa" width="320" height="320" decoding="async"></div>' +
+      '<div class="bv-texto"><p class="rotulo">Hugo Costa · Psicanalista</p>' +
+      '<h1>Oi, que bom te ver por aqui.</h1>' +
+      '<p class="bv-mensagem">Este é o seu espaço de acompanhamento: ferramentas práticas (testes, mapas e treinos), guias, jogos, recursos financeiros e vídeos preparados por nós para o seu processo. Aproveite.</p></div>' +
+      '</section>';
+  }
   function telaInicio() {
     var novas = itensNovidades().slice(0, NOVIDADES_HOME);
     var notif = MMNotificacoes.estado();
     var feito = cmConcluido();
-    return promoBanner() + (feito ? '<p class="rotulo">Sua força &amp; evolução</p><h1>Bem-vindo.</h1>' : cmHero()) +
-      '<p class="sec">Este é o seu espaço de acompanhamento: ferramentas práticas (testes, mapas e treinos), guias, jogos, recursos financeiros e vídeos preparados por nós para o seu processo.</p>' +
+    return promoBanner() + boasVindasFoto() + (feito ? '' : cmHero()) +
       (feito ? cmPonto() : "") +
       '<div class="filete"></div><p class="rotulo">Últimas novidades</p>' +
       (novas.length ? novas.map(function (x) { return card(x.item, x.secao); }).join("") : '<p class="sec">Nenhuma novidade por enquanto.</p>') +
