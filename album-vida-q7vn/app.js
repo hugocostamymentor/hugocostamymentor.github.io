@@ -509,14 +509,40 @@ async function comprimirFoto(file,mid){
 /* ---------- componentes ---------- */
 let _tt=null;
 function toast(t,ms){const e=$("#toast");e.textContent=t;e.classList.remove("hide");clearTimeout(_tt);_tt=setTimeout(()=>e.classList.add("hide"),ms||2800)}
-function modal(o){return new Promise(res=>{const m=$("#modal");
+let _modalAtivo=null,_sheetCamada=null,_histCamadas=0,_ignorarPop=0,_fechandoConfirm=false;
+function empilharHist(camada){try{history.pushState({mmSheet:camada,n:_histCamadas+1},"");_histCamadas++}catch(e){}}
+function desempilharHist(n){n=n==null?1:n;while(n>0&&_histCamadas>0){_histCamadas--;_ignorarPop++;try{history.back()}catch(e){_ignorarPop--}n--}}
+function modal(o){return new Promise(res=>{const m=$("#modal");let feito=false;
+ const concluir=v=>{if(feito)return;feito=true;_modalAtivo=null;m.onclick=null;m.classList.add("hide");m.innerHTML="";res(v)};
  m.innerHTML='<div class="in" role="dialog" aria-modal="true" aria-label="'+esc(o.title||"Aviso")+'">'+(o.title?'<h2>'+o.title+'</h2>':'')+(o.html||'')+'<p class="err" id="m-err"></p><div class="acts">'+o.buttons.map((b,i)=>'<button type="button" class="btn '+(b.cls||'')+'" data-i="'+i+'">'+b.label+'</button>').join("")+'</div></div>';
  m.classList.remove("hide");const f=$("input,select,textarea",m);if(f&&o.foco!==false)setTimeout(()=>f.focus(),50);
  if(o.onopen)o.onopen(m);
- $$(".acts button",m).forEach(bt=>bt.onclick=async()=>{const b=o.buttons[+bt.dataset.i];if(b.check){const er=await b.check(m);if(er){$("#m-err",m).textContent=er;return}}const v=typeof b.v==="function"?b.v(m):b.v;m.classList.add("hide");m.innerHTML="";res(v)})})}
-const confirmar=(title,html,label,cls)=>modal({title:title,html:html,buttons:[{v:true,label:label||"Confirmar",cls:cls||"ox"},{v:false,label:"Cancelar",cls:"ghost"}],foco:false});
-function sheet(html){const s=$("#sheet");s.innerHTML='<div class="in" role="dialog" aria-modal="true">'+html+'</div>';s.classList.remove("hide");s.onclick=e=>{if(e.target===s)fecharSheet()};return s}
-function fecharSheet(){const s=$("#sheet");s.classList.add("hide");s.innerHTML=""}
+ const podeFora=o.fecharFora!==undefined;
+ _modalAtivo=podeFora?{fechar:()=>concluir(o.fecharFora)}:null;
+ m.onclick=e=>{if(e.target===m&&podeFora)concluir(o.fecharFora)};
+ $$(".acts button",m).forEach(bt=>bt.onclick=async()=>{const b=o.buttons[+bt.dataset.i];if(b.check){const er=await b.check(m);if(er){$("#m-err",m).textContent=er;return}}const v=typeof b.v==="function"?b.v(m):b.v;concluir(v)})})}
+const confirmar=(title,html,label,cls)=>modal({title:title,html:html,buttons:[{v:true,label:label||"Confirmar",cls:cls||"ox"},{v:false,label:"Cancelar",cls:"ghost"}],foco:false,fecharFora:false});
+function sheet(html,opc){opc=opc||{};const s=$("#sheet");s.innerHTML='<div class="in" role="dialog" aria-modal="true">'+html+'</div>';s.classList.remove("hide");_sheetCamada=opc.camada||"outro";s.onclick=e=>{if(e.target===s){if(opc.aoClicarFora)opc.aoClicarFora();else fecharSheet()}};return s}
+function fecharSheet(opc){opc=opc||{};const s=$("#sheet");s.classList.add("hide");s.innerHTML="";s.onclick=null;_sheetCamada=null;if(!opc.viaPop&&_histCamadas>0)desempilharHist(_histCamadas)}
+window.addEventListener("popstate",()=>{
+ if(_ignorarPop>0){_ignorarPop--;return}
+ if(_histCamadas>0)_histCamadas--;
+ if(!$("#modal").classList.contains("hide")){
+  if(_modalAtivo){empilharHist(_sheetCamada||"outro");_modalAtivo.fechar();return}
+  empilharHist(_sheetCamada||"outro");return;
+ }
+ if(_sheetCamada==="fig"){voltarAoForm({viaPop:true});return}
+ if(_sheetCamada==="figMeta"){voltarAoMetaForm({viaPop:true});return}
+ if(_sheetCamada==="form"){
+  if(formSujo()){empilharHist("form");tentarFecharForm();return}
+  fecharFormFinal({viaPop:true});return;
+ }
+ if(_sheetCamada==="meta"){
+  if(metaSujo()){empilharHist("meta");tentarFecharMetaForm();return}
+  fecharMetaFinal({viaPop:true});return;
+ }
+ if(!$("#sheet").classList.contains("hide"))fecharSheet({viaPop:true});
+});
 function download(nome,conteudo,tipo){const b=conteudo instanceof Blob?conteudo:new Blob([conteudo],{type:tipo});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return b}
 async function compartilharArquivo(blob,nome,titulo){
  try{const f=new File([blob],nome,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo||nome});return true}}
@@ -723,16 +749,158 @@ async function verFoto(mid,fid){const m=M.find(x=>x.id===mid);if(!m)return;let i
  v.onclick=e=>{if(e.target===v)fechar()};
  mostrar()}
 /* ---------- novo momento / editar ---------- */
-let F=null;
+let F=null,_formInicial="",_rascunhoFotosMem=null;
+const RASC_NOVO="mm-album-vida-q7vn-rascunho-novo";
+const RASC_ED="mm-album-vida-q7vn-rascunho-ed";
+function chaveRascunho(editando){return editando?RASC_ED:RASC_NOVO}
+function snapshotForm(f){if(!f)return "";return JSON.stringify({
+ data:f.data||"",hora:f.hora||"",texto:(f.texto||"").trim(),emoji:f.emoji||"",
+ sentimentos:(f.sentimentos||[]).slice(),tags:(f.tags||[]).slice(),
+ respostas:(f.respostas||[]).map(r=>({q:r.q,t:(r.t||"").trim(),id:r.id||""})),
+ resposta:(f.resposta||"").trim(),figurinhas:(f.figurinhas||[]).slice(),
+ metas:(f.metas||[]).slice(),fotos:(f.fotosExistentes||[]).map(x=>x.id)
+})}
+function formSujo(){
+ if(!F)return false;
+ lerForm();
+ if(F.novas.length||F.removidas.length)return true;
+ return snapshotForm(F)!==_formInicial;
+}
+function temConteudoRascunho(d){
+ if(!d)return false;
+ return !!(String(d.texto||"").trim()||d.emoji||(d.sentimentos&&d.sentimentos.length)||(d.tags&&d.tags.length)||String(d.resposta||"").trim()||(d.respostas&&d.respostas.some(r=>r&&String(r.t||"").trim()))||(d.figurinhas&&d.figurinhas.length)||(d.metas&&d.metas.length)||(d.removidas&&d.removidas.length)||d.temNovasFotos);
+}
+function lerRascunho(editando,id){
+ try{
+  const raw=localStorage.getItem(chaveRascunho(editando));if(!raw)return null;
+  const d=JSON.parse(raw);if(!d||typeof d!=="object")return null;
+  if(editando&&d.id!==id)return null;
+  return d;
+ }catch(e){return null}
+}
+function salvarRascunhoForm(){
+ if(!F)return;
+ const temNovas=F.novas.length>0;
+ const d={v:1,salvoEm:Date.now(),id:F.id,editando:!!F.editando,data:F.data,hora:F.hora,texto:F.texto,emoji:F.emoji,
+  sentimentos:F.sentimentos.slice(),tags:F.tags.slice(),respostas:F.respostas.map(r=>({q:r.q,t:r.t,id:r.id||""})),
+  pergunta:F.pergunta?{id:F.pergunta.id,q:F.pergunta.q}:null,resposta:F.resposta,
+  figurinhas:F.figurinhas.slice(),metas:(F.metas||[]).slice(),
+  fotosExistentes:F.fotosExistentes.map(f=>f.id),removidas:F.removidas.slice(),
+  moldura:visual().moldura,temNovasFotos:temNovas};
+ if(!F.editando&&!temConteudoRascunho(d)){
+  try{localStorage.removeItem(RASC_NOVO)}catch(e){}
+  return;
+ }
+ if(F.editando&&!formSujo()){
+  try{localStorage.removeItem(RASC_ED)}catch(e){}
+  return;
+ }
+ try{localStorage.setItem(chaveRascunho(F.editando),JSON.stringify(d))}catch(e){}
+ if(temNovas){
+  _rascunhoFotosMem={id:F.id,editando:!!F.editando,novas:F.novas.slice()};
+  try{kvPut("rascunho_fotos",{id:F.id,editando:!!F.editando,itens:F.novas.map(f=>({id:f.id,mid:f.mid,full:f.full,thumb:f.thumb,w:f.w,h:f.h}))}).catch(()=>{})}catch(e){}
+ }else if(_rascunhoFotosMem&&_rascunhoFotosMem.id===F.id){
+  _rascunhoFotosMem=null;
+  try{kvPut("rascunho_fotos",null).catch(()=>{})}catch(e){}
+ }
+}
+function limparRascunho(editando,id,revogarMem){
+ try{
+  if(editando){const cur=lerRascunho(true,id);if(!id||cur)localStorage.removeItem(RASC_ED)}
+  else localStorage.removeItem(RASC_NOVO);
+ }catch(e){}
+ if(_rascunhoFotosMem&&(!id||_rascunhoFotosMem.id===id||_rascunhoFotosMem.editando===!!editando)){
+  if(revogarMem!==false)_rascunhoFotosMem.novas.forEach(f=>{try{URL.revokeObjectURL(f.url)}catch(e){}});
+  _rascunhoFotosMem=null;
+ }
+ try{kvPut("rascunho_fotos",null).catch(()=>{})}catch(e){}
+}
+async function restaurarFotosRascunho(id){
+ if(_rascunhoFotosMem&&_rascunhoFotosMem.id===id&&_rascunhoFotosMem.novas.length){
+  return _rascunhoFotosMem.novas.slice();
+ }
+ try{
+  const rf=await kvGet("rascunho_fotos");
+  if(rf&&rf.id===id&&Array.isArray(rf.itens)&&rf.itens.length){
+   const out=[];
+   for(const f of rf.itens){if(f&&f.thumb&&f.full){out.push(Object.assign({},f,{url:URL.createObjectURL(f.thumb)}))}}
+   return out;
+  }
+ }catch(e){}
+ return [];
+}
+function fecharFormFinal(opc){
+ opc=opc||{};
+ if(F){
+  const guardarMem=!!opc.manterRascunho;
+  if(!guardarMem)F.novas.forEach(f=>{try{URL.revokeObjectURL(f.url)}catch(e){}});
+ }
+ F=null;_formInicial="";
+ fecharSheet({viaPop:!!opc.viaPop});
+}
+async function tentarFecharForm(){
+ if(_fechandoConfirm)return;
+ if(!F){fecharSheet();return}
+ lerForm();
+ if(formSujo()){
+  salvarRascunhoForm();
+  _fechandoConfirm=true;
+  const sair=await modal({
+   title:"Sair sem salvar?",
+   html:"<p>Você ainda não guardou este momento. Se sair agora, seu rascunho fica salvo para continuar depois.</p>",
+   buttons:[{v:false,label:"Continuar editando",cls:"ox"},{v:true,label:"Sair sem salvar",cls:"ghost"}],
+   foco:false,fecharFora:false
+  });
+  _fechandoConfirm=false;
+  if(!sair)return;
+  fecharFormFinal({manterRascunho:true});
+  return;
+ }
+ fecharFormFinal();
+}
 function perguntaDaVez(){const n=M.length+(PREFS.perguntasPuladas||0);return PERGUNTAS[n%PERGUNTAS.length]}
 async function abrirForm(m,dataDia){
  const editando=!!m;
- F={id:m?m.id:uid(),editando:editando,data:m?m.data:(dataDia||hoje()),hora:m?m.hora:hmAgora(),texto:m?m.texto||"":"",emoji:m?m.emoji||"":"",
+ const base={id:m?m.id:uid(),editando:editando,data:m?m.data:(dataDia||hoje()),hora:m?m.hora:hmAgora(),texto:m?m.texto||"":"",emoji:m?m.emoji||"":"",
   sentimentos:m?(m.sentimentos||[]).slice():[],tags:m?(m.tags||[]).slice():[],respostas:m?(m.respostas||[]).map(r=>({q:r.q,t:r.t,id:r.id})): [],
   fotosExistentes:[],novas:[],removidas:[],figurinhas:m?(m.figurinhas||[]).filter(f=>FIGURINHAS[f]):[],pergunta:null,resposta:"",mostrarMais:false,metas:m?(m.metas||[]).slice():[]};
- if(m){for(const fid of m.fotos||[]){const f=await pegarFoto(fid);if(f)F.fotosExistentes.push(f)}}
- if(!editando){const p=perguntaDaVez();F.pergunta=p}
- const s=sheet('<div id="form-mom"></div>');
+ if(m){for(const fid of m.fotos||[]){const f=await pegarFoto(fid);if(f)base.fotosExistentes.push(f)}}
+ if(!editando){const p=perguntaDaVez();base.pergunta=p}
+ _formInicial=snapshotForm(base);
+ let usar=base;
+ const rasc=lerRascunho(editando,m?m.id:null);
+ if(rasc&&(editando||temConteudoRascunho(rasc))){
+  const acao=await modal({
+   title:"Momento em andamento",
+   html:"<p>Você tem um momento em andamento. Continuar?</p>",
+   buttons:[{v:"continuar",label:"Continuar",cls:"ox"},{v:"descartar",label:"Descartar",cls:"ghost"}],
+   foco:false
+  });
+  if(acao==="continuar"){
+   const novas=await restaurarFotosRascunho(rasc.id);
+   const rem=Array.isArray(rasc.removidas)?rasc.removidas.slice():[];
+   const ex=editando?base.fotosExistentes.filter(f=>!rem.includes(f.id)):[];
+   usar={
+    id:rasc.id||base.id,editando:editando,
+    data:validData(rasc.data)?rasc.data:base.data,
+    hora:validHora(rasc.hora)?rasc.hora:base.hora,
+    texto:String(rasc.texto||""),emoji:String(rasc.emoji||""),
+    sentimentos:Array.isArray(rasc.sentimentos)?rasc.sentimentos.slice():[],
+    tags:Array.isArray(rasc.tags)?rasc.tags.slice():[],
+    respostas:Array.isArray(rasc.respostas)?rasc.respostas.map(r=>({q:r.q,t:r.t,id:r.id||""})):[],
+    fotosExistentes:ex,novas:novas,removidas:rem,
+    figurinhas:Array.isArray(rasc.figurinhas)?rasc.figurinhas.filter(f=>FIGURINHAS[f]):[],
+    pergunta:rasc.pergunta&&rasc.pergunta.q?rasc.pergunta:base.pergunta,
+    resposta:String(rasc.resposta||""),mostrarMais:false,
+    metas:Array.isArray(rasc.metas)?rasc.metas.filter(id=>METAS.some(g=>g.id===id)):[]
+   };
+  }else{
+   limparRascunho(editando,m?m.id:null,true);
+  }
+ }
+ F=usar;
+ empilharHist("form");
+ sheet('<div id="form-mom"></div>',{camada:"form",aoClicarFora:tentarFecharForm});
  desenharForm();
 }
 function nFotos(){return F.fotosExistentes.length+F.novas.length}
@@ -768,12 +936,12 @@ function ligarForm(box){
  $$("[data-emoji]",box).forEach(b=>b.onclick=()=>{lerForm();F.emoji=F.emoji===b.dataset.emoji?"":b.dataset.emoji;desenharForm()});
  $$("[data-sent]",box).forEach(b=>b.onclick=()=>{lerForm();const s=b.dataset.sent;F.sentimentos=F.sentimentos.includes(s)?F.sentimentos.filter(x=>x!==s):F.sentimentos.concat([s]);desenharForm()});
  const sa=$("#f-sent-add",box);if(sa)sa.onclick=async()=>{lerForm();let palavra="";
-  const v=await modal({title:"Outra palavra",html:'<label class="f" for="m-sent">Como você se sentiu?</label><input type="text" id="m-sent" maxlength="30">',buttons:[{v:1,label:"Adicionar",check:m=>{palavra=$("#m-sent",m).value.trim().toLowerCase();return palavra?"":"Escreva uma palavra."}},{v:0,label:"Cancelar",cls:"ghost"}]});
+  const v=await modal({title:"Outra palavra",html:'<label class="f" for="m-sent">Como você se sentiu?</label><input type="text" id="m-sent" maxlength="30">',buttons:[{v:1,label:"Adicionar",check:m=>{palavra=$("#m-sent",m).value.trim().toLowerCase();return palavra?"":"Escreva uma palavra."}},{v:0,label:"Cancelar",cls:"ghost"}],fecharFora:0});
   if(v&&palavra&&!F.sentimentos.includes(palavra))F.sentimentos.push(palavra);desenharForm()};
  $$("[data-metaf]",box).forEach(b=>b.onclick=()=>{lerForm();const id=b.dataset.metaf;F.metas=F.metas.includes(id)?F.metas.filter(x=>x!==id):F.metas.concat([id]);desenharForm()});
  $$("[data-tagf]",box).forEach(b=>b.onclick=()=>{lerForm();const t=b.dataset.tagf;F.tags=F.tags.includes(t)?F.tags.filter(x=>x!==t):F.tags.concat([t]);desenharForm()});
  const ta=$("#f-tag-add",box);if(ta)ta.onclick=async()=>{lerForm();let nova="";
-  const v=await modal({title:"Nova etiqueta",html:'<label class="f" for="m-tag">Nome da etiqueta</label><input type="text" id="m-tag" maxlength="24">',buttons:[{v:1,label:"Adicionar",check:m=>{nova=$("#m-tag",m).value.trim().replace(/^#/,"");return nova?"":"Escreva um nome."}},{v:0,label:"Cancelar",cls:"ghost"}]});
+  const v=await modal({title:"Nova etiqueta",html:'<label class="f" for="m-tag">Nome da etiqueta</label><input type="text" id="m-tag" maxlength="24">',buttons:[{v:1,label:"Adicionar",check:m=>{nova=$("#m-tag",m).value.trim().replace(/^#/,"");return nova?"":"Escreva um nome."}},{v:0,label:"Cancelar",cls:"ghost"}],fecharFora:0});
   if(v&&nova){const ex=todasTags().find(t=>semAcento(t)===semAcento(nova));const t=ex||nova;if(!ex){PREFS.tagsCustom=(PREFS.tagsCustom||[]).concat([t]);salvarPrefs()}if(!F.tags.includes(t))F.tags.push(t)}desenharForm()};
  const cam=$("#f-camera",box),gal=$("#f-galeria",box);
  if(cam)cam.onclick=()=>{lerForm();$("#f-in-cam").click()};
@@ -784,11 +952,11 @@ function ligarForm(box){
  $$("[data-rm-ex]",box).forEach(b=>b.onclick=()=>{lerForm();const id=b.dataset.rmEx;F.fotosExistentes=F.fotosExistentes.filter(f=>f.id!==id);F.removidas.push(id);desenharForm()});
  $$("[data-rm-nv]",box).forEach(b=>b.onclick=()=>{lerForm();const i=+b.dataset.rmNv;URL.revokeObjectURL(F.novas[i].url);F.novas.splice(i,1);desenharForm()});
  const op=$("#f-outra",box);if(op)op.onclick=()=>{lerForm();const i=PERGUNTAS.findIndex(p=>p.id===F.pergunta.id);F.pergunta=PERGUNTAS[(i+1)%PERGUNTAS.length];desenharForm()};
- $("#f-cancelar",box).onclick=async()=>{lerForm();
-  const sujo=F.texto.trim()||F.novas.length||F.resposta.trim();
-  if(sujo&&!F.editando){const ok=await confirmar("Descartar este momento?","<p>O que você escreveu aqui não será guardado.</p>","Descartar");if(!ok)return}
-  F.novas.forEach(f=>URL.revokeObjectURL(f.url));fecharSheet()};
+ box.oninput=()=>{lerForm();salvarRascunhoForm()};
+ box.onchange=()=>{lerForm();salvarRascunhoForm()};
+ $("#f-cancelar",box).onclick=tentarFecharForm;
  $("#f-salvar",box).onclick=salvarForm;
+ salvarRascunhoForm();
 }
 async function adicionarFotos(files){
  const st=$("#f-foto-st");let pulou=0;
@@ -811,14 +979,16 @@ async function salvarForm(){
  const m={id:F.id,data:F.data,hora:F.hora,texto:F.texto.trim().slice(0,5000),emoji:F.emoji,sentimentos:F.sentimentos.slice(0,12),tags:F.tags.slice(0,12),fotos:fotos,respostas:respostas,figurinhas:F.figurinhas.slice(0,12),metas:(F.metas||[]).filter(id=>METAS.some(g=>g.id===id)),criado:antigo?antigo.criado:Date.now(),editado:F.editando?Date.now():null};
  const novas=F.novas.map(f=>({id:f.id,mid:F.id,full:f.full,thumb:f.thumb,w:f.w,h:f.h}));
  try{await gravarMomento(m,novas,F.removidas)}catch(e){err.textContent="Não foi possível salvar neste aparelho. Veja se há espaço livre.";return}
- F.novas.forEach(f=>URL.revokeObjectURL(f.url));
- fecharSheet();toast(F.editando?"Alterações salvas.":"Momento guardado.");
+ const eraEdit=F.editando;
+ limparRascunho(F.editando,F.id,false);
+ fecharFormFinal();toast(eraEdit?"Alterações salvas.":"Momento guardado.");
  if(view==="calendario"){CAL.a=+m.data.slice(0,4);CAL.m=+m.data.slice(5,7)-1}
  render()}
 /* ---------- escolha de figurinhas ---------- */
 let FIG_GRUPO="mascotes",_formHTML="",_formScroll=0;
 function abrirFigurinhas(){
  const s=$("#sheet");_formHTML=$("#form-mom")?s.innerHTML:"";_formScroll=s.scrollTop;
+ empilharHist("fig");
  desenharFigurinhas()}
 function desenharFigurinhas(){
  const s=sheet('<div class="figpick"><div class="perg-h"><div><p class="lab">Figurinhas</p><h2>Escolha as figurinhas</h2></div></div><p class="small">Toque para colocar ou tirar. Pode escolher mais de uma. Os mascotes aparecem sempre inteiros.</p>'+
@@ -826,15 +996,25 @@ function desenharFigurinhas(){
   '<div class="fig-grade" id="fg-grade">'+Object.entries(FIGURINHAS).filter(([id,f])=>f.grupo===FIG_GRUPO).map(([id,f])=>{const n=F.figurinhas.filter(x=>x===id).length;
    return '<button type="button" class="fig-op'+(n?" on":"")+'" data-fig="'+id+'" aria-pressed="'+(n>0)+'" aria-label="'+esc(f.nome)+'"><img src="'+f.src+'" alt=""><span>'+esc(f.nome)+'</span>'+(n>1?'<b class="fig-n">'+n+'</b>':"")+'</button>'}).join("")+'</div>'+
   '<p class="small" id="fg-conta">'+plural(F.figurinhas.length,"figurinha escolhida","figurinhas escolhidas")+'</p>'+
-  '<div class="acts"><button type="button" class="btn" id="fg-ok">Pronto</button>'+(F.figurinhas.length?'<button type="button" class="btn ghost" id="fg-limpar">Tirar todas</button>':"")+'</div></div>');
+  '<div class="acts"><button type="button" class="btn" id="fg-ok">Pronto</button>'+(F.figurinhas.length?'<button type="button" class="btn ghost" id="fg-limpar">Tirar todas</button>':"")+'</div></div>',{camada:"fig",aoClicarFora:()=>voltarAoForm()});
  $$("[data-grupo]",s).forEach(b=>b.onclick=()=>{FIG_GRUPO=b.dataset.grupo;desenharFigurinhas()});
  $$("[data-fig]",s).forEach(b=>b.onclick=()=>{const id=b.dataset.fig;
   if(F.figurinhas.includes(id))F.figurinhas=F.figurinhas.filter(x=>x!==id);
   else{if(F.figurinhas.length>=12){toast("Cada momento pode ter até 12 figurinhas.");return}F.figurinhas.push(id)}
-  desenharFigurinhas()});
- const lp=$("#fg-limpar",s);if(lp)lp.onclick=()=>{F.figurinhas=[];desenharFigurinhas()};
- $("#fg-ok",s).onclick=voltarAoForm}
-function voltarAoForm(){const s=$("#sheet");s.innerHTML=_formHTML||'<div class="in"><div id="form-mom"></div></div>';s.classList.remove("hide");desenharForm();s.scrollTop=_formScroll}
+  salvarRascunhoForm();desenharFigurinhas()});
+ const lp=$("#fg-limpar",s);if(lp)lp.onclick=()=>{F.figurinhas=[];salvarRascunhoForm();desenharFigurinhas()};
+ $("#fg-ok",s).onclick=()=>voltarAoForm()}
+function voltarAoForm(opc){
+ opc=opc||{};
+ const s=$("#sheet");
+ s.innerHTML=_formHTML||'<div class="in" role="dialog" aria-modal="true"><div id="form-mom"></div></div>';
+ s.classList.remove("hide");
+ _sheetCamada="form";
+ s.onclick=e=>{if(e.target===s)tentarFecharForm()};
+ desenharForm();
+ s.scrollTop=_formScroll;
+ if(!opc.viaPop&&_histCamadas>1)desempilharHist(1);
+}
 
 /* ---------- tela Personalizar ---------- */
 let _capaEscolha=false;
@@ -862,7 +1042,7 @@ function ligarPersonalizar(m){
  $$("[data-mold]",m).forEach(b=>b.onclick=()=>set("moldura",b.dataset.mold));
  $$("[data-fonte]",m).forEach(b=>b.onclick=()=>set("fonte",b.dataset.fonte));
  $$("[data-capa]",m).forEach(b=>b.onclick=()=>set("capaFoto",b.dataset.capa));
- const t=$("#pz-titulo",m);if(t)t.onchange=()=>{PREFS.visual=Object.assign({},visual(),{capaTitulo:t.value.trim().slice(0,60)});salvarPrefs();previaCapa()};
+ const t=$("#pz-titulo",m);if(t){const sv=()=>{PREFS.visual=Object.assign({},visual(),{capaTitulo:t.value.trim().slice(0,60)});salvarPrefs();previaCapa()};t.onchange=sv;t.oninput=sv;}
  previaCapa()}
 /* ---------- metas do mês e do ano ---------- */
 let METAS=[];
@@ -970,12 +1150,39 @@ async function ligarMomentosMeta(id){const g=METAS.find(x=>x.id===id);if(!g)retu
  $("#lm-ok",s).onclick=()=>{fecharSheet();render()}}
 
 /* ---------- formulário de meta ---------- */
-let G=null;
+let G=null,_metaInicial="";
+function snapshotMeta(g){if(!g)return "";return JSON.stringify({
+ titulo:(g.titulo||"").trim(),tipo:g.tipo,ano:g.ano,mes:g.mes,
+ categoria:(g.categoria||"").trim(),nota:(g.nota||"").trim(),emoji:g.emoji||"",
+ figurinha:g.figurinha||"",comoSaber:(g.comoSaber||"").trim(),
+ passos:(g.passos||[]).map(p=>(p.texto||"").trim()),novoPasso:(g.novoPasso||"").trim()
+})}
+function metaSujo(){if(!G)return false;lerMetaForm();return snapshotMeta(G)!==_metaInicial}
+function fecharMetaFinal(opc){opc=opc||{};G=null;_metaInicial="";fecharSheet({viaPop:!!opc.viaPop})}
+async function tentarFecharMetaForm(){
+ if(_fechandoConfirm)return;
+ if(!G){fecharSheet();return}
+ lerMetaForm();
+ if(metaSujo()){
+  _fechandoConfirm=true;
+  const sair=await modal({
+   title:"Sair sem salvar?",
+   html:"<p>Você tem alterações nesta meta que ainda não foram guardadas.</p>",
+   buttons:[{v:false,label:"Continuar editando",cls:"ox"},{v:true,label:"Sair sem salvar",cls:"ghost"}],
+   foco:false,fecharFora:false
+  });
+  _fechandoConfirm=false;
+  if(!sair)return;
+ }
+ fecharMetaFinal();
+}
 function abrirMetaForm(g,opc){opc=opc||{};
  const d=new Date();
  G={id:g?g.id:uid(),editando:!!g,titulo:g?g.titulo:"",tipo:g?g.tipo:(opc.tipo||META_VIS.tipo),ano:g?g.ano:(opc.ano||META_VIS.a||d.getFullYear()),mes:g&&g.mes!=null?g.mes:(META_VIS.m!=null?META_VIS.m:d.getMonth()),
   categoria:g?g.categoria||"":"",nota:g?g.nota||"":"",emoji:g?g.emoji||"":"",figurinha:g?g.figurinha||"":"",comoSaber:g?g.comoSaber||"":"",passos:g?(g.passos||[]).map(p=>({id:p.id,texto:p.texto,feito:!!p.feito})):[],novoPasso:""};
- sheet('<div id="form-meta"></div>');desenharMetaForm()}
+ _metaInicial=snapshotMeta(G);
+ empilharHist("meta");
+ sheet('<div id="form-meta"></div>',{camada:"meta",aoClicarFora:tentarFecharMetaForm});desenharMetaForm()}
 function lerMetaForm(){const g=id=>{const e=$("#"+id);return e?e.value:null};
  if(!G)return;const t=g("g-titulo");if(t!==null)G.titulo=t;const c=g("g-cat");if(c!==null)G.categoria=c;const n=g("g-nota");if(n!==null)G.nota=n;const s=g("g-saber");if(s!==null)G.comoSaber=s;
  const a=g("g-ano");if(a!==null&&+a)G.ano=+a;const m=g("g-mes");if(m!==null)G.mes=+m;const np=g("g-passo");if(np!==null)G.novoPasso=np;
@@ -1004,7 +1211,7 @@ function ligarMetaForm(box){
  if(pa)pa.onclick=add;const pi=$("#g-passo",box);if(pi)pi.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
  $$("[data-passo-rm]",box).forEach(b=>b.onclick=()=>{lerMetaForm();G.passos.splice(+b.dataset.passoRm,1);desenharMetaForm()});
  $("#g-salvar",box).onclick=salvarMetaForm;
- $("#g-cancelar",box).onclick=()=>{G=null;fecharSheet()}}
+ $("#g-cancelar",box).onclick=tentarFecharMetaForm}
 async function salvarMetaForm(){lerMetaForm();const err=$("#g-err");
  if(G.novoPasso&&G.novoPasso.trim()&&G.passos.length<30){G.passos.push({id:uid(),texto:G.novoPasso.trim(),feito:false});G.novoPasso=""}
  if(!G.titulo.trim()){err.textContent="Escreva a sua meta.";return}
@@ -1014,17 +1221,28 @@ async function salvarMetaForm(){lerMetaForm();const err=$("#g-err");
   passos:G.passos.filter(p=>p.texto.trim()).map(p=>({id:p.id,texto:p.texto.trim(),feito:p.feito})),status:antigo?antigo.status:"andamento",criado:antigo?antigo.criado:Date.now(),editado:antigo?Date.now():null}));
  const i=METAS.findIndex(x=>x.id===g.id);if(i>=0)METAS[i]=g;else METAS.push(g);
  try{await salvarMetas()}catch(e){}
- mudou();META_VIS={tipo:g.tipo,a:g.ano,m:g.mes||0};G=null;fecharSheet();toast(antigo?"Alterações salvas.":"Meta guardada.");if(view!=="metas")view="metas";render()}
+ mudou();META_VIS={tipo:g.tipo,a:g.ano,m:g.mes||0};fecharMetaFinal();toast(antigo?"Alterações salvas.":"Meta guardada.");if(view!=="metas")view="metas";render()}
 let _metaFormHTML="",_metaScroll=0,FIG_GRUPO_M="mascotes";
-function abrirFigurinhasMeta(){const s=$("#sheet");_metaFormHTML=s.innerHTML;_metaScroll=s.scrollTop;desenharFigurinhasMeta()}
+function abrirFigurinhasMeta(){const s=$("#sheet");_metaFormHTML=s.innerHTML;_metaScroll=s.scrollTop;empilharHist("figMeta");desenharFigurinhasMeta()}
 function desenharFigurinhasMeta(){
  const s=sheet('<div class="figpick"><p class="lab">Figurinhas</p><h2>Escolha uma figurinha</h2><p class="small">Os mascotes aparecem sempre inteiros.</p>'+
   '<div class="seg">'+GRUPOS_FIG.map(([g,n])=>'<button type="button" data-mgrupo="'+g+'" class="'+(FIG_GRUPO_M===g?"on":"")+'">'+n+'</button>').join("")+'</div>'+
   '<div class="fig-grade">'+Object.entries(FIGURINHAS).filter(([id,f])=>f.grupo===FIG_GRUPO_M).map(([id,f])=>'<button type="button" class="fig-op'+(G.figurinha===id?" on":"")+'" data-mfig="'+id+'" aria-label="'+esc(f.nome)+'"><img src="'+f.src+'" alt=""><span>'+esc(f.nome)+'</span></button>').join("")+'</div>'+
-  '<div class="acts"><button type="button" class="btn" id="mg-ok">Pronto</button></div></div>');
+  '<div class="acts"><button type="button" class="btn" id="mg-ok">Pronto</button></div></div>',{camada:"figMeta",aoClicarFora:()=>voltarAoMetaForm()});
  $$("[data-mgrupo]",s).forEach(b=>b.onclick=()=>{FIG_GRUPO_M=b.dataset.mgrupo;desenharFigurinhasMeta()});
  $$("[data-mfig]",s).forEach(b=>b.onclick=()=>{G.figurinha=G.figurinha===b.dataset.mfig?"":b.dataset.mfig;G.emoji="";desenharFigurinhasMeta()});
- $("#mg-ok",s).onclick=()=>{const sh=$("#sheet");sh.innerHTML=_metaFormHTML;sh.classList.remove("hide");desenharMetaForm();sh.scrollTop=_metaScroll}}
+ $("#mg-ok",s).onclick=()=>voltarAoMetaForm()}
+function voltarAoMetaForm(opc){
+ opc=opc||{};
+ const sh=$("#sheet");
+ sh.innerHTML=_metaFormHTML||'<div class="in" role="dialog" aria-modal="true"><div id="form-meta"></div></div>';
+ sh.classList.remove("hide");
+ _sheetCamada="meta";
+ sh.onclick=e=>{if(e.target===sh)tentarFecharMetaForm()};
+ desenharMetaForm();
+ sh.scrollTop=_metaScroll;
+ if(!opc.viaPop&&_histCamadas>1)desempilharHist(1);
+}
 function ligarMetas(m){
  $$("[data-mv]",m).forEach(b=>b.onclick=()=>{META_VIS.tipo=b.dataset.mv;render()});
  const a=$("#mt-ant",m),p=$("#mt-prox",m);
